@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inscrição e Entrada — Eternos Leitores</title>
+  <link rel="stylesheet" href="/css/estilo.css">
+  <script src="/js/config.js" defer></script>
+  <script src="/vendor/supabase.js" defer></script>
+  <script src="/js/nucleo/cliente.js" defer></script>
+  <script src="/js/nucleo/formato.js" defer></script>
+  <script src="/js/nucleo/modulos.js" defer></script>
+  <script src="/js/nucleo/sessao.js" defer></script>
+  <script src="/js/nucleo/layout.js" defer></script>
+  <script src="/vendor/alpine.min.js" defer></script>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="voltar-inicio">
+
+  <header id="el-topo" class="bg-light-primary text-light-on-primary border-b border-gold-accent/30"></header>
+
+  <main x-data="paginaEntrar" x-cloak class="flex-1 w-full max-w-md mx-auto px-page-margin py-gutter-xl flex flex-col justify-center gap-gutter-lg">
+
+    <div x-show="temErro" role="alert" class="p-gutter-md rounded-md bg-light-error-container text-light-on-error-container font-body text-body-md flex items-start gap-gutter-sm">
+      <svg class="el-icone text-[20px] mt-0.5" aria-hidden="true"><use href="/img/icones.svg#error"></use></svg>
+      <span x-text="erro"></span>
+    </div>
+
+    <div x-show="temAviso" role="status" class="p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-body-md flex items-start gap-gutter-sm">
+      <svg class="el-icone text-[20px] text-light-primary mt-0.5" aria-hidden="true"><use href="/img/icones.svg#info"></use></svg>
+      <span x-text="aviso"></span>
+    </div>
+
+    <!-- Etapa 1: Google ou e-mail -->
+    <section x-show="ehEtapa1" class="bg-light-surface-container-lowest rounded-xl p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-xs text-center">
+        <h1 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-primary">
+          Entre no clube
+        </h1>
+        <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+          Inscrição e entrada são a mesma coisa: se você ainda não tem conta, ela é criada automaticamente no primeiro acesso.
+        </p>
+      </div>
+
+      <!-- PENDENTE D2 -->
+      <button x-show="permiteGoogle" type="button" @click="entrarComGoogle" :disabled="carregando" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] w-full px-gutter-lg rounded-full bg-light-surface-container-low text-light-on-surface border border-light-outline hover:bg-light-surface-container transition-colors disabled:opacity-60">
+        <svg class="el-icone text-[20px] text-light-primary" aria-hidden="true"><use href="/img/icones.svg#account_circle"></use></svg>
+        <span class="font-label text-label-lg">Entrar com Google</span>
+      </button>
+
+      <div x-show="permiteGoogle" class="flex items-center gap-gutter-md">
+        <span class="flex-1 h-px bg-light-outline-variant"></span>
+        <span class="font-body text-body-sm text-light-on-surface-variant">ou com seu e-mail</span>
+        <span class="flex-1 h-px bg-light-outline-variant"></span>
+      </div>
+
+      <!-- PENDENTE D2 -->
+      <form x-show="permiteCodigo" @submit.prevent="enviarCodigo" class="flex flex-col gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs w-full">
+          <span class="font-label text-label-md text-light-on-surface">E-mail</span>
+          <div class="relative flex items-center">
+            <svg class="el-icone absolute left-gutter-md text-light-on-surface-variant text-[20px]" aria-hidden="true"><use href="/img/icones.svg#mail"></use></svg>
+            <input type="email" x-model="email" placeholder="voce@exemplo.com" inputmode="email" autocomplete="email" required class="w-full min-h-[48px] pl-11 pr-gutter-md rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-body text-body-md placeholder:text-light-on-surface-variant focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary/20">
+          </div>
+        </label>
+
+        <button type="submit" :disabled="carregando" class="inline-flex items-center justify-center min-h-[48px] w-full px-gutter-lg py-gutter-sm rounded-full bg-light-primary text-light-on-primary shadow-sm hover:bg-light-primary-container transition-colors duration-state-change ease-state-change disabled:opacity-60">
+          <span class="font-label text-label-lg">Receber código</span>
+        </button>
+      </form>
+
+      <button x-show="permiteCodigo" type="button" @click="irParaEtapa2" class="min-h-[48px] font-label text-label-md text-light-primary underline underline-offset-4">
+        Já recebi meu código de 6 dígitos
+      </button>
+    </section>
+
+    <!-- Etapa 2: Código de 6 dígitos -->
+    <section x-show="ehEtapa2" class="bg-light-surface-container-lowest rounded-xl p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-xs text-center">
+        <span class="mx-auto inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-secondary-container text-light-on-secondary-container">
+          <svg class="el-icone text-[24px]" aria-hidden="true"><use href="/img/icones.svg#mark_email_read"></use></svg>
+        </span>
+        <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-primary">
+          Digite seu código
+        </h2>
+        <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+          Enviamos um código de 6 dígitos para <strong class="text-light-on-surface" x-text="email"></strong>.
+        </p>
+      </div>
+
+      <form @submit.prevent="confirmarCodigo" class="flex flex-col gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs w-full">
+          <span class="font-label text-label-md text-light-on-surface text-center">Código de 6 dígitos</span>
+          <input type="text" x-model="codigo" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000" required class="w-full min-h-[56px] px-gutter-md rounded-md bg-light-surface-container-lowest border border-light-outline text-center font-mono text-mono-lg text-light-primary tabular-nums focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary/20">
+        </label>
+
+        <button type="submit" :disabled="carregando" class="inline-flex items-center justify-center min-h-[48px] w-full px-gutter-lg py-gutter-sm rounded-full bg-light-primary text-light-on-primary shadow-sm hover:bg-light-primary-container transition-colors disabled:opacity-60">
+          <span class="font-label text-label-lg">Confirmar e entrar</span>
+        </button>
+      </form>
+
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <button type="button" @click="voltarEtapa1" class="min-h-[48px] font-label text-label-md text-light-on-surface-variant underline underline-offset-4">
+          Alterar e-mail
+        </button>
+        <button type="button" @click="enviarCodigo" :disabled="carregando" class="min-h-[48px] font-label text-label-md text-light-primary underline underline-offset-4 disabled:opacity-60">
+          Reenviar código
+        </button>
+      </div>
+    </section>
+
+    <footer id="el-rodape" class="pt-gutter-md"></footer>
+  </main>
+
+</body>
+</html>

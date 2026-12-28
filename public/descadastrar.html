@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Descadastrar avisos — Eternos Leitores</title>
+  <link rel="stylesheet" href="/css/estilo.css">
+  <script src="/js/config.js" defer></script>
+  <script src="/vendor/supabase.js" defer></script>
+  <script src="/js/nucleo/cliente.js" defer></script>
+  <script src="/js/nucleo/formato.js" defer></script>
+  <script src="/js/nucleo/modulos.js" defer></script>
+  <script src="/js/nucleo/sessao.js" defer></script>
+  <script src="/js/nucleo/layout.js" defer></script>
+  <script src="/js/nucleo/incorporar.js" defer></script>
+  <script src="/js/modulos/redes.js" defer></script>
+  <script src="/js/modulos/blog.js" defer></script>
+  <script src="/vendor/alpine.min.js" defer></script>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="voltar-inicio">
+
+  <header id="el-topo" class="bg-light-primary text-light-on-primary border-b border-gold-accent/30"></header>
+
+  <main x-data="paginaDescadastrar" x-cloak class="flex-1 w-full max-w-md mx-auto px-page-margin py-gutter-xl flex flex-col justify-center gap-gutter-lg">
+
+    <section x-show="moduloDesligado" class="bg-light-surface-container-lowest rounded-xl p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+      <h1 class="font-headline text-headline-md text-light-primary">Em breve</h1>
+      <p class="font-body text-body-md text-light-on-surface-variant">O envio de avisos por e-mail ainda está desligado.</p>
+      <a href="/index.html" class="self-start inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">Voltar ao início</a>
+    </section>
+
+    <section x-show="temErro" role="alert" class="bg-light-surface-container-lowest rounded-xl p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+      <h1 class="font-headline text-headline-md text-light-error">Não foi possível descadastrar</h1>
+      <p class="font-body text-body-md text-light-on-surface" x-text="erro"></p>
+      <a href="/perfil.html" class="self-start inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">Ir para o perfil</a>
+    </section>
+
+    <section x-show="concluido" class="bg-light-surface-container-lowest rounded-xl p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+      <h1 class="font-headline text-headline-md text-light-primary">Pronto, você não recebe mais esses avisos</h1>
+      <p class="font-body text-body-md text-light-on-surface-variant">
+        Sua preferência foi registrada. Se quiser voltar a receber no futuro, basta ativar na página Perfil.
+      </p>
+      <a href="/perfil.html" class="self-start inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">Abrir meu perfil</a>
+    </section>
+
+    <footer id="el-rodape" class="pt-gutter-md"></footer>
+  </main>
+
+</body>
+</html>

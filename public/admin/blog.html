@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Painel · Blog — Eternos Leitores</title>
+  <link rel="stylesheet" href="/css/estilo.css">
+  <script src="/js/config.js" defer></script>
+  <script src="/vendor/supabase.js" defer></script>
+  <script src="/vendor/marked.min.js" defer></script>
+  <script src="/vendor/purify.min.js" defer></script>
+  <script src="/js/nucleo/cliente.js" defer></script>
+  <script src="/js/nucleo/formato.js" defer></script>
+  <script src="/js/nucleo/modulos.js" defer></script>
+  <script src="/js/nucleo/sessao.js" defer></script>
+  <script src="/js/nucleo/layout.js" defer></script>
+  <script src="/js/nucleo/incorporar.js" defer></script>
+  <script src="/js/nucleo/admin.js" defer></script>
+  <script src="/js/modulos/painel/capas.js" defer></script>
+  <script src="/js/modulos/painel/blog.js" defer></script>
+  <script src="/vendor/alpine.min.js" defer></script>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="admin">
+
+  <header id="el-topo" class="sticky top-0 z-30 bg-light-primary text-light-on-primary border-b border-gold-accent/30"></header>
+
+  <main x-data="paginaAdminBlog" x-cloak class="flex-1 w-full max-w-[1160px] mx-auto px-page-margin lg:px-gutter-lg py-gutter-lg pb-section flex flex-col gap-gutter-lg">
+
+    <section x-show="moduloDesligado" class="bg-light-surface-container-low rounded-lg p-gutter-lg border border-light-outline-variant">
+      <h1 class="font-headline text-headline-md text-light-primary">Em breve</h1>
+    </section>
+
+    <section x-show="negado" class="bg-light-surface-container-lowest rounded-xl p-gutter-xl border border-light-outline-variant shadow-sm max-w-lg mx-auto flex flex-col items-start gap-gutter-md">
+      <h1 class="font-headline text-headline-md text-light-primary">Esta área é da administração do clube</h1>
+      <a href="/index.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">Voltar ao início</a>
+    </section>
+
+    <template x-if="permitido">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+        <section class="lg:col-span-4 bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <h1 class="font-headline text-headline-md text-light-primary">Posts</h1>
+            <button type="button" @click="novoPost" class="inline-flex items-center gap-1 min-h-[44px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md">
+              <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#add"></use></svg>
+              <span>Novo post</span>
+            </button>
+          </div>
+
+          <ul class="flex flex-col gap-gutter-sm">
+            <template x-for="p in posts" :key="p.id">
+              <li class="p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant">
+                <button type="button" @click="editarPost" class="w-full text-left flex flex-col gap-1">
+                  <span class="font-title text-title-md text-light-on-surface" x-text="p.titulo"></span>
+                  <span class="font-label text-label-sm text-light-primary" x-text="p.statusTexto"></span>
+                </button>
+              </li>
+            </template>
+          </ul>
+        </section>
+
+        <section class="lg:col-span-8 bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-headline-md text-light-primary">Editor do blog</h2>
+
+          <div x-show="temErro" role="alert" class="p-gutter-sm rounded-md bg-light-error-container text-light-on-error-container font-body text-body-sm" x-text="erro"></div>
+          <div x-show="temMensagem" role="status" class="p-gutter-sm rounded-md bg-light-surface-container-low border border-light-outline-variant text-success font-body text-body-sm" x-text="mensagem"></div>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md">Título</span>
+            <input type="text" x-model="form.titulo" required class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md">Resumo (até 300 caracteres)</span>
+            <textarea rows="2" maxlength="300" x-model="form.resumo" class="p-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest"></textarea>
+          </label>
+
+          <!-- Abas Editar / Ver como fica -->
+          <div class="flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant pb-gutter-xs">
+            <div class="flex gap-gutter-sm">
+              <button type="button" @click="abrirEdicao" class="min-h-[40px] px-gutter-md rounded-full bg-light-surface-container text-light-primary font-label text-label-md">Escrever</button>
+              <button type="button" @click="abrirPreview" class="min-h-[40px] px-gutter-md rounded-full bg-light-surface-container text-light-primary font-label text-label-md">Ver como fica</button>
+            </div>
+            <div x-show="mostrarEditorTexto" class="flex items-center gap-1">
+              <button type="button" @click="inserirNegrito" aria-label="Negrito" class="w-9 h-9 rounded border border-light-outline-variant inline-flex items-center justify-center"><svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#format_bold"></use></svg></button>
+              <button type="button" @click="inserirItalico" aria-label="Itálico" class="w-9 h-9 rounded border border-light-outline-variant inline-flex items-center justify-center"><svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#format_italic"></use></svg></button>
+              <button type="button" @click="inserirLink" aria-label="Link" class="w-9 h-9 rounded border border-light-outline-variant inline-flex items-center justify-center"><svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#link"></use></svg></button>
+              <button type="button" @click="inserirLista" aria-label="Lista" class="w-9 h-9 rounded border border-light-outline-variant inline-flex items-center justify-center"><svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#format_list_bulleted"></use></svg></button>
+            </div>
+          </div>
+
+          <textarea x-show="mostrarEditorTexto" id="editor-corpo-post" rows="10" x-model="form.corpo" placeholder="Escreva o post em Markdown simples..." class="p-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-body text-body-md"></textarea>
+
+          <div x-show="abaVisualizar" class="p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant min-h-[200px] flex flex-col gap-gutter-sm font-body text-body-md" x-html="previewHtml"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md">Capa opcional (https:// ou enviar)</span>
+              <input type="url" x-model="form.capa_url" placeholder="https://..." class="min-h-[44px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
+              <label class="self-start inline-flex items-center gap-1 min-h-[40px] px-gutter-md rounded-full bg-light-surface-container-low border border-light-outline-variant cursor-pointer font-label text-label-sm">
+                <svg class="el-icone text-[16px]" aria-hidden="true"><use href="/img/icones.svg#upload"></use></svg>
+                <span>Enviar capa do post</span>
+                <input type="file" accept="image/jpeg,image/png,image/webp" @change="aoSelecionarCapaPost" class="sr-only">
+              </label>
+            </div>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md">Mídia opcional (YouTube, Instagram ou TikTok)</span>
+              <input type="url" x-model="form.midia_url" placeholder="https://..." class="min-h-[44px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md">Quem pode ler</span>
+              <select x-model="form.visibilidade" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+                <option value="publico">Público (todos)</option>
+                <option value="membros">Só membros logados</option>
+                <option value="extras">Só quem tem extras</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md">Agendar para (horário de Brasília)</span>
+              <input type="datetime-local" x-model="form.agendar_local" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+            </label>
+          </div>
+
+          <!-- Mais detalhes (slug recolhido) -->
+          <div class="border-t border-light-outline-variant pt-gutter-sm flex flex-col gap-gutter-sm">
+            <button type="button" @click="alternarMaisDetalhes" class="self-start inline-flex items-center min-h-[40px] font-label text-label-md text-light-primary underline underline-offset-4" x-text="rotuloMaisDetalhes"></button>
+            <label x-show="maisDetalhes" class="flex flex-col gap-gutter-xs p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant">
+              <span class="font-label text-label-md">Endereço (slug gerado ao salvar)</span>
+              <input type="text" x-model="form.slug" @input="marcarSlugManual" placeholder="Gerado pelo banco a partir do título" class="min-h-[44px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
+            </label>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
+            <button type="button" @click="publicarAgora" :disabled="salvando" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md disabled:opacity-60">Publicar agora</button>
+            <button type="button" @click="agendarPost" :disabled="salvando" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md disabled:opacity-60">Agendar</button>
+            <button type="button" @click="guardarRascunho" :disabled="salvando" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant font-label text-label-md disabled:opacity-60">Guardar rascunho</button>
+            <button x-show="podeEnviarAviso" type="button" @click="enviarAvisoEmail" :disabled="enviandoAviso" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-success text-on-success font-label text-label-md">Avisar por e-mail</button>
+            <button x-show="podeApagar" type="button" @click="apagar" class="ml-auto inline-flex items-center justify-center min-h-[48px] px-gutter-md rounded-full text-light-error font-label text-label-md">Apagar</button>
+          </div>
+        </section>
+      </div>
+    </template>
+
+    <footer id="el-rodape" class="border-t border-light-outline-variant pt-gutter-lg"></footer>
+  </main>
+
+</body>
+</html>

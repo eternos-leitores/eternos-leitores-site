@@ -1,0 +1,289 @@
+(function () {
+  'use strict';
+
+  var EL = window.EL = window.EL || {};
+
+  document.addEventListener('alpine:init', function () {
+    Alpine.data('paginaPerfil', function () {
+      return {
+        carregando: true,
+        nome: '',
+        apelido: '',
+        email: '',
+        origem: '',
+        origemDetalhe: '',
+        opcoesOrigem: EL.ORIGENS_CLUBE || [],
+        papel: 'membro',
+        apareceRanking: true,
+        whatsappLink: '',
+        salvandoPerfil: false,
+        mensagemPerfil: '',
+        erroPerfil: '',
+
+        termosAceitoTexto: 'Aceito',
+        termosDataTexto: '',
+        gravacaoAceita: false,
+        gravacaoDataTexto: '',
+        transcricaoAceita: false,
+        transcricaoDataTexto: '',
+        mostrarAvisoEmail: false,
+        avisosEmailAceito: false,
+        avisosEmailDataTexto: '',
+        salvandoConsentimento: false,
+        mensagemConsentimento: '',
+        erroConsentimento: '',
+
+        abrirExclusao: false,
+        textoConfirmacao: '',
+        excluindo: false,
+        erroExclusao: '',
+        contaExcluida: false,
+
+        init: function () {
+          var self = this;
+          Promise.all([
+            EL.modulos.carregar(),
+            EL.sessao.exigirBoasVindas()
+          ]).then(function (res) {
+            var ok = res[1];
+            if (!ok) return;
+
+            self.mostrarAvisoEmail = EL.modulos.ligado('aviso_email');
+            self.sincronizarEstado();
+            return self.carregarWhatsapp().then(function () {
+              self.carregando = false;
+            });
+          }).catch(function (err) {
+            self.erroPerfil = EL.traduzirErro(err);
+            self.carregando = false;
+          });
+        },
+
+        carregarWhatsapp: function () {
+          var self = this;
+          if (!EL.supabase) return Promise.resolve();
+          return EL.supabase
+            .from('links_membros')
+            .select('valor')
+            .eq('chave', 'whatsapp_grupo')
+            .maybeSingle()
+            .then(function (res) {
+              if (!res.error && res.data && res.data.valor) {
+                self.whatsappLink = res.data.valor.trim();
+              }
+            })
+            .catch(function () {});
+        },
+
+        sincronizarEstado: function () {
+          var est = EL.sessao.estado;
+          var m = est.membro || {};
+          this.nome = m.nome || '';
+          this.apelido = m.apelido || '';
+          this.origem = m.origem || '';
+          this.origemDetalhe = m.origem_detalhe || '';
+          this.email = m.email || (est.usuario ? est.usuario.email : '') || '';
+          this.papel = m.papel || 'membro';
+          this.apareceRanking = m.aparece_ranking !== false;
+
+          var c = est.consentimentos || {};
+          if (c.termos) {
+            this.termosAceitoTexto = c.termos.aceito ? ('Aceito (versão ' + c.termos.versao_texto + ')') : 'Pendente';
+            this.termosDataTexto = c.termos.registrado_em ? EL.formato.dataHoraRegistro(c.termos.registrado_em) : '';
+          }
+          if (c.gravacao) {
+            this.gravacaoAceita = Boolean(c.gravacao.aceito);
+            this.gravacaoDataTexto = c.gravacao.registrado_em ? EL.formato.dataHoraRegistro(c.gravacao.registrado_em) : '';
+          } else {
+            this.gravacaoAceita = false;
+            this.gravacaoDataTexto = '';
+          }
+          if (c.transcricao) {
+            this.transcricaoAceita = Boolean(c.transcricao.aceito);
+            this.transcricaoDataTexto = c.transcricao.registrado_em ? EL.formato.dataHoraRegistro(c.transcricao.registrado_em) : '';
+          } else {
+            this.transcricaoAceita = false;
+            this.transcricaoDataTexto = '';
+          }
+          if (c.avisos_email) {
+            this.avisosEmailAceito = Boolean(c.avisos_email.aceito);
+            this.avisosEmailDataTexto = c.avisos_email.registrado_em ? EL.formato.dataHoraRegistro(c.avisos_email.registrado_em) : '';
+          } else {
+            this.avisosEmailAceito = false;
+            this.avisosEmailDataTexto = '';
+          }
+        },
+
+        iniciais: function () {
+          return EL.formato.iniciaisNome(this.apelido || this.nome || this.email);
+        },
+
+        nomeVisivel: function () {
+          return this.nome.trim() || this.apelido.trim() || 'Leitor(a)';
+        },
+
+        salvarPerfil: function () {
+          this.mensagemPerfil = '';
+          this.erroPerfil = '';
+          var nomeLimpo = this.nome.trim();
+          if (nomeLimpo.length < 2) {
+            this.erroPerfil = 'Informe seu nome (pelo menos 2 letras).';
+            return;
+          }
+          if (!this.origem) {
+            this.erroPerfil = 'Escolha como você ficou sabendo do clube.';
+            return;
+          }
+          if (!EL.supabase || !EL.sessao.estado.usuario) return;
+
+          this.salvandoPerfil = true;
+          var self = this;
+          var apelidoLimpo = this.apelido.trim() || null;
+          var detalheLimpo = (this.origem === 'indicacao' || this.origem === 'outro')
+            ? (this.origemDetalhe.trim().slice(0, 80) || null)
+            : null;
+
+          EL.supabase
+            .from('membros')
+            .update({
+              nome: nomeLimpo,
+              apelido: apelidoLimpo,
+              origem: this.origem,
+              origem_detalhe: detalheLimpo,
+              aparece_ranking: Boolean(this.apareceRanking)
+            })
+            .eq('id', EL.sessao.estado.usuario.id)
+            .then(function (res) {
+              self.salvandoPerfil = false;
+              if (res.error) {
+                self.erroPerfil = EL.traduzirErro(res.error);
+                return;
+              }
+              return EL.sessao.inicializar(true).then(function () {
+                self.sincronizarEstado();
+                if (EL.layout) EL.layout.renderizar();
+                self.mensagemPerfil = 'Dados salvos com sucesso.';
+              });
+            })
+            .catch(function (err) {
+              self.salvandoPerfil = false;
+              self.erroPerfil = EL.traduzirErro(err);
+            });
+        },
+
+        alternarConsentimento: function (tipo) {
+          this.mensagemConsentimento = '';
+          this.erroConsentimento = '';
+          if (!EL.supabase || !EL.sessao.estado.usuario) return;
+
+          var novoValor = tipo === 'gravacao'
+            ? !this.gravacaoAceita
+            : (tipo === 'transcricao' ? !this.transcricaoAceita : !this.avisosEmailAceito);
+          var versao = String((EL.sessao.estado.configBanco && EL.sessao.estado.configBanco.versao_consentimento) || '1');
+          this.salvandoConsentimento = true;
+          var self = this;
+
+          EL.supabase
+            .from('consentimentos')
+            .insert({
+              membro_id: EL.sessao.estado.usuario.id,
+              tipo: tipo,
+              aceito: novoValor,
+              versao_texto: versao
+            })
+            .then(function (res) {
+              self.salvandoConsentimento = false;
+              if (res.error) {
+                self.erroConsentimento = EL.traduzirErro(res.error);
+                return;
+              }
+              return EL.sessao.inicializar(true).then(function () {
+                self.sincronizarEstado();
+                self.mensagemConsentimento = 'Preferência atualizada e registrada no histórico.';
+              });
+            })
+            .catch(function (err) {
+              self.salvandoConsentimento = false;
+              self.erroConsentimento = EL.traduzirErro(err);
+            });
+        },
+
+        alternarGravacao: function () { this.alternarConsentimento('gravacao'); },
+        alternarTranscricao: function () { this.alternarConsentimento('transcricao'); },
+        alternarAvisosEmail: function () { this.alternarConsentimento('avisos_email'); },
+
+        rotuloGravacao: function () { return this.gravacaoAceita ? 'Autorizado' : 'Não autorizado'; },
+        botaoGravacao: function () { return this.gravacaoAceita ? 'Revogar autorização' : 'Autorizar'; },
+        rotuloTranscricao: function () { return this.transcricaoAceita ? 'Autorizado' : 'Não autorizado'; },
+        botaoTranscricao: function () { return this.transcricaoAceita ? 'Revogar autorização' : 'Autorizar'; },
+        rotuloAvisosEmail: function () { return this.avisosEmailAceito ? 'Autorizado' : 'Não autorizado'; },
+        botaoAvisosEmail: function () { return this.avisosEmailAceito ? 'Revogar autorização' : 'Autorizar'; },
+        gravacaoTextoData: function () { return this.gravacaoDataTexto || 'Sem registro'; },
+        transcricaoTextoData: function () { return this.transcricaoDataTexto || 'Sem registro'; },
+        avisosEmailTextoData: function () { return this.avisosEmailDataTexto || 'Sem registro'; },
+        ehAdmin: function () { return EL.sessao.ehAdmin() && EL.modulos.ligado('painel'); },
+
+        sairDaConta: function () {
+          EL.sessao.sair();
+        },
+
+        mostrarConfirmacaoExclusao: function () {
+          this.abrirExclusao = true;
+          this.erroExclusao = '';
+          this.textoConfirmacao = '';
+        },
+
+        cancelarExclusao: function () {
+          this.abrirExclusao = false;
+          this.erroExclusao = '';
+          this.textoConfirmacao = '';
+        },
+
+        confirmarExclusao: function () {
+          this.erroExclusao = '';
+          if (this.textoConfirmacao.trim() !== 'EXCLUIR') {
+            this.erroExclusao = 'Digite EXCLUIR em letras maiúsculas para confirmar.';
+            return;
+          }
+          if (!EL.supabase) return;
+          this.excluindo = true;
+          var self = this;
+
+          EL.supabase.rpc('excluir_minha_conta', { p_confirmacao: 'EXCLUIR' })
+            .then(function (res) {
+              if (res.error) {
+                self.excluindo = false;
+                self.erroExclusao = EL.traduzirErro(res.error);
+                return;
+              }
+              return EL.supabase.auth.signOut().catch(function () {}).then(function () {
+                self.excluindo = false;
+                self.contaExcluida = true;
+                EL.sessao.estado.logado = false;
+                EL.sessao.estado.membro = null;
+                EL.sessao.estado.usuario = null;
+                if (EL.layout) EL.layout.renderizar();
+              });
+            })
+            .catch(function (err) {
+              self.excluindo = false;
+              self.erroExclusao = EL.traduzirErro(err);
+            });
+        },
+
+        mostrarConteudoPerfil: function () { return !this.contaExcluida && !this.carregando; },
+        mostrarBotaoExcluir: function () { return this.podeExcluir() && !this.abrirExclusao; },
+        mostrarDetalheOrigem: function () { return this.origem === 'indicacao' || this.origem === 'outro'; },
+        rotuloDetalheOrigem: function () { return this.origem === 'indicacao' ? 'Quem indicou? (opcional)' : 'Onde? (opcional)'; },
+        temWhatsapp: function () { return Boolean(this.whatsappLink); },
+        podeExcluir: function () { return this.papel !== 'admin'; },
+        temMensagemPerfil: function () { return Boolean(this.mensagemPerfil); },
+        temErroPerfil: function () { return Boolean(this.erroPerfil); },
+        temMensagemConsentimento: function () { return Boolean(this.mensagemConsentimento); },
+        temErroConsentimento: function () { return Boolean(this.erroConsentimento); },
+        temErroExclusao: function () { return Boolean(this.erroExclusao); },
+        temApelido: function () { return Boolean(this.apelido && this.apelido.trim()); }
+      };
+    });
+  });
+})();

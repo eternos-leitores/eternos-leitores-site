@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Painel · Redes e Incorporações — Eternos Leitores</title>
+  <link rel="stylesheet" href="/css/estilo.css">
+  <script src="/js/config.js" defer></script>
+  <script src="/vendor/supabase.js" defer></script>
+  <script src="/js/nucleo/cliente.js" defer></script>
+  <script src="/js/nucleo/formato.js" defer></script>
+  <script src="/js/nucleo/modulos.js" defer></script>
+  <script src="/js/nucleo/sessao.js" defer></script>
+  <script src="/js/nucleo/layout.js" defer></script>
+  <script src="/js/nucleo/incorporar.js" defer></script>
+  <script src="/js/nucleo/admin.js" defer></script>
+  <script src="/js/modulos/painel/redes.js" defer></script>
+  <script src="/vendor/alpine.min.js" defer></script>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="admin">
+
+  <header id="el-topo" class="sticky top-0 z-30 bg-light-primary text-light-on-primary border-b border-gold-accent/30"></header>
+
+  <main x-data="paginaAdminRedes" x-cloak class="flex-1 w-full max-w-[1160px] mx-auto px-page-margin lg:px-gutter-lg py-gutter-lg pb-section flex flex-col gap-gutter-lg">
+
+    <section x-show="moduloDesligado" class="bg-light-surface-container-low rounded-lg p-gutter-lg border border-light-outline-variant">
+      <h1 class="font-headline text-headline-md text-light-primary">Em breve</h1>
+    </section>
+
+    <section x-show="negado" class="bg-light-surface-container-lowest rounded-xl p-gutter-xl border border-light-outline-variant shadow-sm max-w-lg mx-auto flex flex-col items-start gap-gutter-md">
+      <h1 class="font-headline text-headline-md text-light-primary">Esta área é da administração do clube</h1>
+      <a href="/index.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">Voltar ao início</a>
+    </section>
+
+    <template x-if="permitido">
+      <div class="flex flex-col gap-gutter-lg">
+        <div x-show="temErro" role="alert" class="p-gutter-sm rounded-md bg-light-error-container text-light-on-error-container font-body text-body-sm" x-text="erro"></div>
+        <div x-show="temMensagem" role="status" class="p-gutter-sm rounded-md bg-light-surface-container-low border border-light-outline-variant text-success font-body text-body-sm" x-text="mensagem"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+          <!-- Perfis e YouTube (esquerda) -->
+          <section class="lg:col-span-5 bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+            <h1 class="font-headline text-headline-md text-light-primary">Perfis e canal do clube</h1>
+            <form @submit.prevent="salvarRedes" class="flex flex-col gap-gutter-md">
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md">Instagram (URL completa)</span>
+                <input type="url" x-model="cfg.rede_instagram" placeholder="https://www.instagram.com/eternosleitores/" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md">TikTok (URL com @)</span>
+                <input type="url" x-model="cfg.rede_tiktok" placeholder="https://www.tiktok.com/@eternosleitores" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md">YouTube (URL com @canal ou /channel/UC...)</span>
+                <input type="url" x-model="cfg.rede_youtube" placeholder="https://www.youtube.com/@eternosleitores" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md">ID da playlist da página inicial</span>
+                <input type="text" x-model="cfg.youtube_playlist_inicio" placeholder="PL..." class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
+                <span class="font-body text-body-sm text-light-on-surface-variant">Copie só o trecho depois de <code>list=</code> no endereço da playlist.</span>
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md">ID do canal do YouTube (começa com UC)</span>
+                <input type="text" x-model="cfg.youtube_canal_id" placeholder="UC..." class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
+                <span class="font-body text-body-sm text-light-on-surface-variant">Em YouTube → Configurações do canal → Configurações avançadas → ID do canal.</span>
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md">Link do grupo de WhatsApp (só para inscritos)</span>
+                <input type="url" x-model="whatsappGrupo" placeholder="https://chat.whatsapp.com/..." class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
+                <span class="font-body text-body-sm text-light-on-surface-variant">Dica: ative a aprovação de novos participantes nas configurações do grupo no WhatsApp, pois qualquer inscrito vê este link.</span>
+              </label>
+
+              <button type="submit" :disabled="salvandoRedes" class="inline-flex items-center justify-center min-h-[48px] px-gutter-xl rounded-full bg-light-primary text-light-on-primary font-label text-label-lg disabled:opacity-60">
+                Salvar redes
+              </button>
+            </form>
+          </section>
+
+          <!-- Incorporações (direita) -->
+          <section class="lg:col-span-7 bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-headline text-headline-md text-light-primary">Vídeos e posts incorporados</h2>
+              <button type="button" @click="novaIncorporacao" class="font-label text-label-md text-light-primary underline underline-offset-4">Limpar</button>
+            </div>
+
+            <form @submit.prevent="salvarIncorporacao" class="flex flex-col gap-gutter-md border-b border-light-outline-variant pb-gutter-md">
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md">URL do YouTube, Instagram ou TikTok</span>
+                <input type="url" x-model="incForm.url" @input="aoMudarUrl" required placeholder="https://..." class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
+              </label>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md">Título no cartão</span>
+                  <input type="text" x-model="incForm.titulo" placeholder="Ex.: Resenha em vídeo" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+                </label>
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md">Onde exibir</span>
+                  <select x-model="incForm.livro_id" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+                    <option value="">Página inicial</option>
+                    <template x-for="l in livros" :key="l.id">
+                      <option :value="l.id" x-text="l.titulo"></option>
+                    </template>
+                  </select>
+                </label>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md items-center">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md">Ordem</span>
+                  <input type="number" x-model="incForm.ordem" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+                </label>
+                <label class="flex items-center gap-gutter-sm min-h-[48px] pt-4 cursor-pointer">
+                  <input type="checkbox" x-model="incForm.publicado" class="w-5 h-5">
+                  <span class="font-body text-body-md">Publicado</span>
+                </label>
+              </div>
+
+              <button type="submit" :disabled="salvandoInc" class="self-start inline-flex items-center justify-center min-h-[48px] px-gutter-xl rounded-full bg-light-primary text-light-on-primary font-label text-label-lg disabled:opacity-60">
+                Salvar incorporação
+              </button>
+            </form>
+
+            <ul class="flex flex-col gap-gutter-sm">
+              <template x-for="inc in incorporacoes" :key="inc.id">
+                <li class="p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant flex items-center justify-between gap-gutter-sm">
+                  <button type="button" @click="editarIncorporacao" class="text-left flex-1">
+                    <span class="font-title text-title-md text-light-on-surface block" x-text="inc.rotuloLista"></span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant" x-text="inc.subtituloLista"></span>
+                  </button>
+                  <button type="button" @click="apagarIncorporacaoAtual" aria-label="Apagar incorporação" class="w-10 h-10 rounded-full text-light-error hover:bg-light-error-container/40 inline-flex items-center justify-center">
+                    <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#delete"></use></svg>
+                  </button>
+                </li>
+              </template>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </template>
+
+    <footer id="el-rodape" class="border-t border-light-outline-variant pt-gutter-lg"></footer>
+  </main>
+
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendário — Eternos Leitores</title>
+  <link rel="stylesheet" href="/css/estilo.css">
+  <script src="/js/config.js" defer></script>
+  <script src="/vendor/supabase.js" defer></script>
+  <script src="/js/nucleo/cliente.js" defer></script>
+  <script src="/js/nucleo/formato.js" defer></script>
+  <script src="/js/nucleo/modulos.js" defer></script>
+  <script src="/js/nucleo/sessao.js" defer></script>
+  <script src="/js/nucleo/layout.js" defer></script>
+  <script src="/js/modulos/calendario.js" defer></script>
+  <script src="/vendor/alpine.min.js" defer></script>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="padrao">
+
+  <header id="el-topo" class="sticky top-0 z-30 bg-light-primary text-light-on-primary border-b border-gold-accent/30"></header>
+
+  <main x-data="paginaCalendario" x-cloak class="flex-1 w-full max-w-[1160px] mx-auto px-page-margin lg:px-gutter-lg py-gutter-lg pb-28 lg:pb-section flex flex-col gap-gutter-xl">
+
+    <section class="flex flex-col gap-gutter-xs">
+      <h1 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-primary">
+        Calendário de encontros e leitura
+      </h1>
+      <p class="font-body text-body-md text-light-on-surface-variant">
+        Um encontro mensal ao vivo (mais encontros extras quando programados) e prazos de leitura por livro. O link da reunião fica disponível apenas para membros logados.
+      </p>
+    </section>
+
+    <section x-show="moduloDesligado" class="bg-light-surface-container-low rounded-lg p-gutter-lg border border-light-outline-variant">
+      <h2 class="font-headline text-headline-md text-light-primary">Em breve</h2>
+      <p class="font-body text-body-md text-light-on-surface-variant">Este módulo está temporariamente desativado.</p>
+    </section>
+
+    <div x-show="temErro" role="alert" class="p-gutter-md rounded-md bg-light-error-container text-light-on-error-container font-body text-body-md">
+      <span x-text="erro"></span>
+    </div>
+
+    <!-- Estado vazio (PENDENTE D1) -->
+    <section x-show="mostrarVazio" class="bg-light-surface-container-lowest rounded-lg p-gutter-xl border border-light-outline-variant shadow-sm flex flex-col items-start gap-gutter-md">
+      <h2 class="font-headline text-headline-md text-light-primary">O calendário de 2027 sai em breve.</h2>
+      <p class="font-body text-body-md text-light-on-surface-variant max-w-prose">
+        Assim que as datas dos encontros mensais e as metas de leitura forem confirmadas, você poderá ver tudo aqui e salvar na sua agenda.
+      </p>
+    </section>
+
+    <!-- Lista de encontros e prazos agrupados por mês -->
+    <template x-if="mostrarGrupos">
+      <div class="flex flex-col gap-gutter-xl">
+        <template x-for="grupo in grupos" :key="grupo.chave">
+          <section class="flex flex-col gap-gutter-md">
+            <h2 class="font-headline text-headline-md text-light-primary border-b border-light-outline-variant pb-gutter-xs" x-text="grupo.titulo"></h2>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md items-stretch">
+              <template x-for="item in grupo.itens" :key="item.chaveUnica">
+                <article class="h-full bg-light-surface-container-low rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col justify-between gap-gutter-md">
+                  <div class="flex flex-col gap-gutter-xs">
+                    <div class="flex items-center justify-between gap-gutter-sm">
+                      <span class="font-label text-label-md text-light-primary tabular-nums" x-text="item.dataTexto"></span>
+                      <span x-show="item.ehExtra" class="px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Extra</span>
+                    </div>
+                    <h3 class="font-title text-title-lg text-light-on-surface" x-text="item.titulo"></h3>
+                    <p class="font-body text-body-md text-light-on-surface-variant" x-text="item.subtitulo"></p>
+                    <a x-show="item.temLivroHref" :href="item.livroHref" class="self-start font-label text-label-sm text-light-primary underline underline-offset-4 pt-gutter-xs">
+                      Abrir página do livro
+                    </a>
+                  </div>
+
+                  <footer x-show="item.ehEncontro" class="flex flex-col sm:flex-row flex-wrap gap-gutter-sm pt-gutter-xs">
+                    <a x-show="item.temLinkReuniao" :href="item.linkReuniao" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors">
+                      <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#videocam"></use></svg>
+                      <span class="font-label text-label-lg">Entrar na reunião</span>
+                    </a>
+
+                    <a x-show="item.mostrarAvisoLogin" :href="entrarParaVerLinkHref" class="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors">
+                      <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#lock"></use></svg>
+                      <span class="font-label text-label-md">Entre para ver o link da reunião</span>
+                    </a>
+
+                    <button x-show="logado" type="button" @click="baixarAgenda" class="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors">
+                      <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#event_available"></use></svg>
+                      <span class="font-label text-label-md">Salvar na agenda</span>
+                    </button>
+                  </footer>
+                </article>
+              </template>
+            </div>
+          </section>
+        </template>
+      </div>
+    </template>
+
+    <footer id="el-rodape" class="border-t border-light-outline-variant pt-gutter-lg"></footer>
+  </main>
+
+  <nav id="el-menu-inferior" aria-label="Menu inferior" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface-container-lowest border-t border-light-outline-variant"></nav>
+
+</body>
+</html>

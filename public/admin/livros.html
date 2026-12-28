@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Painel · Livros — Eternos Leitores</title>
+  <link rel="stylesheet" href="/css/estilo.css">
+  <script src="/js/config.js" defer></script>
+  <script src="/vendor/supabase.js" defer></script>
+  <script src="/js/nucleo/cliente.js" defer></script>
+  <script src="/js/nucleo/formato.js" defer></script>
+  <script src="/js/nucleo/modulos.js" defer></script>
+  <script src="/js/nucleo/sessao.js" defer></script>
+  <script src="/js/nucleo/layout.js" defer></script>
+  <script src="/js/nucleo/admin.js" defer></script>
+  <script src="/js/modulos/painel/capas.js" defer></script>
+  <script src="/js/modulos/painel/livros.js" defer></script>
+  <script src="/vendor/alpine.min.js" defer></script>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="admin">
+
+  <header id="el-topo" class="sticky top-0 z-30 bg-light-primary text-light-on-primary border-b border-gold-accent/30"></header>
+
+  <main x-data="paginaAdminLivros" x-cloak class="flex-1 w-full max-w-[1160px] mx-auto px-page-margin lg:px-gutter-lg py-gutter-lg pb-section flex flex-col gap-gutter-lg">
+
+    <section x-show="moduloDesligado" class="bg-light-surface-container-low rounded-lg p-gutter-lg border border-light-outline-variant">
+      <h1 class="font-headline text-headline-md text-light-primary">Em breve</h1>
+    </section>
+
+    <section x-show="negado" class="bg-light-surface-container-lowest rounded-xl p-gutter-xl border border-light-outline-variant shadow-sm max-w-lg mx-auto flex flex-col items-start gap-gutter-md">
+      <h1 class="font-headline text-headline-md text-light-primary">Esta área é da administração do clube</h1>
+      <a href="/index.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">Voltar ao início</a>
+    </section>
+
+    <template x-if="permitido">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+        <!-- Lista de livros (esquerda) -->
+        <section class="lg:col-span-5 bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <h1 class="font-headline text-headline-md text-light-primary">Livros</h1>
+            <button type="button" @click="novoLivro" class="inline-flex items-center gap-1 min-h-[44px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md">
+              <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#add"></use></svg>
+              <span>Novo livro</span>
+            </button>
+          </div>
+
+          <ul class="flex flex-col gap-gutter-sm">
+            <template x-for="(livro, idx) in livros" :key="livro.id">
+              <li class="p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-xs">
+                <div class="flex items-start justify-between gap-gutter-sm">
+                  <button type="button" @click="editarLivro" class="text-left flex-1">
+                    <span class="font-title text-title-md text-light-on-surface block" x-text="livro.titulo"></span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant" x-text="livro.autor"></span>
+                  </button>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" @click="subirLivro" aria-label="Subir" class="w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant inline-flex items-center justify-center">
+                      <svg class="el-icone text-[16px]" aria-hidden="true"><use href="/img/icones.svg#arrow_upward"></use></svg>
+                    </button>
+                    <button type="button" @click="descerLivro" aria-label="Descer" class="w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant inline-flex items-center justify-center">
+                      <svg class="el-icone text-[16px]" aria-hidden="true"><use href="/img/icones.svg#arrow_downward"></use></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-gutter-xs pt-1">
+                  <span x-show="livro.ehAtual" class="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Livro do mês</span>
+                  <span x-show="livro.publicado" class="px-2 py-0.5 rounded-full bg-success text-on-success font-label text-label-sm">Publicado</span>
+                  <span x-show="livro.ehRascunho" class="px-2 py-0.5 rounded-full bg-light-surface-container-highest text-light-on-surface-variant font-label text-label-sm">Rascunho</span>
+                  <span x-show="livro.temPendencia" class="font-body text-body-sm text-warning" x-text="livro.avisoPendencia"></span>
+                  <button x-show="livro.naoEhAtual" type="button" @click="tornarLivroDoMes" class="ml-auto font-label text-label-sm text-light-primary underline underline-offset-4">Tornar livro do mês</button>
+                </div>
+              </li>
+            </template>
+          </ul>
+        </section>
+
+        <!-- Formulário simplificado em 3 passos (direita) -->
+        <section class="lg:col-span-7 bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-headline-md text-light-primary">Cadastro e edição</h2>
+
+          <div x-show="temErro" role="alert" class="p-gutter-sm rounded-md bg-light-error-container text-light-on-error-container font-body text-body-sm" x-text="erro"></div>
+          <div x-show="temMensagem" role="status" class="p-gutter-sm rounded-md bg-light-surface-container-low border border-light-outline-variant text-success font-body text-body-sm" x-text="mensagem"></div>
+
+          <form @submit.prevent="salvarRascunho" class="flex flex-col gap-gutter-md">
+            <!-- Passo 1: Título e autor -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md">Título</span>
+                <input type="text" x-model="form.titulo" required class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+              </label>
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md">Autor(a)</span>
+                <input type="text" x-model="form.autor" required class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+              </label>
+            </div>
+
+            <!-- Passo 2: Capas por edição -->
+            <div class="p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-sm">
+              <span class="font-label text-label-md text-light-primary">Capa e edição</span>
+
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <button type="button" @click="buscarCapas" :disabled="buscandoCapa" class="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md disabled:opacity-60">
+                  <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#search"></use></svg>
+                  <span>Buscar capas</span>
+                </button>
+
+                <label class="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant cursor-pointer font-label text-label-md">
+                  <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#upload"></use></svg>
+                  <span>Enviar foto da capa</span>
+                  <input type="file" accept="image/jpeg,image/png,image/webp" @change="aoSelecionarArquivoCapa" class="sr-only">
+                </label>
+              </div>
+
+              <p x-show="temAvisoCapa" class="font-body text-body-sm text-warning" x-text="avisoCapa"></p>
+
+              <div x-show="temOpcoesCapa" class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm pt-gutter-xs">
+                <template x-for="op in opcoesCapa" :key="op.url">
+                  <button type="button" @click="escolherCapa" class="p-gutter-xs rounded-md bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary text-left flex flex-col gap-1">
+                    <img :src="op.url" :alt="op.titulo" loading="lazy" class="w-full aspect-[2/3] object-cover rounded-sm">
+                    <span class="font-body text-body-sm text-light-on-surface-variant truncate" x-text="op.metaTexto"></span>
+                  </button>
+                </template>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-gutter-md items-start">
+                <template x-if="temCapaPreview">
+                  <img :src="form.capa_url" alt="Prévia da capa" class="w-24 aspect-[2/3] object-cover rounded-sm border border-light-outline-variant shrink-0">
+                </template>
+                <label class="flex flex-col gap-gutter-xs flex-1 w-full">
+                  <span class="font-label text-label-sm">Colar endereço da imagem (https://)</span>
+                  <input type="url" x-model="form.capa_url" @input="marcarCapaManual" placeholder="https://..." class="min-h-[44px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
+                </label>
+              </div>
+            </div>
+
+            <!-- Passo 3: Sinopse e Amazon (opcionais) -->
+            <label class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-md">Sinopse (texto próprio do clube, opcional)</span>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant" x-text="tamanhoSinopse"></span>
+              </div>
+              <textarea rows="4" x-model="form.sinopse" class="p-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest"></textarea>
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md">Link da Amazon (opcional, https://)</span>
+              <input type="url" x-model="form.link_amazon" placeholder="https://..." class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+            </label>
+
+            <!-- Mais detalhes (recolhido por padrão) -->
+            <div class="border-t border-light-outline-variant pt-gutter-sm flex flex-col gap-gutter-md">
+              <button type="button" @click="alternarMaisDetalhes" class="self-start inline-flex items-center gap-gutter-xs min-h-[44px] font-label text-label-md text-light-primary underline underline-offset-4">
+                <span x-text="rotuloMaisDetalhes"></span>
+              </button>
+
+              <div x-show="maisDetalhes" class="flex flex-col gap-gutter-md p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md">Editora</span>
+                    <input type="text" x-model="form.editora" class="min-h-[44px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+                  </label>
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md">Páginas</span>
+                    <input type="number" min="1" x-model="form.paginas" class="min-h-[44px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
+                  </label>
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md">Ano da edição</span>
+                    <input type="number" min="1450" max="2100" x-model="form.ano_edicao" class="min-h-[44px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
+                  </label>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md">ISBN (sem traços)</span>
+                    <input type="text" x-model="form.isbn" placeholder="978..." class="min-h-[44px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
+                  </label>
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md">Endereço (slug gerado)</span>
+                    <input type="text" x-model="form.slug" @input="marcarSlugManual" placeholder="Gerado ao salvar" class="min-h-[44px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
+                  </label>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md">Semestre</span>
+                    <input type="text" x-model="form.semestre" class="min-h-[44px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+                  </label>
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md">Situação</span>
+                    <select x-model="form.situacao" class="min-h-[44px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+                      <option value="planejado">Planejado</option>
+                      <option value="atual">Atual (Livro do mês)</option>
+                      <option value="lido">Lido</option>
+                    </select>
+                  </label>
+                </div>
+
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md">Crédito da sinopse (sinopse_fonte)</span>
+                  <input type="text" x-model="form.sinopse_fonte" placeholder="Sinopse do clube, baseada na apresentação da editora X" class="min-h-[44px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+                </label>
+
+                <label class="flex items-center gap-gutter-sm min-h-[44px] cursor-pointer">
+                  <input type="checkbox" x-model="form.link_afiliado" class="w-5 h-5">
+                  <span class="font-body text-body-md">Link da Amazon é de afiliado</span>
+                </label>
+              </div>
+            </div>
+
+            <p x-show="temFaltaPublicar" class="font-body text-body-sm text-warning" x-text="avisoFaltaPublicar"></p>
+
+            <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
+              <button x-show="mostrarBotaoPublicar" type="submit" :disabled="salvando" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant font-label text-label-md disabled:opacity-60">
+                Salvar rascunho
+              </button>
+              <button x-show="mostrarBotaoPublicar" type="button" @click="publicarLivro" :disabled="desabilitarPublicar" class="inline-flex items-center justify-center min-h-[48px] px-gutter-xl rounded-full bg-light-primary text-light-on-primary font-label text-label-lg disabled:opacity-50">
+                Publicar
+              </button>
+              <button x-show="mostrarBotaoOcultar" type="button" @click="salvarAlteracoes" :disabled="salvando" class="inline-flex items-center justify-center min-h-[48px] px-gutter-xl rounded-full bg-light-primary text-light-on-primary font-label text-label-lg disabled:opacity-60">
+                Salvar alterações
+              </button>
+              <button x-show="mostrarBotaoOcultar" type="button" @click="ocultarLivro" :disabled="salvando" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant font-label text-label-md disabled:opacity-60">
+                Ocultar do site
+              </button>
+              <button x-show="podeApagar" type="button" @click="apagar" class="ml-auto inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-error-container text-light-on-error-container font-label text-label-md">
+                Apagar rascunho
+              </button>
+            </div>
+
+            <p x-show="semPaginasAviso" class="font-body text-body-sm text-light-on-surface-variant">
+              Sem o número de páginas, o site não mostra a porcentagem lida e o leitor marca Concluí à mão. Você pode preencher em Mais detalhes.
+            </p>
+          </form>
+        </section>
+      </div>
+    </template>
+
+    <footer id="el-rodape" class="border-t border-light-outline-variant pt-gutter-lg"></footer>
+  </main>
+
+</body>
+</html>

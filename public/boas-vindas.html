@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Boas-vindas e Inscrição — Eternos Leitores</title>
+  <link rel="stylesheet" href="/css/estilo.css">
+  <script src="/js/config.js" defer></script>
+  <script src="/vendor/supabase.js" defer></script>
+  <script src="/js/nucleo/cliente.js" defer></script>
+  <script src="/js/nucleo/formato.js" defer></script>
+  <script src="/js/nucleo/modulos.js" defer></script>
+  <script src="/js/nucleo/sessao.js" defer></script>
+  <script src="/js/nucleo/layout.js" defer></script>
+  <script src="/vendor/alpine.min.js" defer></script>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="boas-vindas">
+
+  <header id="el-topo" class="bg-light-primary text-light-on-primary border-b border-gold-accent/30"></header>
+
+  <main x-data="paginaBoasVindas" x-cloak class="flex-1 w-full max-w-lg mx-auto px-page-margin py-gutter-lg flex flex-col justify-center gap-gutter-lg">
+
+    <!-- Formulário de inscrição (1º acesso) -->
+    <section x-show="mostrarFormulario" class="bg-light-surface-container-lowest rounded-xl p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <span class="self-start inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container">
+          <svg class="el-icone text-[16px]" aria-hidden="true"><use href="/img/icones.svg#favorite"></use></svg>
+          <span class="font-label text-label-sm">Primeiros passos</span>
+        </span>
+        <h1 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-primary text-balance">
+          Que alegria ter você no Eternos Leitores!
+        </h1>
+        <p class="font-body text-body-md text-light-on-surface text-pretty">
+          Complete sua inscrição em menos de 1 minuto para acessar a biblioteca, os encontros e o grupo do clube.
+        </p>
+      </div>
+
+      <div x-show="temErro" role="alert" class="p-gutter-md rounded-md bg-light-error-container text-light-on-error-container font-body text-body-md flex items-start gap-gutter-sm">
+        <svg class="el-icone text-[20px] mt-0.5" aria-hidden="true"><use href="/img/icones.svg#error"></use></svg>
+        <span x-text="erro"></span>
+      </div>
+
+      <form @submit.prevent="confirmar" class="flex flex-col gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs w-full">
+          <span class="font-label text-label-md text-light-on-surface">Seu nome (obrigatório)</span>
+          <input type="text" x-model="nome" minlength="2" placeholder="Como prefere ser chamado(a)" required class="w-full min-h-[48px] px-gutter-md rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-body text-body-md focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary/20">
+        </label>
+
+        <label class="flex flex-col gap-gutter-xs w-full">
+          <span class="font-label text-label-md text-light-on-surface">Apelido (opcional)</span>
+          <input type="text" x-model="apelido" placeholder="Como você aparece no site" class="w-full min-h-[48px] px-gutter-md rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-body text-body-md focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary/20">
+          <span class="font-body text-body-sm text-light-on-surface-variant">É o que aparece no site e, em fevereiro, no ranking.</span>
+        </label>
+
+        <!-- Origem obrigatória (r4) -->
+        <fieldset class="flex flex-col gap-gutter-xs">
+          <legend class="font-label text-label-md text-light-on-surface mb-gutter-xs">Como você ficou sabendo do clube? (obrigatório)</legend>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs">
+            <template x-for="op in opcoesOrigem" :key="op.valor">
+              <label class="flex items-center gap-gutter-sm min-h-[48px] px-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant cursor-pointer hover:border-light-primary transition-colors">
+                <input type="radio" name="origem_clube" :value="op.valor" x-model="origem" class="w-4 h-4 text-light-primary focus:ring-light-primary">
+                <span class="font-body text-body-md text-light-on-surface" x-text="op.rotulo"></span>
+              </label>
+            </template>
+          </div>
+        </fieldset>
+
+        <label x-show="mostrarDetalheOrigem" class="flex flex-col gap-gutter-xs w-full">
+          <span class="font-label text-label-md text-light-on-surface" x-text="rotuloDetalheOrigem"></span>
+          <input type="text" maxlength="80" x-model="origemDetalhe" placeholder="Até 80 caracteres" class="w-full min-h-[48px] px-gutter-md rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-body text-body-md focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary/20">
+        </label>
+
+        <!-- Caixa obrigatória -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-primary">Obrigatório</span>
+          <label class="flex items-start gap-gutter-md min-h-[48px] p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant cursor-pointer hover:border-light-primary transition-colors">
+            <input type="checkbox" x-model="aceiteTermos" class="mt-0.5 w-5 h-5 rounded-sm border-light-outline text-light-primary focus:ring-light-primary">
+            <span class="font-body text-body-md text-light-on-surface">
+              Li e aceito os <a href="/termos.html" target="_blank" rel="noopener" class="text-light-primary underline underline-offset-4 font-semibold">termos de uso</a> e a <a href="/privacidade.html" target="_blank" rel="noopener" class="text-light-primary underline underline-offset-4 font-semibold">política de privacidade</a>.
+            </span>
+          </label>
+        </div>
+
+        <!-- Caixas opcionais (S1 / r3) -->
+        <fieldset class="flex flex-col gap-gutter-xs">
+          <legend class="font-label text-label-md text-light-on-surface-variant mb-gutter-xs">
+            Preferências opcionais — rascunho em revisão (você pode alterar depois no Perfil)
+          </legend>
+
+          <label class="flex items-start gap-gutter-md min-h-[48px] p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant cursor-pointer hover:border-light-primary transition-colors">
+            <input type="checkbox" x-model="aceiteGravacao" class="mt-0.5 w-5 h-5 rounded-sm border-light-outline text-light-primary focus:ring-light-primary">
+            <span class="font-body text-body-md text-light-on-surface">
+              Autorizo a gravação da minha imagem e voz nos encontros.
+            </span>
+          </label>
+
+          <label class="flex items-start gap-gutter-md min-h-[48px] p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant cursor-pointer hover:border-light-primary transition-colors">
+            <input type="checkbox" x-model="aceiteTranscricao" class="mt-0.5 w-5 h-5 rounded-sm border-light-outline text-light-primary focus:ring-light-primary">
+            <span class="font-body text-body-md text-light-on-surface">
+              Autorizo que minhas falas apareçam nas transcrições e resumos dos encontros.
+            </span>
+          </label>
+
+          <!-- PENDENTE D7: visivel somente quando modulo aviso_email estiver ligado -->
+          <label x-show="mostrarAvisoEmail" class="flex items-start gap-gutter-md min-h-[48px] p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant cursor-pointer hover:border-light-primary transition-colors">
+            <input type="checkbox" x-model="aceiteAvisosEmail" class="mt-0.5 w-5 h-5 rounded-sm border-light-outline text-light-primary focus:ring-light-primary">
+            <span class="font-body text-body-md text-light-on-surface">
+              Quero receber por e-mail um aviso quando sair post novo no blog.
+            </span>
+          </label>
+        </fieldset>
+
+        <button type="submit" :disabled="botaoDesabilitado" class="inline-flex items-center justify-center min-h-[48px] w-full px-gutter-lg py-gutter-sm rounded-full bg-light-primary text-light-on-primary shadow-sm disabled:bg-light-surface-container-highest disabled:text-light-on-surface-variant disabled:opacity-60 disabled:cursor-not-allowed transition-colors">
+          <span class="font-label text-label-lg">Confirmar inscrição</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- Inscrição concluída (WhatsApp + próximo encontro + biblioteca) -->
+    <section x-show="mostrarConcluido" class="bg-light-surface-container-lowest rounded-xl p-gutter-lg lg:p-gutter-xl border border-light-outline-variant shadow-sm flex flex-col gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-sm">
+        <span class="self-start inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container">
+          <svg class="el-icone text-[16px]" aria-hidden="true"><use href="/img/icones.svg#check_circle"></use></svg>
+          <span class="font-label text-label-sm">Inscrição concluída</span>
+        </span>
+        <h1 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-primary">
+          Pronto, você está no clube!
+        </h1>
+        <p class="font-body text-body-md text-light-on-surface-variant">
+          Sua conta está pronta. Agora você já pode acompanhar os livros do semestre e participar dos encontros.
+        </p>
+      </div>
+
+      <div x-show="temProximoEncontro" class="p-gutter-md rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm text-light-primary">Próximo encontro</span>
+        <p class="font-title text-title-md text-light-on-surface" x-text="proximoEncontro.titulo"></p>
+        <p class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" x-text="proximoEncontro.dataTexto"></p>
+      </div>
+
+      <div x-show="temWhatsapp" class="p-gutter-md rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-sm">
+        <a :href="whatsappLink" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-success text-on-success font-label text-label-lg hover:opacity-90 transition-opacity">
+          <svg class="el-icone text-[20px]" aria-hidden="true"><use href="/img/icones.svg#whatsapp"></use></svg>
+          <span>Entrar no grupo do WhatsApp</span>
+        </a>
+        <p class="font-body text-body-sm text-light-on-surface-variant">
+          No grupo, seu número de telefone fica visível para os outros participantes.
+        </p>
+      </div>
+
+      <a href="/biblioteca.html" class="inline-flex items-center justify-center min-h-[48px] w-full px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
+        Ver a biblioteca
+      </a>
+    </section>
+
+    <footer id="el-rodape" class="pt-gutter-md"></footer>
+  </main>
+
+</body>
+</html>

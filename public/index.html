@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Início — Eternos Leitores</title>
+  <meta name="description" content="Clube do livro Eternos Leitores: leituras mensais sem pressa, metas suaves e encontros ao vivo.">
+  <link rel="stylesheet" href="/css/estilo.css">
+  <script src="/js/config.js" defer></script>
+  <script src="/vendor/supabase.js" defer></script>
+  <script src="/js/nucleo/cliente.js" defer></script>
+  <script src="/js/nucleo/formato.js" defer></script>
+  <script src="/js/nucleo/modulos.js" defer></script>
+  <script src="/js/nucleo/sessao.js" defer></script>
+  <script src="/js/nucleo/layout.js" defer></script>
+  <script src="/js/nucleo/incorporar.js" defer></script>
+  <script src="/js/modulos/redes.js" defer></script>
+  <script src="/js/modulos/biblioteca.js" defer></script>
+  <script src="/vendor/alpine.min.js" defer></script>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="padrao">
+
+  <header id="el-topo" class="sticky top-0 z-30 bg-light-primary text-light-on-primary border-b border-gold-accent/30"></header>
+
+  <main x-data="paginaInicio" x-cloak class="flex-1 w-full max-w-[1160px] mx-auto px-page-margin lg:px-gutter-lg py-gutter-lg pb-28 lg:pb-section flex flex-col gap-section">
+
+    <!-- Apresentação do clube (sem foto gerada; brasão oficial no lugar) -->
+    <section aria-labelledby="hero-title" class="bg-light-surface-container-low rounded-xl p-gutter-lg lg:p-gutter-xl border border-light-outline-variant grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-center">
+      <div class="lg:col-span-4 flex flex-col items-center justify-center gap-gutter-sm">
+        <img src="/img/logo.png" alt="Brasão do Clube do Livro Eternos Leitores 2027" class="w-44 h-44 sm:w-52 sm:h-52 rounded-full object-cover shadow-sm border-2 border-gold-accent">
+      </div>
+
+      <div class="lg:col-span-8 flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <span role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container">
+            <svg class="el-icone text-[16px]" aria-hidden="true"><use href="/img/icones.svg#auto_awesome"></use></svg>
+            <span class="font-label text-label-sm">Clube do Livro · Temporada 2027</span>
+          </span>
+          <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">
+            Rascunho — texto em aprovação pela Karoline
+          </span>
+        </div>
+
+        <h1 id="hero-title" class="font-display text-display-lg-mobile lg:text-display-lg text-light-primary text-balance">
+          Um lugar acolhedor para ler e conversar sem pressa.
+        </h1>
+
+        <p class="font-body text-body-lg text-light-on-surface max-w-prose text-pretty">
+          Olá, eu sou a Karoline. No Eternos Leitores, escolhemos grandes livros para ler juntos ao longo do mês, com metas suaves e um encontro ao vivo para trocar impressões com calma.
+        </p>
+
+        <div class="flex flex-col sm:flex-row gap-gutter-md pt-gutter-xs">
+          <a :href="ctaPrincipalHref" class="inline-flex items-center justify-center min-h-[48px] px-gutter-xl py-gutter-sm rounded-full bg-light-primary text-light-on-primary shadow-sm hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+            <span class="font-label text-label-lg" x-text="ctaPrincipalTexto">Inscrever-se</span>
+          </a>
+
+          <a href="/biblioteca.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg py-gutter-sm rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="font-label text-label-lg">Ver livros do semestre</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Destaques do mês: Livro do mês + Próximo encontro -->
+    <section aria-label="Destaques do mês" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+      <!-- Livro do mês -->
+      <article x-show="temLivroAtual" class="lg:col-span-7 bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col sm:flex-row gap-gutter-lg items-center sm:items-start">
+        <a :href="livroAtualHref" class="shrink-0 w-36 sm:w-40 flex flex-col gap-gutter-xs">
+          <template x-if="livroAtualTemCapa">
+            <img :src="livroAtual.capa_url" :alt="livroAtual.titulo" loading="lazy" @error="ocultarCapaLivroAtual" class="w-full aspect-[2/3] object-cover rounded-sm shadow-sm border border-light-outline-variant">
+          </template>
+          <template x-if="livroAtualSemCapa">
+            <div class="w-full aspect-[2/3] rounded-sm border border-gold-accent/50 bg-light-primary text-light-on-primary p-gutter-md flex flex-col justify-between">
+              <span class="font-label text-label-sm text-light-secondary-container">Eternos Leitores</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-title text-title-lg text-light-on-primary" x-text="livroAtual.titulo"></span>
+                <span class="font-body text-body-sm text-light-on-primary-container" x-text="livroAtual.autor"></span>
+              </div>
+            </div>
+          </template>
+          <span x-show="livroAtualTemCredito" class="font-body text-body-sm text-light-on-surface-variant text-center" x-text="livroAtualCredito"></span>
+        </a>
+
+        <div class="flex flex-col gap-gutter-sm flex-1" x-show="livroAtual">
+          <span role="status" class="self-start inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container">
+            <svg class="el-icone text-[16px]" aria-hidden="true"><use href="/img/icones.svg#menu_book"></use></svg>
+            <span class="font-label text-label-sm">Livro do mês</span>
+          </span>
+          <h2 class="font-headline text-headline-md text-light-on-surface" x-text="livroAtualTitulo"></h2>
+          <p class="font-body text-body-sm text-light-on-surface-variant" x-text="livroAtualAutor"></p>
+          <p class="font-body text-body-md text-light-on-surface text-pretty" x-text="livroAtualSinopse"></p>
+          <div class="pt-gutter-xs">
+            <a :href="livroAtualHref" class="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors">
+              <span class="font-label text-label-lg">Ver página do livro</span>
+              <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#arrow_forward"></use></svg>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Estado vazio para o Livro do mês (PENDENTE D1) -->
+      <article x-show="semLivroAtual" class="lg:col-span-7 bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-sm">
+          <span role="status" class="self-start inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container">
+            <svg class="el-icone text-[16px]" aria-hidden="true"><use href="/img/icones.svg#menu_book"></use></svg>
+            <span class="font-label text-label-sm">Curadoria 2027</span>
+          </span>
+          <h2 class="font-headline text-headline-md text-light-primary">A lista de 2027 sai em breve.</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant max-w-prose">
+            Assim que a Karoline confirmar os livros do semestre, você poderá acompanhar as leituras, registrar suas páginas e baixar o calendário por aqui.
+          </p>
+        </div>
+        <div>
+          <a href="/2027.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors">
+            <span class="font-label text-label-lg">Ver o que vem em 2027</span>
+          </a>
+        </div>
+      </article>
+
+      <!-- Próximo encontro (sempre sem link de reunião na página pública) -->
+      <article class="lg:col-span-5 bg-light-primary-container text-light-on-primary-container rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm text-light-secondary-container">
+            <svg class="el-icone text-[22px]" aria-hidden="true"><use href="/img/icones.svg#calendar_month"></use></svg>
+            <span class="font-label text-label-md">Próximo encontro</span>
+          </div>
+
+          <template x-if="temProximoEncontro">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-headline text-headline-md text-light-on-primary" x-text="proximoEncontro.diaTexto"></h2>
+              <p class="font-mono text-mono-sm text-light-secondary-container tabular-nums" x-text="proximoEncontro.horaTexto"></p>
+              <p class="font-body text-body-md text-light-on-primary-container" x-text="proximoEncontro.trecho"></p>
+            </div>
+          </template>
+
+          <template x-if="semProximoEncontro">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-headline text-headline-md text-light-on-primary">Datas em breve</h2>
+              <p class="font-body text-body-md text-light-on-primary-container">
+                Temos um encontro mensal ao vivo aberto para todos os inscritos. O link da sala aparece na área de membros quando as datas forem publicadas.
+              </p>
+            </div>
+          </template>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-gutter-sm pt-gutter-xs">
+          <a href="/calendario.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-secondary-container text-light-on-secondary-container hover:opacity-90 transition-opacity">
+            <span class="font-label text-label-lg">Ver calendário completo</span>
+          </a>
+        </div>
+      </article>
+    </section>
+
+    <!-- Livros do semestre (quando publicados) -->
+    <section x-show="temLivrosSemestre" aria-labelledby="carousel-title" class="flex flex-col gap-gutter-md">
+      <div class="flex items-baseline justify-between gap-gutter-md">
+        <h2 id="carousel-title" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-primary">
+          Livros do semestre
+        </h2>
+        <a href="/biblioteca.html" class="inline-flex items-center min-h-[48px] font-label text-label-md text-light-primary underline underline-offset-4">
+          Ver todos
+        </a>
+      </div>
+
+      <div class="flex gap-gutter-md overflow-x-auto pb-gutter-sm snap-x snap-mandatory lg:grid lg:grid-cols-6 lg:overflow-visible">
+        <template x-for="livro in livrosSemestre" :key="livro.id">
+          <a :href="livro.href" class="snap-start shrink-0 w-36 lg:w-auto flex flex-col gap-gutter-xs group">
+            <template x-if="livro.temCapa">
+              <img :src="livro.capa_url" :alt="livro.titulo" loading="lazy" @error="ocultarCapaLivro" class="w-full aspect-[2/3] object-cover rounded-sm border border-light-outline-variant group-hover:border-light-primary transition-colors">
+            </template>
+            <template x-if="livro.semCapa">
+              <div class="w-full aspect-[2/3] rounded-sm border border-light-outline-variant bg-light-primary text-light-on-primary p-gutter-sm flex flex-col justify-between group-hover:border-gold-accent transition-colors">
+                <span class="font-label text-label-sm text-light-secondary-container">Eternos Leitores</span>
+                <span class="font-title text-title-md text-light-on-primary" x-text="livro.titulo"></span>
+              </div>
+            </template>
+            <span class="font-label text-label-sm text-light-secondary" x-text="livro.rotuloCard"></span>
+            <span class="font-body text-title-md text-light-on-surface" x-text="livro.titulo"></span>
+          </a>
+        </template>
+      </div>
+    </section>
+
+    <!-- Post mais recente do blog (oculto se vazio) -->
+    <section x-show="temUltimoPost" aria-labelledby="ultimo-post-title" class="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-primary">
+            <svg class="el-icone text-[16px]" aria-hidden="true"><use href="/img/icones.svg#article"></use></svg>
+            <span>Novidades do clube</span>
+          </span>
+          <span x-show="temPostNovo" class="px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Novo</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant" x-text="ultimoPostData"></span>
+        </div>
+        <h2 id="ultimo-post-title" class="font-headline text-headline-md text-light-on-surface" x-text="ultimoPostTitulo"></h2>
+        <p x-show="ultimoPostTemResumo" class="font-body text-body-md text-light-on-surface-variant max-w-prose" x-text="ultimoPostResumo"></p>
+      </div>
+      <a :href="ultimoPostHref" class="shrink-0 inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
+        <span>Ler</span>
+        <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#arrow_forward"></use></svg>
+      </a>
+    </section>
+
+    <!-- Playlist do YouTube (toque para ver) -->
+    <section x-show="temPlaylist" aria-labelledby="playlist-title" class="flex flex-col gap-gutter-md">
+      <h2 id="playlist-title" class="font-headline text-headline-md text-light-primary">Playlist do clube</h2>
+      <div data-incorporar-card class="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-sm">
+        <template x-if="playlistFechada">
+          <button type="button" @click="abrirPlaylist" class="w-full min-h-[56px] flex items-center justify-between gap-gutter-md text-left">
+            <div class="flex items-center gap-gutter-sm">
+              <svg class="el-icone text-[24px] text-light-primary" aria-hidden="true"><use href="/img/icones.svg#youtube"></use></svg>
+              <div class="flex flex-col">
+                <span class="font-label text-label-sm text-light-on-surface-variant" x-text="playlistItem.nomePlataforma"></span>
+                <span class="font-title text-title-lg text-light-on-surface" x-text="playlistItem.titulo"></span>
+              </div>
+            </div>
+            <svg class="el-icone text-[28px] text-light-primary shrink-0" aria-hidden="true"><use href="/img/icones.svg#play_circle"></use></svg>
+          </button>
+        </template>
+        <div data-incorporar-slot></div>
+      </div>
+    </section>
+
+    <!-- Últimos vídeos do canal (toque para ver) -->
+    <section x-show="temVideosRecentes" aria-labelledby="videos-title" class="flex flex-col gap-gutter-md">
+      <h2 id="videos-title" class="font-headline text-headline-md text-light-primary">Últimos vídeos do canal</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+        <template x-for="item in videosRecentes" :key="item.chave">
+          <article data-incorporar-card class="bg-light-surface-container-lowest rounded-lg p-gutter-md border border-light-outline-variant shadow-sm flex flex-col gap-gutter-sm">
+            <template x-if="item.fechado">
+              <button type="button" @click="abrirMidia" class="w-full min-h-[56px] flex items-center justify-between gap-gutter-sm text-left">
+                <div class="flex flex-col gap-gutter-xs">
+                  <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-on-surface-variant">
+                    <svg class="el-icone text-[16px] text-light-primary" aria-hidden="true"><use :href="item.iconeHref"></use></svg>
+                    <span x-text="item.nomePlataforma"></span>
+                    <span x-show="item.subtitulo" x-text="item.subtitulo"></span>
+                  </span>
+                  <span class="font-title text-title-md text-light-on-surface" x-text="item.titulo"></span>
+                </div>
+                <svg class="el-icone text-[26px] text-light-primary shrink-0" aria-hidden="true"><use href="/img/icones.svg#play_circle"></use></svg>
+              </button>
+            </template>
+            <div data-incorporar-slot></div>
+          </article>
+        </template>
+      </div>
+    </section>
+
+    <!-- Incorporações gerais (toque para ver) -->
+    <section x-show="temIncorporacoesGerais" aria-labelledby="inc-title" class="flex flex-col gap-gutter-md">
+      <h2 id="inc-title" class="font-headline text-headline-md text-light-primary">Destaques das redes</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+        <template x-for="item in incorporacoesGerais" :key="item.chave">
+          <article data-incorporar-card class="bg-light-surface-container-lowest rounded-lg p-gutter-md border border-light-outline-variant shadow-sm flex flex-col gap-gutter-sm">
+            <template x-if="item.fechado">
+              <button type="button" @click="abrirMidia" class="w-full min-h-[56px] flex items-center justify-between gap-gutter-sm text-left">
+                <div class="flex flex-col gap-gutter-xs">
+                  <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-on-surface-variant">
+                    <svg class="el-icone text-[16px] text-light-primary" aria-hidden="true"><use :href="item.iconeHref"></use></svg>
+                    <span x-text="item.nomePlataforma"></span>
+                  </span>
+                  <span class="font-title text-title-md text-light-on-surface" x-text="item.titulo"></span>
+                </div>
+                <svg class="el-icone text-[26px] text-light-primary shrink-0" aria-hidden="true"><use href="/img/icones.svg#play_circle"></use></svg>
+              </button>
+            </template>
+            <div data-incorporar-slot></div>
+          </article>
+        </template>
+      </div>
+    </section>
+
+    <!-- Feed automático das redes (módulo desligado até aprovação das plataformas) -->
+    <section x-show="temFeedItens" aria-labelledby="feed-title" class="flex flex-col gap-gutter-md">
+      <h2 id="feed-title" class="font-headline text-headline-md text-light-primary">Nas redes do clube</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+        <template x-for="item in feedItens" :key="item.chave">
+          <article data-incorporar-card class="bg-light-surface-container-lowest rounded-lg p-gutter-md border border-light-outline-variant shadow-sm flex flex-col gap-gutter-sm">
+            <template x-if="item.fechado">
+              <button type="button" @click="abrirMidia" class="w-full min-h-[56px] flex items-center justify-between gap-gutter-sm text-left">
+                <div class="flex flex-col gap-gutter-xs">
+                  <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-on-surface-variant">
+                    <svg class="el-icone text-[16px] text-light-primary" aria-hidden="true"><use :href="item.iconeHref"></use></svg>
+                    <span x-text="item.nomePlataforma"></span>
+                  </span>
+                  <span class="font-title text-title-md text-light-on-surface" x-text="item.titulo"></span>
+                </div>
+                <svg class="el-icone text-[26px] text-light-primary shrink-0" aria-hidden="true"><use href="/img/icones.svg#play_circle"></use></svg>
+              </button>
+            </template>
+            <div data-incorporar-slot></div>
+          </article>
+        </template>
+      </div>
+    </section>
+
+    <footer id="el-rodape" class="border-t border-light-outline-variant pt-gutter-lg"></footer>
+  </main>
+
+  <nav id="el-menu-inferior" aria-label="Menu inferior" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface-container-lowest border-t border-light-outline-variant"></nav>
+
+</body>
+</html>

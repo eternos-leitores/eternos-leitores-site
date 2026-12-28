@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Biblioteca — Eternos Leitores</title>
+  <link rel="stylesheet" href="/css/estilo.css">
+  <script src="/js/config.js" defer></script>
+  <script src="/vendor/supabase.js" defer></script>
+  <script src="/js/nucleo/cliente.js" defer></script>
+  <script src="/js/nucleo/formato.js" defer></script>
+  <script src="/js/nucleo/modulos.js" defer></script>
+  <script src="/js/nucleo/sessao.js" defer></script>
+  <script src="/js/nucleo/layout.js" defer></script>
+  <script src="/js/modulos/biblioteca.js" defer></script>
+  <script src="/vendor/alpine.min.js" defer></script>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="padrao">
+
+  <header id="el-topo" class="sticky top-0 z-30 bg-light-primary text-light-on-primary border-b border-gold-accent/30"></header>
+
+  <main x-data="paginaBiblioteca" x-cloak class="flex-1 w-full max-w-[1160px] mx-auto px-page-margin lg:px-gutter-lg py-gutter-lg pb-28 lg:pb-section flex flex-col gap-gutter-lg">
+
+    <section class="flex flex-col gap-gutter-xs">
+      <h1 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-primary">
+        Biblioteca do clube
+      </h1>
+      <p class="font-body text-body-md text-light-on-surface-variant">
+        Curadoria literária da temporada 2027. Toque em um livro para ver a sinopse, o calendário de leitura e registrar suas páginas.
+      </p>
+    </section>
+
+    <section x-show="moduloDesligado" class="bg-light-surface-container-low rounded-lg p-gutter-lg border border-light-outline-variant">
+      <h2 class="font-headline text-headline-md text-light-primary">Em breve</h2>
+      <p class="font-body text-body-md text-light-on-surface-variant">Este módulo está temporariamente desativado.</p>
+    </section>
+
+    <div x-show="temErro" role="alert" class="p-gutter-md rounded-md bg-light-error-container text-light-on-error-container font-body text-body-md">
+      <span x-text="erro"></span>
+    </div>
+
+    <!-- Estado vazio (PENDENTE D1) -->
+    <section x-show="mostrarVazio" class="bg-light-surface-container-lowest rounded-lg p-gutter-xl border border-light-outline-variant shadow-sm flex flex-col items-start gap-gutter-md">
+      <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container">
+        <svg class="el-icone text-[16px]" aria-hidden="true"><use href="/img/icones.svg#auto_awesome"></use></svg>
+        <span class="font-label text-label-sm">Temporada 2027</span>
+      </span>
+      <h2 class="font-headline text-headline-md text-light-primary">A lista de 2027 sai em breve.</h2>
+      <p class="font-body text-body-md text-light-on-surface-variant max-w-prose">
+        Os títulos escolhidos para o 1º semestre serão publicados aqui assim que forem confirmados pela Karoline.
+      </p>
+      <a href="/2027.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors">
+        <span class="font-label text-label-lg">O que vem em 2027</span>
+      </a>
+    </section>
+
+    <!-- Filtro por mês -->
+    <div x-show="temMeses" role="group" aria-label="Filtrar livros por mês" class="flex gap-gutter-sm overflow-x-auto pb-gutter-xs">
+      <button type="button" @click="selecionarTodosMeses" :class="classeBotaoTodos">Todos</button>
+      <template x-for="m in meses" :key="m.chave">
+        <button type="button" @click="selecionarMesItem" :class="classeBotaoMesItem" x-text="m.nome"></button>
+      </template>
+    </div>
+
+    <!-- Grade de livros -->
+    <section x-show="mostrarLista" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-gutter-md lg:gap-gutter-lg items-stretch">
+      <template x-for="livro in livrosFiltrados" :key="livro.id">
+        <a :href="livro.href" class="h-full bg-light-surface-container-lowest rounded-lg p-gutter-md border border-light-outline-variant shadow-sm hover:border-light-primary transition-colors flex flex-col gap-gutter-sm">
+          <div>
+            <template x-if="livro.temCapa">
+              <img :src="livro.capa_url" :alt="livro.titulo" loading="lazy" @error="ocultarCapaLivro" class="w-full aspect-[2/3] object-cover rounded-sm border border-light-outline-variant">
+            </template>
+            <template x-if="livro.semCapa">
+              <div class="w-full aspect-[2/3] rounded-sm border border-light-outline-variant bg-light-primary text-light-on-primary p-gutter-md flex flex-col justify-between">
+                <span class="font-label text-label-sm text-light-secondary-container">Eternos Leitores</span>
+                <div class="flex flex-col gap-gutter-xs">
+                  <span class="font-title text-title-lg text-light-on-primary" x-text="livro.titulo"></span>
+                  <span class="font-body text-body-sm text-light-on-primary-container" x-text="livro.autor"></span>
+                </div>
+              </div>
+            </template>
+
+            <span x-show="livro.ehAtual" role="status" class="mt-gutter-sm inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container">
+              <svg class="el-icone text-[14px]" aria-hidden="true"><use href="/img/icones.svg#auto_awesome"></use></svg>
+              <span class="font-label text-label-sm">Livro do mês</span>
+            </span>
+          </div>
+
+          <header class="flex flex-col gap-gutter-xs">
+            <h2 class="font-title text-title-lg text-light-on-surface" x-text="livro.titulo"></h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant" x-text="livro.autor"></p>
+          </header>
+
+          <p class="mt-auto font-body text-body-sm text-light-on-surface-variant tabular-nums" x-text="livro.paginasTexto"></p>
+        </a>
+      </template>
+    </section>
+
+    <footer id="el-rodape" class="border-t border-light-outline-variant pt-gutter-lg"></footer>
+  </main>
+
+  <nav id="el-menu-inferior" aria-label="Menu inferior" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface-container-lowest border-t border-light-outline-variant"></nav>
+
+</body>
+</html>

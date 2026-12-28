@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minha Leitura — Eternos Leitores</title>
+  <link rel="stylesheet" href="/css/estilo.css">
+  <script src="/js/config.js" defer></script>
+  <script src="/vendor/supabase.js" defer></script>
+  <script src="/js/nucleo/cliente.js" defer></script>
+  <script src="/js/nucleo/formato.js" defer></script>
+  <script src="/js/nucleo/modulos.js" defer></script>
+  <script src="/js/nucleo/sessao.js" defer></script>
+  <script src="/js/nucleo/layout.js" defer></script>
+  <script src="/js/modulos/leitura.js" defer></script>
+  <script src="/vendor/alpine.min.js" defer></script>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="padrao">
+
+  <header id="el-topo" class="sticky top-0 z-30 bg-light-primary text-light-on-primary border-b border-gold-accent/30"></header>
+
+  <main x-data="paginaMinhaLeitura" x-cloak class="flex-1 w-full max-w-[1160px] mx-auto px-page-margin lg:px-gutter-lg py-gutter-lg pb-28 lg:pb-section flex flex-col gap-gutter-xl">
+
+    <section class="flex flex-col gap-gutter-xs">
+      <h1 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-primary">
+        Minha leitura
+      </h1>
+      <p class="font-body text-body-md text-light-on-surface-variant">
+        Acompanhe os livros que você marcou e o histórico das suas páginas registradas.
+      </p>
+    </section>
+
+    <section x-show="moduloDesligado" class="bg-light-surface-container-low rounded-lg p-gutter-lg border border-light-outline-variant">
+      <h2 class="font-headline text-headline-md text-light-primary">Em breve</h2>
+      <p class="font-body text-body-md text-light-on-surface-variant">Este módulo está temporariamente desativado.</p>
+    </section>
+
+    <div x-show="temErro" role="alert" class="p-gutter-md rounded-md bg-light-error-container text-light-on-error-container font-body text-body-md">
+      <span x-text="erro"></span>
+    </div>
+
+    <!-- Estado vazio -->
+    <section x-show="mostrarVazio" class="bg-light-surface-container-lowest rounded-lg p-gutter-xl border border-light-outline-variant shadow-sm flex flex-col items-start gap-gutter-md">
+      <h2 class="font-headline text-headline-md text-light-primary">Você ainda não marcou nenhum livro</h2>
+      <p class="font-body text-body-md text-light-on-surface-variant max-w-prose">
+        Abra a biblioteca do clube, escolha um livro e toque em "Estou lendo" para acompanhar seu progresso por aqui.
+      </p>
+      <a href="/biblioteca.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
+        Abrir biblioteca
+      </a>
+    </section>
+
+    <!-- Livros marcados -->
+    <section x-show="temLeituras" aria-labelledby="livros-marcados" class="flex flex-col gap-gutter-md">
+      <h2 id="livros-marcados" class="font-headline text-headline-md text-light-primary">
+        Livros marcados
+      </h2>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md items-stretch">
+        <template x-for="item in leituras" :key="item.livroId">
+          <article class="h-full bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex gap-gutter-md items-start">
+            <template x-if="item.temCapa">
+              <img :src="item.capaUrl" :alt="item.titulo" loading="lazy" class="w-24 aspect-[2/3] object-cover rounded-sm border border-light-outline-variant shrink-0">
+            </template>
+            <template x-if="item.semCapa">
+              <div class="w-24 aspect-[2/3] rounded-sm border border-light-outline-variant bg-light-primary text-light-on-primary p-gutter-sm flex flex-col justify-between shrink-0">
+                <span class="font-label text-label-sm text-light-secondary-container">Livro</span>
+                <span class="font-title text-body-sm text-light-on-primary" x-text="item.titulo"></span>
+              </div>
+            </template>
+
+            <div class="flex-1 flex flex-col gap-gutter-sm">
+              <div class="flex items-start justify-between gap-gutter-sm">
+                <div>
+                  <h3 class="font-title text-title-lg text-light-on-surface" x-text="item.titulo"></h3>
+                  <p class="font-body text-body-sm text-light-on-surface-variant" x-text="item.autor"></p>
+                </div>
+                <span x-show="item.temPaginas" class="font-mono text-mono-sm text-light-primary tabular-nums" x-text="item.porcentagemTexto"></span>
+              </div>
+
+              <progress x-show="item.temPaginas" :class="item.classeProgresso" :value="item.porcentagem" max="100" aria-label="Progresso de leitura"></progress>
+
+              <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums" x-text="item.resumoTexto"></p>
+
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <span class="font-label text-label-sm text-light-on-surface-variant" x-text="item.situacaoTexto"></span>
+                <a :href="item.href" class="inline-flex items-center justify-center min-h-[48px] px-gutter-md rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors font-label text-label-md">
+                  Atualizar página
+                </a>
+              </div>
+            </div>
+          </article>
+        </template>
+      </div>
+    </section>
+
+    <!-- Histórico dos registros -->
+    <section x-show="temRegistros" aria-labelledby="historico-title" class="flex flex-col gap-gutter-md">
+      <h2 id="historico-title" class="font-headline text-headline-md text-light-primary">
+        Histórico de registros
+      </h2>
+
+      <ul class="bg-light-surface-container-low rounded-lg border border-light-outline-variant divide-y divide-light-outline-variant">
+        <template x-for="reg in registros" :key="reg.id">
+          <li class="p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-title-md text-light-on-surface" x-text="reg.titulo"></span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" x-text="reg.dataTexto"></span>
+            </div>
+            <span x-show="reg.porcentagemTexto" class="font-mono text-mono-sm text-light-primary tabular-nums" x-text="reg.porcentagemTexto"></span>
+          </li>
+        </template>
+      </ul>
+    </section>
+
+    <footer id="el-rodape" class="border-t border-light-outline-variant pt-gutter-lg"></footer>
+  </main>
+
+  <nav id="el-menu-inferior" aria-label="Menu inferior" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface-container-lowest border-t border-light-outline-variant"></nav>
+
+</body>
+</html>

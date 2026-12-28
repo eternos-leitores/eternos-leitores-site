@@ -1,0 +1,520 @@
+(function () {
+  'use strict';
+
+  var EL = window.EL = window.EL || {};
+
+  function rotuloCapaFonte(fonte) {
+    if (fonte === 'google_books') return 'Capa: Google Books';
+    if (fonte === 'open_library') return 'Capa: Open Library';
+    return '';
+  }
+
+  function montarLivroView(livro, mesRotulo) {
+    var temCapa = Boolean(livro.capa_url && String(livro.capa_url).trim());
+    return Object.assign({}, livro, {
+      href: '/livro.html?l=' + encodeURIComponent(livro.slug),
+      mesRotulo: mesRotulo || '',
+      temCapa: temCapa,
+      semCapa: !temCapa,
+      capaCredito: rotuloCapaFonte(livro.capa_fonte),
+      paginasTexto: livro.paginas ? (livro.paginas + ' páginas') : 'Páginas a definir',
+      rotuloCard: livro.situacao === 'atual' ? 'Livro do mês' : (mesRotulo || livro.semestre || '2027'),
+      ehAtual: livro.situacao === 'atual'
+    });
+  }
+
+  document.addEventListener('alpine:init', function () {
+    Alpine.data('paginaInicio', function () {
+      return {
+        carregando: true,
+        logado: false,
+        temPostNovo: false,
+        livroAtual: null,
+        proximoEncontro: null,
+        livrosSemestre: [],
+        ultimoPost: null,
+        playlistItem: null,
+        videosRecentes: [],
+        incorporacoesGerais: [],
+        feedItens: [],
+
+        init: function () {
+          var self = this;
+          Promise.all([
+            EL.modulos.carregar(),
+            EL.sessao.inicializar()
+          ]).then(function () {
+            self.logado = EL.sessao.estado.logado;
+            self.temPostNovo = Boolean(EL.sessao.estado.temPostNovo);
+
+            var cfgBanco = EL.sessao.estado.configBanco || {};
+            if (EL.modulos.ligado('redes') && cfgBanco.youtube_playlist_inicio) {
+              var pInfo = EL.incorporar.analisarPlaylist(cfgBanco.youtube_playlist_inicio);
+              if (pInfo) {
+                self.playlistItem = EL.redes.normalizarItem('playlist-inicio', pInfo, 'Playlist do clube no YouTube', 'Toque para abrir a playlist');
+              }
+            }
+
+            if (!EL.configurado || !EL.supabase) {
+              self.carregando = false;
+              return;
+            }
+
+            var agoraIso = new Date().toISOString();
+            var promessas = [
+              EL.supabase
+                .from('livros')
+                .select('id, slug, titulo, autor, editora, paginas, capa_url, capa_fonte, sinopse, situacao, ordem, semestre')
+                .eq('publicado', true)
+                .order('ordem', { ascending: true })
+                .order('id', { ascending: true }),
+              EL.supabase
+                .from('encontros')
+                .select('id, livro_id, inicio, duracao_min, tipo, titulo, trecho')
+                .eq('publicado', true)
+                .eq('tipo', 'mensal_aberto')
+                .gte('inicio', agoraIso)
+                .order('inicio', { ascending: true })
+                .limit(1),
+              EL.modulos.ligado('blog')
+                ? EL.supabase
+                    .from('posts')
+                    .select('id, slug, titulo, resumo, visibilidade, publicado_em')
+                    .eq('publicado', true)
+                    .lte('publicado_em', agoraIso)
+                    .order('publicado_em', { ascending: false })
+                    .limit(1)
+                : Promise.resolve({ data: [] }),
+              EL.redes ? EL.redes.carregarIncorporacoes(null) : Promise.resolve([]),
+              EL.redes ? EL.redes.carregarVideosRecentes() : Promise.resolve([]),
+              EL.redes ? EL.redes.carregarFeedRedes() : Promise.resolve([])
+            ];
+
+            return Promise.all(promessas).then(function (res) {
+              var resLivros = res[0];
+              var resEnc = res[1];
+              var resPosts = res[2];
+              self.incorporacoesGerais = res[3] || [];
+              self.videosRecentes = res[4] || [];
+              self.feedItens = res[5] || [];
+
+              if (!resLivros.error && Array.isArray(resLivros.data)) {
+                var lista = resLivros.data.map(function (l) {
+                  return montarLivroView(l, '');
+                });
+                self.livrosSemestre = lista.slice(0, 6);
+                self.livroAtual = lista.find(function (l) { return l.ehAtual; }) || null;
+              }
+              if (!resEnc.error && Array.isArray(resEnc.data) && resEnc.data.length > 0) {
+                var e = resEnc.data[0];
+                self.proximoEncontro = {
+                  diaTexto: EL.formato.dataSomenteDia(e.inicio),
+                  horaTexto: EL.formato.horaBrasilia(e.inicio),
+                  titulo: e.titulo || 'Encontro mensal do clube',
+                  trecho: e.trecho || ''
+                };
+              }
+              if (resPosts && !resPosts.error && Array.isArray(resPosts.data) && resPosts.data.length > 0) {
+                var p = resPosts.data[0];
+                self.ultimoPost = {
+                  titulo: p.titulo,
+                  resumo: p.resumo || '',
+                  dataTexto: EL.formato.dataSomenteDia(p.publicado_em),
+                  href: '/post.html?p=' + encodeURIComponent(p.slug)
+                };
+              }
+              self.carregando = false;
+            });
+          }).catch(function () {
+            self.carregando = false;
+          });
+        },
+
+        ocultarCapaLivro: function (livro) {
+          var alvo = (livro && livro.id !== undefined) ? livro : this.livro;
+          if (alvo) {
+            alvo.temCapa = false;
+            alvo.semCapa = true;
+          }
+        },
+        ocultarCapaLivroAtual: function () {
+          if (this.livroAtual) {
+            this.livroAtual.temCapa = false;
+            this.livroAtual.semCapa = true;
+          }
+        },
+
+        abrirMidia: function (evento) {
+          if (EL.redes && this.item) EL.redes.abrirCartao(this.item, evento);
+        },
+        abrirPlaylist: function (evento) {
+          if (EL.redes && this.playlistItem) EL.redes.abrirCartao(this.playlistItem, evento);
+        },
+
+        ctaPrincipalHref: function () {
+          return this.logado ? '/minha-leitura.html' : '/entrar.html';
+        },
+        ctaPrincipalTexto: function () {
+          return this.logado ? 'Minha leitura' : 'Inscrever-se';
+        },
+        temLivroAtual: function () { return Boolean(this.livroAtual); },
+        semLivroAtual: function () { return !this.livroAtual; },
+        livroAtualHref: function () { return this.livroAtual ? this.livroAtual.href : '/biblioteca.html'; },
+        livroAtualTemCapa: function () { return Boolean(this.livroAtual && this.livroAtual.temCapa); },
+        livroAtualSemCapa: function () { return Boolean(this.livroAtual && !this.livroAtual.temCapa); },
+        livroAtualTemCredito: function () { return Boolean(this.livroAtual && this.livroAtual.capaCredito); },
+        livroAtualCredito: function () { return this.livroAtual ? this.livroAtual.capaCredito : ''; },
+        livroAtualTitulo: function () { return this.livroAtual ? this.livroAtual.titulo : ''; },
+        livroAtualAutor: function () { return this.livroAtual ? this.livroAtual.autor : ''; },
+        livroAtualSinopse: function () { return this.livroAtual ? this.livroAtual.sinopse : ''; },
+        temProximoEncontro: function () { return Boolean(this.proximoEncontro); },
+        semProximoEncontro: function () { return !this.proximoEncontro; },
+        temLivrosSemestre: function () { return this.livrosSemestre.length > 0; },
+        temUltimoPost: function () { return Boolean(this.ultimoPost); },
+        ultimoPostData: function () { return this.ultimoPost ? this.ultimoPost.dataTexto : ''; },
+        ultimoPostTitulo: function () { return this.ultimoPost ? this.ultimoPost.titulo : ''; },
+        ultimoPostTemResumo: function () { return Boolean(this.ultimoPost && this.ultimoPost.resumo); },
+        ultimoPostResumo: function () { return this.ultimoPost ? this.ultimoPost.resumo : ''; },
+        ultimoPostHref: function () { return this.ultimoPost ? this.ultimoPost.href : '/blog.html'; },
+        temPlaylist: function () { return Boolean(this.playlistItem); },
+        playlistFechada: function () { return Boolean(this.playlistItem && this.playlistItem.fechado); },
+        temVideosRecentes: function () { return this.videosRecentes.length > 0; },
+        temIncorporacoesGerais: function () { return this.incorporacoesGerais.length > 0; },
+        temFeedItens: function () { return this.feedItens.length > 0; }
+      };
+    });
+
+    Alpine.data('paginaBiblioteca', function () {
+      return {
+        carregando: true,
+        moduloAtivo: true,
+        livros: [],
+        meses: [],
+        filtroMes: 'todos',
+        erro: '',
+
+        init: function () {
+          var self = this;
+          Promise.all([
+            EL.modulos.carregar(),
+            EL.sessao.inicializar()
+          ]).then(function () {
+            self.moduloAtivo = EL.modulos.ligado('biblioteca');
+            if (!self.moduloAtivo || !EL.configurado || !EL.supabase) {
+              self.carregando = false;
+              return;
+            }
+            return Promise.all([
+              EL.supabase
+                .from('livros')
+                .select('id, slug, titulo, autor, editora, paginas, capa_url, capa_fonte, semestre, ordem, situacao')
+                .eq('publicado', true)
+                .order('ordem', { ascending: true })
+                .order('id', { ascending: true }),
+              EL.supabase
+                .from('encontros')
+                .select('livro_id, inicio, tipo')
+                .eq('publicado', true)
+                .eq('tipo', 'mensal_aberto')
+                .order('inicio', { ascending: true })
+            ]).then(function (res) {
+              var resLivros = res[0];
+              var resEnc = res[1];
+              if (resLivros.error) {
+                self.erro = EL.traduzirErro(resLivros.error);
+                self.carregando = false;
+                return;
+              }
+              var mapaMes = {};
+              var listaMeses = [];
+              var vistos = {};
+              if (!resEnc.error && Array.isArray(resEnc.data)) {
+                resEnc.data.forEach(function (e) {
+                  if (!e.livro_id || mapaMes[e.livro_id]) return;
+                  var chave = EL.formato.chaveMes(e.inicio);
+                  var nome = EL.formato.nomeMes(e.inicio);
+                  if (chave && nome) {
+                    mapaMes[e.livro_id] = { chave: chave, nome: nome };
+                    if (!vistos[chave]) {
+                      vistos[chave] = true;
+                      listaMeses.push({ chave: chave, nome: nome });
+                    }
+                  }
+                });
+              }
+              self.meses = listaMeses;
+              self.livros = (resLivros.data || []).map(function (l) {
+                var infoMes = mapaMes[l.id] || null;
+                var v = montarLivroView(l, infoMes ? infoMes.nome : '');
+                v.mesChave = infoMes ? infoMes.chave : '';
+                return v;
+              });
+              self.carregando = false;
+            });
+          }).catch(function (err) {
+            self.erro = EL.traduzirErro(err);
+            self.carregando = false;
+          });
+        },
+
+        ocultarCapaLivro: function (livro) {
+          var alvo = (livro && livro.id !== undefined) ? livro : this.livro;
+          if (alvo) {
+            alvo.temCapa = false;
+            alvo.semCapa = true;
+          }
+        },
+        livrosFiltrados: function () {
+          if (this.filtroMes === 'todos') return this.livros;
+          var alvo = this.filtroMes;
+          return this.livros.filter(function (l) { return l.mesChave === alvo; });
+        },
+        selecionarTodosMeses: function () {
+          this.filtroMes = 'todos';
+        },
+        classeBotaoTodos: function () {
+          return this.classeBotaoFiltro('todos');
+        },
+        selecionarMesItem: function () {
+          if (this.m) this.filtroMes = this.m.chave;
+        },
+        classeBotaoMesItem: function () {
+          return this.m ? this.classeBotaoFiltro(this.m.chave) : '';
+        },
+        selecionarMes: function (chave) {
+          this.filtroMes = chave;
+        },
+        classeBotaoFiltro: function (chave) {
+          if (this.filtroMes === chave) {
+            return 'min-h-[48px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md shrink-0 transition-colors';
+          }
+          return 'min-h-[48px] px-gutter-md rounded-full bg-light-surface-container-low text-light-on-surface border border-light-outline-variant font-label text-label-md shrink-0 hover:bg-light-surface-container transition-colors';
+        },
+        temMeses: function () { return this.meses.length > 0; },
+        temLivros: function () { return this.livros.length > 0; },
+        mostrarVazio: function () { return !this.carregando && this.moduloAtivo && !this.erro && this.livros.length === 0; },
+        mostrarLista: function () { return !this.carregando && this.moduloAtivo && this.livros.length > 0; },
+        temErro: function () { return Boolean(this.erro); },
+        moduloDesligado: function () { return !this.carregando && !this.moduloAtivo; }
+      };
+    });
+
+    Alpine.data('paginaLivro', function () {
+      return {
+        carregando: true,
+        logado: false,
+        moduloLeituraAtivo: true,
+        livro: null,
+        leitura: null,
+        calendario: [],
+        incorporacoes: [],
+        paginaInput: '0',
+        salvando: false,
+        erro: '',
+        erroLeitura: '',
+        mensagemLeitura: '',
+
+        init: function () {
+          var self = this;
+          var params = new URLSearchParams(window.location.search);
+          var slug = (params.get('l') || '').trim();
+
+          Promise.all([
+            EL.modulos.carregar(),
+            EL.sessao.inicializar()
+          ]).then(function () {
+            self.logado = EL.sessao.estado.logado;
+            self.moduloLeituraAtivo = EL.modulos.ligado('leitura');
+
+            if (!slug) {
+              self.erro = 'Livro não informado.';
+              self.carregando = false;
+              return;
+            }
+            if (!EL.configurado || !EL.supabase) {
+              self.erro = 'A biblioteca ainda não está conectada ao banco de dados.';
+              self.carregando = false;
+              return;
+            }
+
+            return EL.supabase
+              .from('livros')
+              .select('id, slug, titulo, autor, editora, paginas, capa_url, capa_fonte, sinopse, sinopse_fonte, link_amazon, link_afiliado, semestre, situacao')
+              .eq('slug', slug)
+              .eq('publicado', true)
+              .maybeSingle()
+              .then(function (resLivro) {
+                if (resLivro.error) throw resLivro.error;
+                if (!resLivro.data) {
+                  self.erro = 'Livro não encontrado.';
+                  self.carregando = false;
+                  return;
+                }
+                var l = resLivro.data;
+                var temCapa = Boolean(l.capa_url && String(l.capa_url).trim());
+                var capaCredito = rotuloCapaFonte(l.capa_fonte);
+                self.livro = Object.assign({}, l, {
+                  temCapa: temCapa,
+                  semCapa: !temCapa,
+                  capaCredito: capaCredito,
+                  temCreditoCapa: temCapa && Boolean(capaCredito),
+                  sinopseTexto: l.sinopse || 'Sinopse em preparação.',
+                  ehAtual: l.situacao === 'atual',
+                  temAmazon: Boolean(l.link_amazon && String(l.link_amazon).trim()),
+                  rotuloAmazon: l.link_afiliado ? 'Comprar na Amazon (link de afiliado)' : 'Comprar na Amazon',
+                  relAmazon: l.link_afiliado ? 'sponsored noopener' : 'noopener',
+                  metaLinha: [l.autor, l.editora, l.paginas ? (l.paginas + ' páginas') : ''].filter(Boolean).join(' · ')
+                });
+                document.title = l.titulo + ' — Eternos Leitores';
+
+                var consultas = [
+                  EL.supabase
+                    .from('calendario_leitura')
+                    .select('id, data_limite, ate, ate_pagina')
+                    .eq('livro_id', l.id)
+                    .order('data_limite', { ascending: true }),
+                  EL.redes ? EL.redes.carregarIncorporacoes(l.id) : Promise.resolve([])
+                ];
+                if (self.logado && EL.sessao.estado.usuario) {
+                  consultas.push(
+                    EL.supabase
+                      .from('leituras')
+                      .select('livro_id, situacao, pagina_atual, atualizado_em')
+                      .eq('membro_id', EL.sessao.estado.usuario.id)
+                      .eq('livro_id', l.id)
+                      .maybeSingle()
+                  );
+                }
+                return Promise.all(consultas).then(function (resExtra) {
+                  var resCal = resExtra[0];
+                  self.incorporacoes = resExtra[1] || [];
+                  if (!resCal.error && Array.isArray(resCal.data)) {
+                    self.calendario = resCal.data.map(function (c) {
+                      return {
+                        id: c.id,
+                        dataTexto: EL.formato.dataCurta(c.data_limite),
+                        ate: c.ate,
+                        atePaginaTexto: c.ate_pagina ? ('Até pág. ' + c.ate_pagina) : ''
+                      };
+                    });
+                  }
+                  if (resExtra[2] && !resExtra[2].error && resExtra[2].data) {
+                    self.leitura = resExtra[2].data;
+                    self.paginaInput = String(resExtra[2].data.pagina_atual || 0);
+                  }
+                  self.carregando = false;
+                });
+              });
+          }).catch(function (err) {
+            self.erro = EL.traduzirErro(err);
+            self.carregando = false;
+          });
+        },
+
+        ocultarCapaLivro: function () {
+          if (this.livro) {
+            this.livro.temCapa = false;
+            this.livro.semCapa = true;
+            this.livro.temCreditoCapa = false;
+          }
+        },
+
+        abrirMidia: function (evento) {
+          if (EL.redes && this.item) EL.redes.abrirCartao(this.item, evento);
+        },
+
+        enviarRegistro: function (paginaNum, situacaoOpcional) {
+          this.erroLeitura = '';
+          this.mensagemLeitura = '';
+          if (!this.livro || !EL.supabase) return;
+          if (!this.logado) {
+            window.location.href = this.entrarParaLerHref();
+            return;
+          }
+          var pag = parseInt(String(paginaNum), 10);
+          if (isNaN(pag)) {
+            this.erroLeitura = 'Digite um número de página válido.';
+            return;
+          }
+
+          this.salvando = true;
+          var self = this;
+          EL.supabase.rpc('registrar_leitura', {
+            p_livro_id: this.livro.id,
+            p_pagina: pag,
+            p_situacao: situacaoOpcional || null
+          }).then(function (res) {
+            self.salvando = false;
+            if (res.error) {
+              self.erroLeitura = EL.traduzirErro(res.error);
+              return;
+            }
+            self.leitura = res.data;
+            self.paginaInput = String(res.data.pagina_atual);
+            self.mensagemLeitura = res.data.situacao === 'concluido'
+              ? 'Leitura marcada como concluída.'
+              : (res.data.situacao === 'abandonado' ? 'Livro marcado como abandonado.' : 'Página atual salva.');
+          }).catch(function (err) {
+            self.salvando = false;
+            self.erroLeitura = EL.traduzirErro(err);
+          });
+        },
+
+        salvarPagina: function () {
+          this.enviarRegistro(this.paginaInput, null);
+        },
+        marcarLendo: function () {
+          var atual = this.leitura ? this.leitura.pagina_atual : 0;
+          this.enviarRegistro(atual, 'lendo');
+        },
+        marcarConcluido: function () {
+          var pagFinal = (this.livro && this.livro.paginas) ? this.livro.paginas : (parseInt(this.paginaInput, 10) || 0);
+          this.enviarRegistro(pagFinal, 'concluido');
+        },
+        marcarAbandonado: function () {
+          var atual = this.leitura ? this.leitura.pagina_atual : (parseInt(this.paginaInput, 10) || 0);
+          this.enviarRegistro(atual, 'abandonado');
+        },
+
+        livroTemPaginas: function () {
+          return Boolean(this.livro && this.livro.paginas && this.livro.paginas > 0);
+        },
+        porcentagem: function () {
+          if (!this.livroTemPaginas() || !this.leitura) return 0;
+          return EL.formato.porcentagemLeitura(this.leitura.pagina_atual, this.livro.paginas);
+        },
+        porcentagemTexto: function () {
+          return this.livroTemPaginas() ? (this.porcentagem() + '%') : '';
+        },
+        progressoTopoTexto: function () {
+          if (this.livroTemPaginas()) return this.porcentagem() + '%';
+          if (this.leitura) return 'pág. ' + (this.leitura.pagina_atual || 0);
+          return '';
+        },
+        rotuloSituacao: function () {
+          if (!this.leitura) return 'Não iniciado';
+          if (this.leitura.situacao === 'concluido') return 'Concluído';
+          if (this.leitura.situacao === 'abandonado') return 'Abandonado';
+          return 'Em leitura';
+        },
+        classeProgresso: function () {
+          if (this.leitura && this.leitura.situacao === 'concluido') {
+            return 'el-progresso el-progresso-concluido';
+          }
+          return 'el-progresso';
+        },
+        entrarParaLerHref: function () {
+          return '/entrar.html?volta=' + encodeURIComponent(window.location.pathname + window.location.search);
+        },
+        temErro: function () { return Boolean(this.erro); },
+        temLivro: function () { return !this.carregando && Boolean(this.livro); },
+        deslogado: function () { return !this.logado; },
+        temCalendario: function () { return this.calendario.length > 0; },
+        semCalendario: function () { return this.calendario.length === 0; },
+        temIncorporacoes: function () { return this.incorporacoes.length > 0; },
+        temErroLeitura: function () { return Boolean(this.erroLeitura); },
+        temMensagemLeitura: function () { return Boolean(this.mensagemLeitura); }
+      };
+    });
+  });
+})();
