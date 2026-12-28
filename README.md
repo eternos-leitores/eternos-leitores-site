@@ -25,7 +25,7 @@ Site do clube de leitura **Eternos Leitores** (HTML + Alpine.js 3 CSP + Tailwind
 ## 2. Configurar o Supabase
 
 1. Crie o projeto `eternos-leitores` na região South America (São Paulo).
-2. Aplique em ordem: `0001_nucleo.sql`, `0002_conteudo.sql`, `0003_leitura.sql`, `0004_excluir_conta.sql`, `0005_painel_blog_redes.sql`, `0006_storage_capas.sql`, `0007_inscricao_lead.sql`, `0008_admins_master.sql`, `0009_livro_publicavel.sql`, `0010_paginas_opcionais.sql` (veja o passo a passo em `Instruções_Agente/GUIA-SUPABASE.md`). (**Não** aplique `mock_supabase.sql`, `mock_storage.sql` nem `mock_auth_confirmacao.sql`.)
+2. Aplique em ordem: `0001_nucleo.sql`, `0002_conteudo.sql`, `0003_leitura.sql`, `0004_excluir_conta.sql`, `0005_painel_blog_redes.sql`, `0006_storage_capas.sql`, `0007_inscricao_lead.sql`, `0008_admins_master.sql`, `0009_livro_publicavel.sql`, `0010_paginas_opcionais.sql` (veja o passo a passo em `Instruções_Agente/GUIA-SUPABASE-v3.md`). (**Não** aplique `mock_supabase.sql`, `mock_storage.sql` nem `mock_auth_confirmacao.sql`.)
 3. Confirme que todas as tabelas do schema `public` estão com RLS ligado (deve retornar vazio):
    ```sql
    select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace

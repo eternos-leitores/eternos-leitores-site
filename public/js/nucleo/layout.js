@@ -244,13 +244,17 @@
     var linkBlog = EL.modulos.ligado('blog')
       ? '<a href="/blog.html" class="font-body text-body-sm underline underline-offset-4 hover:text-light-primary">Novidades</a>'
       : '';
+    var botaoInstalar = (paginaAtual().indexOf('/admin') !== 0)
+      ? '<button type="button" data-el-instalar hidden class="font-body text-body-sm underline underline-offset-4 text-light-primary hover:opacity-80">Instalar o app</button>'
+      : '';
     var redesHtml = montarRedesRodape(est.configBanco);
 
     return (
       '<div class="flex flex-col sm:flex-row items-center justify-between gap-gutter-md text-light-on-surface-variant">' +
         '<p class="font-body text-body-sm">Desenvolvido por O30D Solutions · v' + escaparHtml(versao) + '</p>' +
         redesHtml +
-        '<div class="flex items-center gap-gutter-md">' +
+        '<div class="flex flex-wrap items-center justify-center gap-gutter-md">' +
+          botaoInstalar +
           linkBlog +
           '<a href="/privacidade.html" class="font-body text-body-sm underline underline-offset-4 hover:text-light-primary">Privacidade</a>' +
           '<a href="/termos.html" class="font-body text-body-sm underline underline-offset-4 hover:text-light-primary">Termos de uso</a>' +
@@ -277,6 +281,9 @@
     }
     if (rodape) {
       rodape.innerHTML = montarRodape(est);
+    }
+    if (EL.instalar && EL.instalar.atualizar) {
+      EL.instalar.atualizar();
     }
   }
 

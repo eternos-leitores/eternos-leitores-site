@@ -21,8 +21,10 @@
 - Inscrição com nome e "como ficou sabendo do clube", link do grupo de WhatsApp para quem concluiu a inscrição,
   e resumo de inscritos por origem no painel.
 - Dois administradores master, que viram admin na primeira entrada, e troca de papel só por admin, pelo painel.
+- Instalar como app no celular e no computador: ícone do clube, tela cheia, botão "Instalar o app" no Android e
+  passo a passo no iPhone, e página de "sem conexão".
 - Cadastro de livro por título e autor, com escolha de capa entre as edições encontradas e dados da edição
-  preenchidos pela busca; endereço do livro e do post gerado sozinho.
+  preenchidos pela busca; endereço do livro e do post gerado sozinho. Para publicar, basta título, autor e capa.
 - Identidade visual do clube (bordô, dourado e marfim; Cormorant Garamond, Imprima e Red Hat Mono), com CSS,
   fontes e ícones servidos pelo próprio site.
 - Banco com políticas de acesso por linha em todas as tabelas, tabela de módulos e período grátis até 28/02/2027.

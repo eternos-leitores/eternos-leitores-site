@@ -4,6 +4,7 @@ tools/
 .dev.vars
 supabase/semente/
 semente_admins.sql
+semente_*.sql
 __pycache__/
 *.pyc
 .wrangler/
@@ -12,4 +13,3 @@ node_modules/
 *.key
 *inscritos*.csv
 *inscritos*.xlsx
-Instruções_Agente\semente_admins.sql

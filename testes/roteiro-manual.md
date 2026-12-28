@@ -1,4 +1,4 @@
-# Roteiro de Testes — Eternos Leitores v1.0.0 (Revisão 7)
+# Roteiro de Testes — Eternos Leitores v1.0.0 (Revisão 13)
 
 ## Verificações executadas localmente (28/12/2026)
 
@@ -34,4 +34,7 @@
 | 21 | Inscrição (Google e código): formulário obrigatório de nome e origem, botão do WhatsApp no fim e no perfil, origem no resumo e em `admin/inscritos.html`, `links_membros` fechado para anon/incompleto, cabe em 360 px | | |
 | 22 | Masters (`admins_master`): Cleison e Karoline entram e veem "Painel" sem passo manual; comum bloqueado; master promove/remove admin; master não remove outro master; OTP sem confirmar não promove | | |
 | 23 | Repositório: `git log -p` e busca pelos e-mails reais dos masters não retornam nada | | |
-| 24 | Registro final de data e aparelho nesta tabela | | |
+| 24 | App instalado (PWA), computador: Manifest sem erros com 3 ícones; `sw.js` ativo; Lighthouse installable | | |
+| 25 | App instalado, aparelhos: Android Chrome (instala, tela cheia, botão some), iPhone Safari (modal 3 passos, login no app), `offline.html` sem internet, versão nova no rodapé | | |
+| 26 | Textos públicos sem decisões em aberto: `vota\|kit\|brinde` ausentes em textos visíveis de `public/` | | |
+| 27 | Registro final de data e aparelho nesta tabela | | |

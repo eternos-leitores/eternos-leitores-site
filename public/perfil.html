@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Perfil — Eternos Leitores</title>
+  <meta name="theme-color" content="#4A0007">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Eternos Leitores">
   <link rel="stylesheet" href="/css/estilo.css">
   <script src="/js/config.js" defer></script>
   <script src="/vendor/supabase.js" defer></script>
@@ -12,6 +16,7 @@
   <script src="/js/nucleo/modulos.js" defer></script>
   <script src="/js/nucleo/sessao.js" defer></script>
   <script src="/js/nucleo/layout.js" defer></script>
+  <script src="/js/nucleo/instalar.js" defer></script>
   <script src="/js/modulos/perfil.js" defer></script>
   <script src="/vendor/alpine.min.js" defer></script>
 </head>
@@ -234,6 +239,13 @@
         </div>
       </div>
     </template>
+
+    <div data-el-instalar-cartao hidden class="flex justify-center sm:justify-start">
+      <button type="button" data-el-instalar hidden class="inline-flex items-center gap-gutter-xs min-h-[48px] px-gutter-lg rounded-full border border-light-primary text-light-primary font-label text-label-lg hover:bg-light-surface-container transition-colors">
+        <svg class="el-icone text-[20px]" aria-hidden="true"><use href="/img/icones.svg#bookmark"></use></svg>
+        <span>Instalar o app</span>
+      </button>
+    </div>
 
     <footer id="el-rodape" class="border-t border-light-outline-variant pt-gutter-lg"></footer>
   </main>
