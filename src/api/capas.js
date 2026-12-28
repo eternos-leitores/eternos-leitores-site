@@ -1,6 +1,9 @@
 // Busca de capas por título e autor (edições) no Google Books (PENDENTE D5) e Open Library, restrita a admins.
 import { json } from './resposta.js';
 
+const VERSAO_CACHE = '1.0.0';
+const CAMPOS_OL = 'key,title,author_name,cover_i,number_of_pages_median,first_publish_year,edition_count';
+
 async function verificarAdmin(request, env) {
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) return false;
@@ -33,40 +36,102 @@ function extrairAno(texto) {
   return m ? m[1] : '';
 }
 
-async function buscarOpenLibrary(titulo, autor, siteUrl) {
-  const ua = `EternosLeitores/1.0 (+${siteUrl || 'https://eternos-leitores.clube-eternosleitores.workers.dev'})`;
-  const params = new URLSearchParams({
-    title: titulo,
-    fields: 'key,title,author_name,cover_i,number_of_pages_median,first_publish_year',
-    limit: '5'
-  });
-  if (autor) params.set('author', autor);
+function semAcentos(texto) {
+  return String(texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
 
+function ultimoNome(autor) {
+  const partes = String(autor || '').trim().split(/\s+/).filter(Boolean);
+  return partes.length > 0 ? partes[partes.length - 1] : '';
+}
+
+async function consultarOpenLibraryEtapa(paramsObj, ua, etapa) {
+  const params = new URLSearchParams({
+    ...paramsObj,
+    fields: CAMPOS_OL,
+    limit: '10'
+  });
   const searchUrl = `https://openlibrary.org/search.json?${params.toString()}`;
   const resp = await fetch(searchUrl, { headers: { 'User-Agent': ua } });
-  if (!resp.ok) return [];
+  if (!resp.ok) {
+    console.error('openlibrary_search', etapa, resp.status);
+    return [];
+  }
   const data = await resp.json().catch(() => ({}));
-  const docs = Array.isArray(data.docs) ? data.docs : [];
-  if (docs.length === 0) return [];
+  return Array.isArray(data.docs) ? data.docs : [];
+}
 
-  const edicoesPromises = docs.slice(0, 2).map(async (work) => {
+async function buscarOpenLibrary(titulo, autor, siteUrl) {
+  const ua = `EternosLeitores/1.0 (+${siteUrl || 'https://eternos-leitores.clube-eternosleitores.workers.dev'})`;
+  const tituloNorm = semAcentos(titulo);
+  const sobrenomeNorm = semAcentos(ultimoNome(autor));
+
+  // Busca em cascata (revisão 20): para na primeira etapa que trouxer ao menos 1 obra com cover_i.
+  const etapas = [];
+  if (autor) {
+    etapas.push({ nome: 'title_author', params: { title: titulo, author: autor } });
+    etapas.push({ nome: 'q_titulo_autor', params: { q: `${titulo} ${autor}` } });
+    etapas.push({ nome: 'q_sem_acento_sobrenome', params: { q: `${tituloNorm} ${sobrenomeNorm}`.trim() } });
+    etapas.push({ nome: 'author_q_titulo', params: { author, q: titulo } });
+  } else {
+    etapas.push({ nome: 'title', params: { title: titulo } });
+    etapas.push({ nome: 'q_titulo', params: { q: titulo } });
+    etapas.push({ nome: 'q_sem_acento', params: { q: tituloNorm } });
+  }
+
+  let obrasComCapa = [];
+  for (const etapa of etapas) {
+    const docs = await consultarOpenLibraryEtapa(etapa.params, ua, etapa.nome);
+    const filtradas = docs.filter((d) => Number(d.cover_i) > 0);
+    if (filtradas.length > 0) {
+      obrasComCapa = filtradas;
+      break;
+    }
+  }
+
+  if (obrasComCapa.length === 0) return [];
+
+  // Ordena por edition_count (maior primeiro) e mantém até 3 obras.
+  obrasComCapa.sort((a, b) => (Number(b.edition_count) || 0) - (Number(a.edition_count) || 0));
+  const selecionadas = obrasComCapa.slice(0, 3);
+
+  // A capa da própria obra já entra como opção.
+  const capasObras = selecionadas.map((w) => ({
+    fonte: 'open_library',
+    ehPt: false,
+    url: `https://covers.openlibrary.org/b/id/${w.cover_i}-L.jpg`,
+    titulo: w.title || '',
+    autor: Array.isArray(w.author_name) ? (w.author_name[0] || '') : (autor || ''),
+    editora: '',
+    ano: w.first_publish_year ? String(w.first_publish_year) : '',
+    paginas: w.number_of_pages_median ? String(w.number_of_pages_median) : '',
+    isbn: ''
+  }));
+
+  const edicoesPromises = selecionadas.map(async (work) => {
     if (!work.key) return [];
-    const edUrl = `https://openlibrary.org${work.key}/editions.json?limit=20`;
+    const edUrl = `https://openlibrary.org${work.key}/editions.json?limit=50`;
     const edResp = await fetch(edUrl, { headers: { 'User-Agent': ua } });
-    if (!edResp.ok) return [];
+    if (!edResp.ok) {
+      console.error('openlibrary_editions', edResp.status);
+      return [];
+    }
     const edData = await edResp.json().catch(() => ({}));
     const entries = Array.isArray(edData.entries) ? edData.entries : [];
-    const workAutor = Array.isArray(work.author_name) ? work.author_name[0] || '' : '';
+    const workAutor = Array.isArray(work.author_name) ? (work.author_name[0] || '') : '';
 
     return entries
-      .filter((ed) => Array.isArray(ed.covers) && ed.covers.length > 0 && ed.covers[0] > 0)
       .map((ed) => {
+        const capaId = Array.isArray(ed.covers) ? ed.covers.find((c) => Number(c) > 0) : null;
+        if (!capaId) return null;
         const langs = Array.isArray(ed.languages) ? ed.languages.map((l) => l.key || '') : [];
         const ehPt = langs.some((k) => k === '/languages/por');
         return {
           fonte: 'open_library',
           ehPt,
-          url: `https://covers.openlibrary.org/b/id/${ed.covers[0]}-L.jpg`,
+          url: `https://covers.openlibrary.org/b/id/${capaId}-L.jpg`,
           titulo: ed.title || work.title || '',
           autor: workAutor || autor || '',
           editora: Array.isArray(ed.publishers) ? (ed.publishers[0] || '') : '',
@@ -74,32 +139,22 @@ async function buscarOpenLibrary(titulo, autor, siteUrl) {
           paginas: ed.number_of_pages ? String(ed.number_of_pages) : (work.number_of_pages_median ? String(work.number_of_pages_median) : ''),
           isbn: Array.isArray(ed.isbn_13) ? (ed.isbn_13[0] || '') : ''
         };
-      });
+      })
+      .filter(Boolean);
   });
 
   const resultadosEdicoes = (await Promise.all(edicoesPromises)).flat();
-  if (resultadosEdicoes.length > 0) return resultadosEdicoes;
-
-  return docs
-    .filter((d) => d.cover_i)
-    .map((d) => ({
-      fonte: 'open_library',
-      ehPt: false,
-      url: `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`,
-      titulo: d.title || '',
-      autor: Array.isArray(d.author_name) ? (d.author_name[0] || '') : '',
-      editora: '',
-      ano: d.first_publish_year ? String(d.first_publish_year) : '',
-      paginas: d.number_of_pages_median ? String(d.number_of_pages_median) : '',
-      isbn: ''
-    }));
+  return resultadosEdicoes.concat(capasObras);
 }
 
 async function consultarGoogleVolumes(q, apiKey, langPt) {
   const langParam = langPt ? '&langRestrict=pt' : '';
   const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=20&printType=books${langParam}&key=${encodeURIComponent(apiKey)}`;
   const resp = await fetch(url);
-  if (!resp.ok) return [];
+  if (!resp.ok) {
+    console.error('google_books', langPt ? 'pt' : 'all', resp.status);
+    return [];
+  }
   const data = await resp.json().catch(() => ({}));
   const items = Array.isArray(data.items) ? data.items : [];
   return items
@@ -148,7 +203,9 @@ export async function capas(request, env, ctx) {
   }
 
   const cache = caches.default;
-  const cacheKey = new Request(`https://cache.eternos-leitores.local/capas-v2?titulo=${encodeURIComponent(titulo)}&autor=${encodeURIComponent(autor)}`);
+  const cacheKey = new Request(
+    `https://cache.eternos-leitores.local/capas?titulo=${encodeURIComponent(titulo)}&autor=${encodeURIComponent(autor)}&v=${encodeURIComponent(VERSAO_CACHE)}`
+  );
   const cached = await cache.match(cacheKey);
   if (cached) {
     const respHit = new Response(cached.body, cached);
@@ -191,10 +248,13 @@ export async function capas(request, env, ctx) {
     aviso = 'Não achei capas para esse título e autor. Confira a grafia, envie uma foto ou cole o endereço da imagem.';
   }
 
-  const resposta = json({ itens, aviso }, 200, {
-    'Cache-Control': 'public, max-age=86400',
-    'X-EL-Cache': 'MISS'
-  });
-  ctx.waitUntil(cache.put(cacheKey, resposta.clone()));
+  const headersExtras = { 'X-EL-Cache': 'MISS' };
+  if (itens.length > 0) {
+    headersExtras['Cache-Control'] = 'public, max-age=86400';
+  }
+  const resposta = json({ itens, aviso }, 200, headersExtras);
+  if (itens.length > 0) {
+    ctx.waitUntil(cache.put(cacheKey, resposta.clone()));
+  }
   return resposta;
 }

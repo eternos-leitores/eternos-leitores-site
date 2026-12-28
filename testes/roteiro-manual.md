@@ -1,4 +1,4 @@
-# Roteiro de Testes — Eternos Leitores v1.0.0 (Revisão 18)
+# Roteiro de Testes — Eternos Leitores v1.0.0 (Revisão 20)
 
 ## Verificações executadas localmente (28/12/2026)
 
@@ -38,6 +38,7 @@
 | 25 | App instalado, aparelhos: Android Chrome (instala, tela cheia, botão some), iPhone Safari (modal 3 passos, login no app), `offline.html` sem internet, versão nova no rodapé | | |
 | 26 | Textos públicos sem decisões em aberto: `vota\|kit\|brinde` ausentes em textos visíveis de `public/` | | |
 | 27 | Worker e rotas `/api/`: `/api/capas?titulo=x&autor=y` sem login responde 403 JSON; `/api/nada` responde 404 JSON; `/api/feed` devolve lista vazia; `/entrar` mantém CSP do `_headers`; busca de capas no painel funciona (anotar `X-EL-Cache: HIT/MISS`); Cron aparece em Settings → Triggers | | |
+| 27b | Capas da Open Library (sem chave Google Books): buscar "A Mulher de Trinta Anos" e "Honoré de Balzac" retorna ao menos uma capa; no Console (F12), zero violação de CSP em `img-src` (`archive.org` permitido) | | |
 | 28 | Presença, projeto real: encontro em 3 dias mostra `Vou participar!`, encontro em 10 dias não; confirmar mostra frase/desfazer/`Quem vai:`; conta que não confirmou recebe vazio em `rpc('quem_vai')`; painel mostra lista completa; apagar encontros de teste antes de 10/01 | | |
 | 29 | Textos: cada texto da Parte 1B aparece exatamente igual no site; `textos-pendentes.md` contém apenas itens fora da publicação | | |
 | 30 | Registro final de data e aparelho nesta tabela | | |
