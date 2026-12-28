@@ -57,32 +57,14 @@
 
     overlay.innerHTML =
       '<div class="w-full max-w-md bg-light-surface-container-lowest rounded-xl border border-light-outline-variant shadow-lg p-gutter-lg flex flex-col gap-gutter-md">' +
-        '<div class="flex items-start justify-between gap-gutter-sm">' +
-          '<h2 id="el-modal-ios-titulo" class="font-headline text-headline-md text-light-primary">Instalar no iPhone ou iPad</h2>' +
+        '<div class="flex items-start justify-end">' +
           '<button type="button" data-el-ios-fechar aria-label="Fechar" class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full text-light-on-surface-variant hover:bg-light-surface-container">' +
             '<svg class="el-icone text-[22px]" aria-hidden="true"><use href="/img/icones.svg#close"></use></svg>' +
           '</button>' +
         '</div>' +
-        '<ol class="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface">' +
-          '<li class="flex items-start gap-gutter-sm">' +
-            '<span class="shrink-0 w-7 h-7 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-mono-sm inline-flex items-center justify-center">1</span>' +
-            '<span>Toque em <strong>Compartilhar</strong> (o quadrado com a seta para cima), na barra do Safari.</span>' +
-          '</li>' +
-          '<li class="flex items-start gap-gutter-sm">' +
-            '<span class="shrink-0 w-7 h-7 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-mono-sm inline-flex items-center justify-center">2</span>' +
-            '<span>Role e toque em <strong>Adicionar à Tela de Início</strong>.</span>' +
-          '</li>' +
-          '<li class="flex items-start gap-gutter-sm">' +
-            '<span class="shrink-0 w-7 h-7 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-mono-sm inline-flex items-center justify-center">3</span>' +
-            '<span>Toque em <strong>Adicionar</strong>.</span>' +
-          '</li>' +
-        '</ol>' +
-        '<p class="font-body text-body-sm text-light-on-surface-variant">' +
-          'Funciona no Safari, no Chrome e no Edge do iPhone pelo mesmo menu Compartilhar.' +
+        '<p id="el-modal-ios-titulo" class="font-body text-body-lg text-light-on-surface text-center text-pretty">' +
+          'No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.' +
         '</p>' +
-        '<button type="button" data-el-ios-fechar class="w-full min-h-[48px] rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">' +
-          'Entendi' +
-        '</button>' +
       '</div>';
 
     overlay.addEventListener('click', function (ev) {

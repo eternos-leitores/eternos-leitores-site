@@ -68,6 +68,7 @@
                 var d = EL.formato.paraDate(e.inicio);
                 eventos.push({
                   chaveUnica: 'enc-' + e.id,
+                  encontroId: e.id,
                   ordemMs: d ? d.getTime() : 0,
                   mesChave: EL.formato.chaveMes(e.inicio),
                   mesTitulo: EL.formato.mesAno(e.inicio),
@@ -132,6 +133,9 @@
 
               self.grupos = listaGrupos;
               self.carregando = false;
+              setTimeout(function () {
+                if (EL.presenca && EL.presenca.atualizarTodos) EL.presenca.atualizarTodos();
+              }, 0);
             });
           }).catch(function (err) {
             self.erro = EL.traduzirErro(err);

@@ -17,7 +17,8 @@
     incorporacoes: true,
     videos_recentes: true,
     feed_redes: false,
-    aviso_email: false // PENDENTE D7
+    aviso_email: false, // PENDENTE D7
+    presenca: true
   };
 
   var promessaModulos = null;

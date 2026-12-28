@@ -132,6 +132,27 @@
               </button>
             </div>
           </form>
+
+          <div x-show="mostrarPresencas" class="border-t border-light-outline-variant pt-gutter-md flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-headline-sm text-light-primary">
+              Presenças confirmadas (<span class="tabular-nums" x-text="totalPresencas"></span>)
+            </h3>
+            <p x-show="semPresencas" class="font-body text-body-sm text-light-on-surface-variant">Nenhuma presença confirmada neste encontro.</p>
+            <ul x-show="temPresencas" class="flex flex-col divide-y divide-light-outline-variant border border-light-outline-variant rounded-md bg-light-surface-container-low">
+              <template x-for="p in presencasLista" :key="p.chave">
+                <li class="p-gutter-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-body-sm">
+                  <div class="flex flex-col">
+                    <span class="font-medium text-light-on-surface" x-text="p.nome"></span>
+                    <span class="text-light-on-surface-variant" x-text="p.email"></span>
+                  </div>
+                  <div class="flex flex-col sm:items-end text-light-on-surface-variant">
+                    <span x-text="p.apelido"></span>
+                    <span class="font-mono text-mono-sm tabular-nums" x-text="p.confirmadoTexto"></span>
+                  </div>
+                </li>
+              </template>
+            </ul>
+          </div>
         </section>
       </div>
     </template>

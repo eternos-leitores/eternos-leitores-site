@@ -245,7 +245,7 @@
       ? '<a href="/blog.html" class="font-body text-body-sm underline underline-offset-4 hover:text-light-primary">Novidades</a>'
       : '';
     var botaoInstalar = (paginaAtual().indexOf('/admin') !== 0)
-      ? '<button type="button" data-el-instalar hidden class="font-body text-body-sm underline underline-offset-4 text-light-primary hover:opacity-80">Instalar o app</button>'
+      ? '<span data-el-instalar-cartao hidden class="inline-flex items-center gap-gutter-xs"><span class="font-body text-body-sm">Leve o Eternos Leitores no bolso!</span><button type="button" data-el-instalar hidden class="font-body text-body-sm underline underline-offset-4 text-light-primary hover:opacity-80">Instalar app</button></span>'
       : '';
     var redesHtml = montarRedesRodape(est.configBanco);
 

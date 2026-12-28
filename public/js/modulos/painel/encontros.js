@@ -26,6 +26,8 @@
         livros: [],
         encontros: [],
         linksMap: {},
+        presencasLista: [],
+        carregandoPresencas: false,
         form: formVazio(),
         salvando: false,
         mensagem: '',
@@ -85,6 +87,7 @@
 
         novoEncontro: function () {
           this.form = formVazio();
+          this.presencasLista = [];
           this.mensagem = '';
           this.erro = '';
         },
@@ -105,6 +108,36 @@
           };
           this.mensagem = '';
           this.erro = '';
+          this.carregarPresencas(alvo.id);
+        },
+
+        carregarPresencas: function (encontroId) {
+          var self = this;
+          self.presencasLista = [];
+          if (!encontroId || !EL.supabase) return;
+          self.carregandoPresencas = true;
+          EL.supabase
+            .from('presencas')
+            .select('confirmado_em, membros(nome, apelido, email)')
+            .eq('encontro_id', encontroId)
+            .order('confirmado_em', { ascending: true })
+            .then(function (res) {
+              self.carregandoPresencas = false;
+              if (res.error || !Array.isArray(res.data)) return;
+              self.presencasLista = res.data.map(function (p, idx) {
+                var m = p.membros || {};
+                return {
+                  chave: idx + '-' + (p.confirmado_em || ''),
+                  nome: m.nome || '',
+                  apelido: m.apelido || '',
+                  email: m.email || '',
+                  confirmadoTexto: EL.formato.dataEncontroCompleta(p.confirmado_em)
+                };
+              });
+            })
+            .catch(function () {
+              self.carregandoPresencas = false;
+            });
         },
 
         salvar: function () {
@@ -190,6 +223,10 @@
         },
 
         podeApagar: function () { return Boolean(this.form.id); },
+        mostrarPresencas: function () { return Boolean(this.form.id); },
+        semPresencas: function () { return !this.carregandoPresencas && this.presencasLista.length === 0; },
+        temPresencas: function () { return this.presencasLista.length > 0; },
+        totalPresencas: function () { return this.presencasLista.length; },
         negado: function () { return !this.carregando && this.moduloAtivo && !this.permitido; },
         moduloDesligado: function () { return !this.carregando && !this.moduloAtivo; },
         temErro: function () { return Boolean(this.erro); },

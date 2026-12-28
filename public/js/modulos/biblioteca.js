@@ -108,11 +108,15 @@
               if (!resEnc.error && Array.isArray(resEnc.data) && resEnc.data.length > 0) {
                 var e = resEnc.data[0];
                 self.proximoEncontro = {
+                  id: e.id,
                   diaTexto: EL.formato.dataSomenteDia(e.inicio),
                   horaTexto: EL.formato.horaBrasilia(e.inicio),
                   titulo: e.titulo || 'Encontro mensal do clube',
                   trecho: e.trecho || ''
                 };
+                setTimeout(function () {
+                  if (EL.presenca && EL.presenca.atualizarTodos) EL.presenca.atualizarTodos();
+                }, 0);
               }
               if (resPosts && !resPosts.error && Array.isArray(resPosts.data) && resPosts.data.length > 0) {
                 var p = resPosts.data[0];

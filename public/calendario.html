@@ -17,6 +17,7 @@
   <script src="/js/nucleo/sessao.js" defer></script>
   <script src="/js/nucleo/layout.js" defer></script>
   <script src="/js/nucleo/instalar.js" defer></script>
+  <script src="/js/modulos/presenca.js" defer></script>
   <script src="/js/modulos/calendario.js" defer></script>
   <script src="/vendor/alpine.min.js" defer></script>
 </head>
@@ -73,6 +74,8 @@
                       Abrir página do livro
                     </a>
                   </div>
+
+                  <div x-show="item.ehEncontro" :data-presenca-encontro="item.encontroId" hidden></div>
 
                   <footer x-show="item.ehEncontro" class="flex flex-col sm:flex-row flex-wrap gap-gutter-sm pt-gutter-xs">
                     <a x-show="item.temLinkReuniao" :href="item.linkReuniao" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors">
