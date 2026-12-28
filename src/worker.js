@@ -19,7 +19,7 @@ export default {
       try {
         return await rota(request, env, ctx);
       } catch (e) {
-        console.error(url.pathname, e && e.message); // nunca registre token, chave ou e-mail
+        console.error(url.pathname, e && (e.stack || e.message)); // nunca registre token, chave ou e-mail
         return json({ erro: 'Falha ao buscar. Tente de novo.' }, 502);
       }
     }

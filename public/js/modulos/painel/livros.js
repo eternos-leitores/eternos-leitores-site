@@ -321,7 +321,8 @@
           EL.painelCapas.buscar({ titulo: titulo, autor: autor })
             .then(function (dados) {
               self.buscandoCapa = false;
-              self.opcoesCapa = (dados.itens || []).map(function (it) {
+              var lista = Array.isArray(dados.capas) ? dados.capas : (dados.itens || []);
+              self.opcoesCapa = lista.map(function (it) {
                 var partesMeta = [];
                 if (it.editora) partesMeta.push(it.editora);
                 if (it.ano) partesMeta.push(it.ano);
@@ -330,7 +331,19 @@
                   metaTexto: partesMeta.join(' · ') || it.fonte
                 });
               });
-              if (dados.aviso) self.avisoCapa = dados.aviso;
+              var falhas = Array.isArray(dados.falhas) ? dados.falhas : [];
+              if (falhas.length > 0) {
+                var statusPorFonte = {};
+                falhas.forEach(function (f) {
+                  if (!statusPorFonte[f.fonte]) statusPorFonte[f.fonte] = f.status;
+                });
+                var partesFalha = ['google', 'openlibrary'].map(function (f) {
+                  return f + ' ' + (statusPorFonte[f] !== undefined ? statusPorFonte[f] : 'ok');
+                });
+                self.avisoCapa = partesFalha.join(' · ');
+              } else if (dados.aviso) {
+                self.avisoCapa = dados.aviso;
+              }
               if (self.opcoesCapa.length === 0 && !self.avisoCapa) {
                 self.avisoCapa = 'Não achei capas para esse título e autor. Confira a grafia, envie uma foto ou cole o endereço da imagem.';
               }

@@ -17,10 +17,11 @@
     }
     var qs = 'titulo=' + encodeURIComponent(titulo) + (autor ? ('&autor=' + encodeURIComponent(autor)) : '');
     return fetch('/api/capas?' + qs, {
+      cache: 'no-store',
       headers: { Authorization: 'Bearer ' + token }
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (dados) {
-        if (!r.ok) {
+        if (!r.ok && !Array.isArray(dados.falhas)) {
           throw new Error(dados.erro || 'Não foi possível buscar capas agora.');
         }
         return dados;
