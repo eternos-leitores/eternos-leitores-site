@@ -8,6 +8,8 @@ __pycache__/
 *.pyc
 .wrangler/
 node_modules/
+*.pem
+*.key
 *inscritos*.csv
 *inscritos*.xlsx
 Instruções_Agente\semente_admins.sql
