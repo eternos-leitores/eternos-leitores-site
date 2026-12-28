@@ -27,9 +27,22 @@
     return false;
   }
 
+  function eCelularOuTablet() {
+    if (navigator.userAgentData && typeof navigator.userAgentData.mobile === 'boolean' && navigator.userAgentData.mobile) {
+      return true;
+    }
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var toque = window.matchMedia &&
+      window.matchMedia('(pointer: coarse)').matches &&
+      !window.matchMedia('(any-pointer: fine)').matches;
+    return ios || /Android/i.test(navigator.userAgent) || (toque && Math.min(screen.width, screen.height) < 1024);
+  }
+
   function podeMostrarBotao() {
     if (ehAdmin()) return false;
     if (jaInstalado()) return false;
+    if (!eCelularOuTablet()) return false;
     return Boolean(eventoPrompt || ehIOS());
   }
 

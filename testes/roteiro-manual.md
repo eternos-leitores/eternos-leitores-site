@@ -1,4 +1,4 @@
-# Roteiro de Testes — Eternos Leitores v1.0.0 (Revisão 27)
+# Roteiro de Testes — Eternos Leitores v1.0.0 (Revisão 28)
 
 ## Verificações executadas localmente (28/12/2026)
 
