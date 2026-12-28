@@ -72,8 +72,9 @@
                   <span x-show="livro.ehAtual" class="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Livro do mês</span>
                   <span x-show="livro.publicado" class="px-2 py-0.5 rounded-full bg-success text-on-success font-label text-label-sm">Publicado</span>
                   <span x-show="livro.ehRascunho" class="px-2 py-0.5 rounded-full bg-light-surface-container-highest text-light-on-surface-variant font-label text-label-sm">Rascunho</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant" x-text="livro.mesTexto"></span>
                   <span x-show="livro.temPendencia" class="font-body text-body-sm text-warning" x-text="livro.avisoPendencia"></span>
-                  <button x-show="livro.naoEhAtual" type="button" @click="tornarLivroDoMes" class="ml-auto font-label text-label-sm text-light-primary underline underline-offset-4">Tornar livro do mês</button>
+                  <button type="button" @click="editarLivro" class="ml-auto font-label text-label-sm text-light-primary underline underline-offset-4">Editar</button>
                 </div>
               </li>
             </template>
@@ -99,6 +100,13 @@
                 <input type="text" x-model="form.autor" required class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
               </label>
             </div>
+
+            <!-- Mês da leitura (revisão 26) -->
+            <label class="flex flex-col gap-gutter-xs max-w-xs">
+              <span class="font-label text-label-md">Mês da leitura</span>
+              <input type="month" x-model="form.mes_input" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Ainda sem mês</span>
+            </label>
 
             <!-- Passo 2: Capas por edição -->
             <div class="p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-sm">
@@ -186,20 +194,10 @@
                   </label>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-                  <label class="flex flex-col gap-gutter-xs">
-                    <span class="font-label text-label-md">Semestre</span>
-                    <input type="text" x-model="form.semestre" class="min-h-[44px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
-                  </label>
-                  <label class="flex flex-col gap-gutter-xs">
-                    <span class="font-label text-label-md">Situação</span>
-                    <select x-model="form.situacao" class="min-h-[44px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
-                      <option value="planejado">Planejado</option>
-                      <option value="atual">Atual (Livro do mês)</option>
-                      <option value="lido">Lido</option>
-                    </select>
-                  </label>
-                </div>
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md">Semestre</span>
+                  <input type="text" x-model="form.semestre" class="min-h-[44px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+                </label>
 
                 <label class="flex flex-col gap-gutter-xs">
                   <span class="font-label text-label-md">Crédito da sinopse (sinopse_fonte)</span>
@@ -216,21 +214,37 @@
             <p x-show="temFaltaPublicar" class="font-body text-body-sm text-warning" x-text="avisoFaltaPublicar"></p>
 
             <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
-              <button x-show="mostrarBotaoPublicar" type="submit" :disabled="salvando" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant font-label text-label-md disabled:opacity-60">
+              <button x-show="ehNovo" type="submit" :disabled="salvando" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant font-label text-label-md disabled:opacity-60">
                 Salvar rascunho
               </button>
-              <button x-show="mostrarBotaoPublicar" type="button" @click="publicarLivro" :disabled="desabilitarPublicar" class="inline-flex items-center justify-center min-h-[48px] px-gutter-xl rounded-full bg-light-primary text-light-on-primary font-label text-label-lg disabled:opacity-50">
+              <button x-show="ehNovo" type="button" @click="publicarLivro" :disabled="desabilitarPublicar" class="inline-flex items-center justify-center min-h-[48px] px-gutter-xl rounded-full bg-light-primary text-light-on-primary font-label text-label-lg disabled:opacity-50">
                 Publicar
               </button>
-              <button x-show="mostrarBotaoOcultar" type="button" @click="salvarAlteracoes" :disabled="salvando" class="inline-flex items-center justify-center min-h-[48px] px-gutter-xl rounded-full bg-light-primary text-light-on-primary font-label text-label-lg disabled:opacity-60">
+              <button x-show="ehEdicao" type="button" @click="salvarAlteracoes" :disabled="salvando" class="inline-flex items-center justify-center min-h-[48px] px-gutter-xl rounded-full bg-light-primary text-light-on-primary font-label text-label-lg disabled:opacity-60">
                 Salvar alterações
               </button>
-              <button x-show="mostrarBotaoOcultar" type="button" @click="ocultarLivro" :disabled="salvando" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant font-label text-label-md disabled:opacity-60">
-                Ocultar do site
+              <button x-show="mostrarMostrarNoSite" type="button" @click="mostrarNoSite" :disabled="desabilitarPublicar" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant font-label text-label-md disabled:opacity-50">
+                Mostrar no site
               </button>
-              <button x-show="podeApagar" type="button" @click="apagar" class="ml-auto inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-error-container text-light-on-error-container font-label text-label-md">
-                Apagar rascunho
+              <button x-show="podeApagar" type="button" @click="pedirApagarLivro" class="ml-auto inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-error-container text-light-on-error-container font-label text-label-md">
+                Apagar livro
               </button>
+            </div>
+
+            <!-- Confirmação / aviso de apagar livro (revisão 26) -->
+            <div x-show="temModalApagar" role="alertdialog" class="p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-sm">
+              <p class="font-body text-body-md text-light-on-surface" x-text="modalApagarTexto"></p>
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <button x-show="modalApagarLivre" type="button" @click="confirmarApagar" class="inline-flex items-center justify-center min-h-[44px] px-gutter-lg rounded-full bg-light-error-container text-light-on-error-container font-label text-label-md">
+                  Apagar
+                </button>
+                <button x-show="modalApagarEmUso" type="button" @click="tirarDoSiteModal" class="inline-flex items-center justify-center min-h-[44px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md">
+                  Tirar do site
+                </button>
+                <button type="button" @click="cancelarApagar" class="inline-flex items-center justify-center min-h-[44px] px-gutter-lg rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant font-label text-label-md">
+                  Cancelar
+                </button>
+              </div>
             </div>
 
             <p x-show="semPaginasAviso" class="font-body text-body-sm text-light-on-surface-variant">

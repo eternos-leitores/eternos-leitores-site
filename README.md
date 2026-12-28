@@ -8,13 +8,13 @@ Site do clube de leitura **Eternos Leitores** (HTML + Alpine.js 3 CSP + Tailwind
 - `src/worker.js` e `src/api/` — entrada do Cloudflare Worker (rotas `/api/capas`, `/api/videos`, `/api/feed` e keepalive via Cron).
 - `wrangler.jsonc` — configuração do Worker `eternos-leitores` (`assets`, `vars` públicas e gatilho Cron `0 12 */3 * *`).
 - `src/entrada.css` e `tailwind.config.js` — entrada e tokens visuais para compilar `public/css/estilo.css`.
-- `supabase/migrations/` — migrações `0001` a `0011` (somente aditivas).
+- `supabase/migrations/` — migrações `0001` a `0012` (somente aditivas).
 - `supabase/semente/` — pasta ignorada pelo Git para a semente local de `admins_master` (nunca versionar e-mails no repositório).
 - `supabase/functions/` — Edge Functions `enviar-aviso` e `descadastrar` (desligadas na v1.0.0).
 - `supabase/templates/codigo.html` — modelo do e-mail com código de 6 dígitos.
 - `conteudo/` — planilhas CSV (`;`, UTF-8) de reserva para carga em lote.
 - `scripts/` — `carregar_conteudo.py`, `exportar_inscritos.py`, `servir_local.py` e `demo_local.js`.
-- `testes/` — `mock_supabase.sql`, `mock_storage.sql`, `mock_auth_confirmacao.sql`, `teste_rls_local.sql`, `teste_excluir_conta_local.sql`, `teste_painel_local.sql`, `teste_inscricao_local.sql`, `teste_admins_local.sql`, `teste_livro_local.sql`, `teste_paginas_local.sql`, `teste_presencas_local.sql` e `roteiro-manual.md`.
+- `testes/` — `mock_supabase.sql`, `mock_storage.sql`, `mock_auth_confirmacao.sql`, `teste_rls_local.sql`, `teste_excluir_conta_local.sql`, `teste_painel_local.sql`, `teste_inscricao_local.sql`, `teste_admins_local.sql`, `teste_livro_local.sql`, `teste_paginas_local.sql`, `teste_presencas_local.sql`, `teste_mes_leitura_local.sql` e `roteiro-manual.md`.
 
 ## 1. Compilar o CSS
 
@@ -25,7 +25,7 @@ Site do clube de leitura **Eternos Leitores** (HTML + Alpine.js 3 CSP + Tailwind
 ## 2. Configurar o Supabase
 
 1. Crie o projeto `eternos-leitores` na região South America (São Paulo).
-2. Aplique em ordem: `0001_nucleo.sql` até `0011_presencas.sql` (veja o passo a passo em `Instruções_Agente/GUIA-SUPABASE-v3.md`). (**Não** aplique `mock_supabase.sql`, `mock_storage.sql` nem `mock_auth_confirmacao.sql`.)
+2. Aplique em ordem: `0001_nucleo.sql` até `0012_mes_leitura.sql` (veja o passo a passo em `Instruções_Agente/GUIA-SUPABASE-v4.md`). (**Não** aplique `mock_supabase.sql`, `mock_storage.sql` nem `mock_auth_confirmacao.sql`.)
 3. Confirme que todas as tabelas do schema `public` estão com RLS ligado (deve retornar vazio):
    ```sql
    select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace

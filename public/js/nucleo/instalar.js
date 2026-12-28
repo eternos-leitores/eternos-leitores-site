@@ -43,6 +43,10 @@
     for (var j = 0; j < cartoes.length; j++) {
       cartoes[j].hidden = !mostrar;
     }
+    var fallbacks = document.querySelectorAll('[data-el-instalar-fallback]');
+    for (var k = 0; k < fallbacks.length; k++) {
+      fallbacks[k].hidden = mostrar;
+    }
   }
 
   function criarModalIOS() {

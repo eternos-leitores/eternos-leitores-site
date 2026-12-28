@@ -1,4 +1,4 @@
-# Roteiro de Testes — Eternos Leitores v1.0.0 (Revisão 23)
+# Roteiro de Testes — Eternos Leitores v1.0.0 (Revisão 27)
 
 ## Verificações executadas localmente (28/12/2026)
 
@@ -38,7 +38,9 @@
 | 25 | App instalado, aparelhos: Android Chrome (instala, tela cheia, botão some), iPhone Safari (modal 3 passos, login no app), `offline.html` sem internet, versão nova no rodapé | | |
 | 26 | Textos públicos sem decisões em aberto: `vota\|kit\|brinde` ausentes em textos visíveis de `public/` | | |
 | 27 | Worker e rotas `/api/`: `/api/capas?titulo=x&autor=y` sem login responde 403 JSON; `/api/nada` responde 404 JSON; `/api/feed` devolve lista vazia; `/entrar` mantém CSP do `_headers`; busca de capas no painel funciona (anotar `X-EL-Cache: HIT/MISS`); Cron aparece em Settings → Triggers | | |
-| 27a | API sem cache no navegador (r21): F12 → Network, buscar capas duas vezes; ambas vêm com `Cache-Control: no-store` (nunca `from disk cache`) | | |
+| 26d | Diagnóstico (r25): logado como master, `/api/diagnostico` mostra `google_books_key: true` e `GOOGLE_BOOKS_KEY` em `nomes_no_env` (sem vazar valor) | | |
+| 27c | Livros no painel, projeto real (r26): editar livro salvo funciona e mantém alterações após recarregar; `Mês da leitura` impede duplicar mês (`livros_um_por_mes`); `Apagar livro` apaga livro sem uso ou oferece `Tirar do site` quando em uso; `Mostrar no site` republica | | |
+| 27d | Início logado e menu (r27): caixa de boas-vindas sem botões; instalar app logo abaixo (ou `Minhas leituras` quando não instalável); caixa do livro do mês com `Ver página do livro` e `Ver livros do semestre`; menu inferior diz `Leituras` | | |
 | 26b | Falhas independentes das fontes (r22/r23): Google Books e Open Library isolados com `Promise.allSettled` e `AbortSignal.timeout(8000)`; chave ausente ou erro exibe linha técnica `google <status> · openlibrary <status>` sem derrubar a outra fonte e sem vazar a chave | | |
 | 27b | Capas da Open Library (sem chave Google Books): buscar "A Mulher de Trinta Anos" e "Honoré de Balzac" retorna ao menos uma capa; no Console (F12), zero violação de CSP em `img-src` (`archive.org` permitido) | | |
 | 28 | Presença, projeto real: encontro em 3 dias mostra `Vou participar!`, encontro em 10 dias não; confirmar mostra frase/desfazer/`Quem vai:`; conta que não confirmou recebe vazio em `rpc('quem_vai')`; painel mostra lista completa; apagar encontros de teste antes de 10/01 | | |

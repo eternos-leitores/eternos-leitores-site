@@ -1,12 +1,26 @@
-import { capas } from './api/capas.js';
+import { capas, verificarAdmin } from './api/capas.js';
 import { videos } from './api/videos.js';
 import { feed } from './api/feed.js';
 import { json } from './api/resposta.js';
+
+const VERSAO = '1.0.0';
+
+async function diagnostico(request, env) {
+  const ehAdmin = await verificarAdmin(request, env);
+  if (!ehAdmin) return json({ erro: 'Só a administração acessa o diagnóstico.' }, 403);
+  return json({
+    versao: VERSAO,
+    google_books_key: Boolean(env.GOOGLE_BOOKS_KEY),
+    tamanho_chave: (env.GOOGLE_BOOKS_KEY || '').length,
+    nomes_no_env: Object.keys(env).sort(),
+  });
+}
 
 const ROTAS = {
   '/api/capas': capas,
   '/api/videos': videos,
   '/api/feed': feed,
+  '/api/diagnostico': diagnostico,
 };
 
 export default {

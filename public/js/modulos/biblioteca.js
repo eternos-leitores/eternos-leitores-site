@@ -9,17 +9,32 @@
     return '';
   }
 
-  function montarLivroView(livro, mesRotulo) {
+  var MESES_MINUSCULOS = [
+    'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+    'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'
+  ];
+
+  function rotuloMesLeitura(isoDate) {
+    var m = String(isoDate || '').match(/^(\d{4})-(\d{2})/);
+    if (!m) return '';
+    var idx = parseInt(m[2], 10) - 1;
+    if (idx < 0 || idx > 11) return '';
+    return 'Leitura de ' + MESES_MINUSCULOS[idx] + ' de ' + m[1];
+  }
+
+  function montarLivroView(livro, mesRotulo, situacaoMes) {
     var temCapa = Boolean(livro.capa_url && String(livro.capa_url).trim());
+    var ehAtual = situacaoMes ? (situacaoMes === 'atual') : (livro.situacao === 'atual');
+    var labelMes = mesRotulo || rotuloMesLeitura(livro.mes_leitura);
     return Object.assign({}, livro, {
       href: '/livro.html?l=' + encodeURIComponent(livro.slug),
-      mesRotulo: mesRotulo || '',
+      mesRotulo: labelMes,
       temCapa: temCapa,
       semCapa: !temCapa,
       capaCredito: rotuloCapaFonte(livro.capa_fonte),
       paginasTexto: livro.paginas ? (livro.paginas + ' páginas') : 'Páginas a definir',
-      rotuloCard: livro.situacao === 'atual' ? 'Livro do mês' : (mesRotulo || livro.semestre || '2027'),
-      ehAtual: livro.situacao === 'atual'
+      rotuloCard: ehAtual ? 'Livro do mês' : (labelMes || livro.semestre || '2027'),
+      ehAtual: ehAtual
     });
   }
 
@@ -64,10 +79,14 @@
             var promessas = [
               EL.supabase
                 .from('livros')
-                .select('id, slug, titulo, autor, editora, paginas, capa_url, capa_fonte, sinopse, situacao, ordem, semestre')
+                .select('id, slug, titulo, autor, editora, paginas, capa_url, capa_fonte, sinopse, situacao, ordem, semestre, mes_leitura')
                 .eq('publicado', true)
+                .order('mes_leitura', { ascending: true, nullsFirst: false })
                 .order('ordem', { ascending: true })
                 .order('id', { ascending: true }),
+              EL.supabase
+                .from('livros_mes')
+                .select('id, mes_leitura, situacao_mes'),
               EL.supabase
                 .from('encontros')
                 .select('id, livro_id, inicio, duracao_min, tipo, titulo, trecho')
@@ -92,15 +111,23 @@
 
             return Promise.all(promessas).then(function (res) {
               var resLivros = res[0];
-              var resEnc = res[1];
-              var resPosts = res[2];
-              self.incorporacoesGerais = res[3] || [];
-              self.videosRecentes = res[4] || [];
-              self.feedItens = res[5] || [];
+              var resLivrosMes = res[1];
+              var resEnc = res[2];
+              var resPosts = res[3];
+              self.incorporacoesGerais = res[4] || [];
+              self.videosRecentes = res[5] || [];
+              self.feedItens = res[6] || [];
+
+              var mapaMes = {};
+              if (resLivrosMes && !resLivrosMes.error && Array.isArray(resLivrosMes.data)) {
+                resLivrosMes.data.forEach(function (rm) {
+                  mapaMes[rm.id] = rm.situacao_mes;
+                });
+              }
 
               if (!resLivros.error && Array.isArray(resLivros.data)) {
                 var lista = resLivros.data.map(function (l) {
-                  return montarLivroView(l, '');
+                  return montarLivroView(l, '', mapaMes[l.id]);
                 });
                 self.livrosSemestre = lista.slice(0, 6);
                 self.livroAtual = lista.find(function (l) { return l.ehAtual; }) || null;
@@ -159,8 +186,9 @@
           return this.logado ? '/minha-leitura.html' : '/entrar.html';
         },
         ctaPrincipalTexto: function () {
-          return this.logado ? 'Minha leitura' : 'Inscrever-se';
+          return this.logado ? 'Minhas leituras' : 'Inscrever-se';
         },
+        deslogado: function () { return !this.logado; },
         temLivroAtual: function () { return Boolean(this.livroAtual); },
         semLivroAtual: function () { return !this.livroAtual; },
         livroAtualHref: function () { return this.livroAtual ? this.livroAtual.href : '/biblioteca.html'; },
@@ -211,10 +239,14 @@
             return Promise.all([
               EL.supabase
                 .from('livros')
-                .select('id, slug, titulo, autor, editora, paginas, capa_url, capa_fonte, semestre, ordem, situacao')
+                .select('id, slug, titulo, autor, editora, paginas, capa_url, capa_fonte, semestre, ordem, situacao, mes_leitura')
                 .eq('publicado', true)
+                .order('mes_leitura', { ascending: true, nullsFirst: false })
                 .order('ordem', { ascending: true })
                 .order('id', { ascending: true }),
+              EL.supabase
+                .from('livros_mes')
+                .select('id, mes_leitura, situacao_mes'),
               EL.supabase
                 .from('encontros')
                 .select('livro_id, inicio, tipo')
@@ -223,11 +255,18 @@
                 .order('inicio', { ascending: true })
             ]).then(function (res) {
               var resLivros = res[0];
-              var resEnc = res[1];
+              var resLivrosMes = res[1];
+              var resEnc = res[2];
               if (resLivros.error) {
                 self.erro = EL.traduzirErro(resLivros.error);
                 self.carregando = false;
                 return;
+              }
+              var mapaMesBib = {};
+              if (resLivrosMes && !resLivrosMes.error && Array.isArray(resLivrosMes.data)) {
+                resLivrosMes.data.forEach(function (rm) {
+                  mapaMesBib[rm.id] = rm.situacao_mes;
+                });
               }
               var mapaMes = {};
               var listaMeses = [];
@@ -249,7 +288,7 @@
               self.meses = listaMeses;
               self.livros = (resLivros.data || []).map(function (l) {
                 var infoMes = mapaMes[l.id] || null;
-                var v = montarLivroView(l, infoMes ? infoMes.nome : '');
+                var v = montarLivroView(l, infoMes ? infoMes.nome : '', mapaMesBib[l.id]);
                 v.mesChave = infoMes ? infoMes.chave : '';
                 return v;
               });

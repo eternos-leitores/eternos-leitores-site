@@ -57,15 +57,33 @@
           Olá, eu sou a Karoline. No Eternos Leitores, escolhemos grandes livros para ler juntos ao longo do mês, com metas suaves e um encontro ao vivo para trocar impressões com calma.
         </p>
 
-        <div class="flex flex-col sm:flex-row gap-gutter-md pt-gutter-xs">
-          <a :href="ctaPrincipalHref" class="inline-flex items-center justify-center min-h-[48px] px-gutter-xl py-gutter-sm rounded-full bg-light-primary text-light-on-primary shadow-sm hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
-            <span class="font-label text-label-lg" x-text="ctaPrincipalTexto">Inscrever-se</span>
+        <div x-show="deslogado" class="flex flex-col sm:flex-row gap-gutter-md pt-gutter-xs">
+          <a href="/entrar.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-xl py-gutter-sm rounded-full bg-light-primary text-light-on-primary shadow-sm hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+            <span class="font-label text-label-lg">Inscrever-se</span>
           </a>
 
           <a href="/biblioteca.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg py-gutter-sm rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change ease-state-change">
             <span class="font-label text-label-lg">Ver livros do semestre</span>
           </a>
         </div>
+      </div>
+    </section>
+
+    <!-- Logado (revisão 27): botão de instalar logo abaixo das boas-vindas (ou "Minhas leituras" quando não instalável) -->
+    <section x-show="logado" class="flex flex-col gap-gutter-sm">
+      <div data-el-instalar-cartao hidden class="bg-light-surface-container-lowest rounded-lg p-gutter-md border border-light-outline-variant shadow-sm flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <img src="/img/app/icone-192.png" alt="" class="w-11 h-11 rounded-md border border-gold-accent/40 shrink-0">
+          <p class="font-title text-title-md text-light-primary">Leve o Eternos Leitores no bolso!</p>
+        </div>
+        <button type="button" data-el-instalar hidden class="shrink-0 min-h-[48px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors">
+          Instalar app
+        </button>
+      </div>
+      <div data-el-instalar-fallback hidden>
+        <a href="/minha-leitura.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-xl py-gutter-sm rounded-full bg-light-primary text-light-on-primary shadow-sm hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+          <span class="font-label text-label-lg">Minhas leituras</span>
+        </a>
       </div>
     </section>
 
@@ -97,10 +115,13 @@
           <h2 class="font-headline text-headline-md text-light-on-surface" x-text="livroAtualTitulo"></h2>
           <p class="font-body text-body-sm text-light-on-surface-variant" x-text="livroAtualAutor"></p>
           <p class="font-body text-body-md text-light-on-surface text-pretty" x-text="livroAtualSinopse"></p>
-          <div class="pt-gutter-xs">
+          <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
             <a :href="livroAtualHref" class="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors">
               <span class="font-label text-label-lg">Ver página do livro</span>
               <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#arrow_forward"></use></svg>
+            </a>
+            <a href="/biblioteca.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors">
+              <span class="font-label text-label-lg">Ver livros do semestre</span>
             </a>
           </div>
         </div>
@@ -119,8 +140,8 @@
           </p>
         </div>
         <div>
-          <a href="/2027.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors">
-            <span class="font-label text-label-lg">Ver o que vem em 2027</span>
+          <a href="/biblioteca.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors">
+            <span class="font-label text-label-lg">Ver livros do semestre</span>
           </a>
         </div>
       </article>
@@ -303,8 +324,8 @@
       </div>
     </section>
 
-    <!-- Cartão de instalação do app (somente celular, controlado por instalar.js) -->
-    <section data-el-instalar-cartao hidden class="lg:hidden bg-light-surface-container-lowest rounded-lg p-gutter-md border border-light-outline-variant shadow-sm flex items-center justify-between gap-gutter-md">
+    <!-- Cartão de instalação do app para quem não entrou (somente celular) -->
+    <section x-show="deslogado" data-el-instalar-cartao hidden class="lg:hidden bg-light-surface-container-lowest rounded-lg p-gutter-md border border-light-outline-variant shadow-sm flex items-center justify-between gap-gutter-md">
       <div class="flex items-center gap-gutter-sm">
         <img src="/img/app/icone-192.png" alt="" class="w-11 h-11 rounded-md border border-gold-accent/40 shrink-0">
         <p class="font-title text-title-md text-light-primary">Leve o Eternos Leitores no bolso!</p>

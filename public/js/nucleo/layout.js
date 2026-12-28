@@ -195,7 +195,7 @@
       { href: '/index.html', rotulo: 'Início', icone: 'home', visivel: true },
       { href: '/biblioteca.html', rotulo: 'Biblioteca', icone: 'auto_stories', visivel: EL.modulos.ligado('biblioteca') },
       { href: '/calendario.html', rotulo: 'Calendário', icone: 'calendar_month', visivel: EL.modulos.ligado('calendario') },
-      { href: destinoProtegido('/minha-leitura.html', logado), chave: '/minha-leitura.html', rotulo: 'Leitura', icone: 'bookmark', visivel: EL.modulos.ligado('leitura') },
+      { href: destinoProtegido('/minha-leitura.html', logado), chave: '/minha-leitura.html', rotulo: 'Leituras', icone: 'bookmark', visivel: EL.modulos.ligado('leitura') },
       { href: destinoProtegido('/perfil.html', logado), chave: '/perfil.html', rotulo: 'Perfil', icone: 'person', visivel: true }
     ].filter(function (i) { return i.visivel; });
 

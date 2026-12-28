@@ -7,7 +7,7 @@ const VERSAO_CACHE = '1.0.0';
 const TIMEOUT_MS = 8000;
 const CAMPOS_OL = 'key,title,author_name,cover_i,number_of_pages_median,first_publish_year,edition_count';
 
-async function verificarAdmin(request, env) {
+export async function verificarAdmin(request, env) {
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) return false;
   if (!env.SUPABASE_URL || !env.SUPABASE_CHAVE_PUBLICA) return false;
@@ -131,10 +131,20 @@ async function buscarOpenLibrary(titulo, autor, siteUrl) {
   }
 
   let obrasComCapa = [];
+  const contagem = { 'title+author': 0, q: 0, 'q-sem-acento': 0, 'author+q': 0 };
+  const mapaChaveContagem = {
+    title_author: 'title+author',
+    q_titulo_autor: 'q',
+    q_sem_acento_sobrenome: 'q-sem-acento',
+    author_q_titulo: 'author+q'
+  };
+
   for (const etapa of etapas) {
     try {
       const res = await consultarOpenLibraryEtapa(etapa.params, ua, etapa.nome, falhas);
       if (res.ok) algumaRespostaOk = true;
+      const chaveC = mapaChaveContagem[etapa.nome];
+      if (chaveC) contagem[chaveC] = res.docs.length;
       const filtradas = res.docs.filter((d) => Number(d.cover_i) > 0);
       if (filtradas.length > 0) {
         obrasComCapa = filtradas;
@@ -146,6 +156,8 @@ async function buscarOpenLibrary(titulo, autor, siteUrl) {
   }
 
   if (obrasComCapa.length === 0) {
+    console.error(JSON.stringify({ fonte: 'openlibrary', contagem }));
+    falhas.push({ fonte: 'openlibrary', etapa: 'sem-resultado', status: 0 });
     return { ok: algumaRespostaOk, itens: [], falhas };
   }
 
