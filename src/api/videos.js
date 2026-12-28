@@ -1,14 +1,5 @@
 // Últimos vídeos do canal do YouTube (feed Atom sem chave, ou YouTube Data API v3 opcional).
-
-function jsonResp(dados, status = 200, extraHeaders = {}) {
-  return new Response(JSON.stringify(dados), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      ...extraHeaders
-    }
-  });
-}
+import { json } from './resposta.js';
 
 function decodificarXml(txt) {
   return String(txt || '')
@@ -37,23 +28,23 @@ function extrairVideosDoFeed(xml) {
   return itens;
 }
 
-export async function onRequestGet(context) {
-  const { env } = context;
+export async function videos(request, env, ctx) {
   if (!env.SUPABASE_URL || !env.SUPABASE_CHAVE_PUBLICA) {
-    return jsonResp({ itens: [] }, 200);
+    return json({ itens: [] }, 200);
   }
 
   const cache = caches.default;
   const cacheKey = new Request('https://cache.eternos-leitores.local/videos');
   const cached = await cache.match(cacheKey);
   if (cached) {
-    return cached;
+    const respHit = new Response(cached.body, cached);
+    respHit.headers.set('X-EL-Cache', 'HIT');
+    return respHit;
   }
 
   const base = env.SUPABASE_URL.replace(/\/$/, '');
   const headersSb = {
-    apikey: env.SUPABASE_CHAVE_PUBLICA,
-    Authorization: `Bearer ${env.SUPABASE_CHAVE_PUBLICA}`
+    apikey: env.SUPABASE_CHAVE_PUBLICA
   };
 
   const [modResp, cfgResp] = await Promise.all([
@@ -67,7 +58,7 @@ export async function onRequestGet(context) {
   const canalId = Array.isArray(cfgs) && cfgs[0] ? String(cfgs[0].valor || '').trim() : '';
 
   if (!ligado || !/^UC[A-Za-z0-9_-]{22}$/.test(canalId)) {
-    return jsonResp({ itens: [] }, 200, { 'Cache-Control': 'public, max-age=300' });
+    return json({ itens: [] }, 200, { 'Cache-Control': 'public, max-age=300' });
   }
 
   let itens = [];
@@ -91,7 +82,10 @@ export async function onRequestGet(context) {
     }
   }
 
-  const resposta = jsonResp({ itens }, 200, { 'Cache-Control': 'public, max-age=3600' });
-  context.waitUntil(cache.put(cacheKey, resposta.clone()));
+  const resposta = json({ itens }, 200, {
+    'Cache-Control': 'public, max-age=3600',
+    'X-EL-Cache': 'MISS'
+  });
+  ctx.waitUntil(cache.put(cacheKey, resposta.clone()));
   return resposta;
 }

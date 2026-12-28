@@ -1,14 +1,5 @@
 // Busca de capas por título e autor (edições) no Google Books (PENDENTE D5) e Open Library, restrita a admins.
-
-function jsonResp(dados, status = 200, extraHeaders = {}) {
-  return new Response(JSON.stringify(dados), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      ...extraHeaders
-    }
-  });
-}
+import { json } from './resposta.js';
 
 async function verificarAdmin(request, env) {
   const auth = request.headers.get('Authorization') || '';
@@ -43,7 +34,7 @@ function extrairAno(texto) {
 }
 
 async function buscarOpenLibrary(titulo, autor, siteUrl) {
-  const ua = `EternosLeitores/1.0 (+${siteUrl || 'https://eternos-leitores.pages.dev'})`;
+  const ua = `EternosLeitores/1.0 (+${siteUrl || 'https://eternos-leitores.clube-eternosleitores.workers.dev'})`;
   const params = new URLSearchParams({
     title: titulo,
     fields: 'key,title,author_name,cover_i,number_of_pages_median,first_publish_year',
@@ -143,25 +134,26 @@ async function buscarGoogleBooks(titulo, autor, apiKey) {
   return emPt.concat(todos);
 }
 
-export async function onRequestGet(context) {
-  const { request, env } = context;
+export async function capas(request, env, ctx) {
   const ehAdmin = await verificarAdmin(request, env);
   if (!ehAdmin) {
-    return jsonResp({ erro: 'Acesso restrito à administração do clube.' }, 403);
+    return json({ erro: 'Só a administração busca capas.' }, 403);
   }
 
   const reqUrl = new URL(request.url);
   const titulo = (reqUrl.searchParams.get('titulo') || reqUrl.searchParams.get('q') || '').trim();
   const autor = (reqUrl.searchParams.get('autor') || '').trim();
   if (!titulo) {
-    return jsonResp({ erro: 'Informe o título para buscar capas.' }, 400);
+    return json({ erro: 'Informe o título para buscar capas.' }, 400);
   }
 
   const cache = caches.default;
   const cacheKey = new Request(`https://cache.eternos-leitores.local/capas-v2?titulo=${encodeURIComponent(titulo)}&autor=${encodeURIComponent(autor)}`);
   const cached = await cache.match(cacheKey);
   if (cached) {
-    return cached;
+    const respHit = new Response(cached.body, cached);
+    respHit.headers.set('X-EL-Cache', 'HIT');
+    return respHit;
   }
 
   const tarefas = [buscarOpenLibrary(titulo, autor, env.SITE_URL)];
@@ -199,9 +191,10 @@ export async function onRequestGet(context) {
     aviso = 'Não achei capas para esse título e autor. Confira a grafia, envie uma foto ou cole o endereço da imagem.';
   }
 
-  const resposta = jsonResp({ itens, aviso }, 200, {
-    'Cache-Control': 'public, max-age=86400'
+  const resposta = json({ itens, aviso }, 200, {
+    'Cache-Control': 'public, max-age=86400',
+    'X-EL-Cache': 'MISS'
   });
-  context.waitUntil(cache.put(cacheKey, resposta.clone()));
+  ctx.waitUntil(cache.put(cacheKey, resposta.clone()));
   return resposta;
 }

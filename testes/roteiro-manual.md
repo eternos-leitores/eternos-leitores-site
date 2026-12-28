@@ -1,4 +1,4 @@
-# Roteiro de Testes — Eternos Leitores v1.0.0 (Revisão 13)
+# Roteiro de Testes — Eternos Leitores v1.0.0 (Revisão 14)
 
 ## Verificações executadas localmente (28/12/2026)
 
@@ -37,4 +37,5 @@
 | 24 | App instalado (PWA), computador: Manifest sem erros com 3 ícones; `sw.js` ativo; Lighthouse installable | | |
 | 25 | App instalado, aparelhos: Android Chrome (instala, tela cheia, botão some), iPhone Safari (modal 3 passos, login no app), `offline.html` sem internet, versão nova no rodapé | | |
 | 26 | Textos públicos sem decisões em aberto: `vota\|kit\|brinde` ausentes em textos visíveis de `public/` | | |
-| 27 | Registro final de data e aparelho nesta tabela | | |
+| 27 | Worker e rotas `/api/`: `/api/capas?titulo=x&autor=y` sem login responde 403 JSON; `/api/nada` responde 404 JSON; `/api/feed` devolve lista vazia; `/entrar` mantém CSP do `_headers`; busca de capas no painel funciona (anotar `X-EL-Cache: HIT/MISS`); Cron aparece em Settings → Triggers | | |
+| 28 | Registro final de data e aparelho nesta tabela | | |

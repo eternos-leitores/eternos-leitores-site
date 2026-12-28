@@ -1,39 +1,32 @@
 // Feed automático do Instagram e do TikTok (módulo feed_redes desligado na v1.0.0).
+import { json } from './resposta.js';
 
-function jsonResp(dados, status = 200, extraHeaders = {}) {
-  return new Response(JSON.stringify(dados), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      ...extraHeaders
-    }
-  });
-}
-
-export async function onRequestGet(context) {
-  const { env } = context;
+export async function feed(request, env, ctx) {
   if (!env.SUPABASE_URL || !env.SUPABASE_CHAVE_PUBLICA) {
-    return jsonResp({ itens: [] }, 200);
+    return json({ itens: [] }, 200);
   }
 
   const base = env.SUPABASE_URL.replace(/\/$/, '');
   const modResp = await fetch(`${base}/rest/v1/modulos?chave=eq.feed_redes&select=ligado`, {
     headers: {
-      apikey: env.SUPABASE_CHAVE_PUBLICA,
-      Authorization: `Bearer ${env.SUPABASE_CHAVE_PUBLICA}`
+      apikey: env.SUPABASE_CHAVE_PUBLICA
     }
   });
   const mods = modResp.ok ? await modResp.json().catch(() => []) : [];
   const ligado = Array.isArray(mods) && mods[0] && mods[0].ligado === true;
 
   if (!ligado || (!env.INSTAGRAM_TOKEN && !env.TIKTOK_TOKEN)) {
-    return jsonResp({ itens: [] }, 200, { 'Cache-Control': 'public, max-age=300' });
+    return json({ itens: [] }, 200, { 'Cache-Control': 'public, max-age=300' });
   }
 
   const cache = caches.default;
   const cacheKey = new Request('https://cache.eternos-leitores.local/feed');
   const cached = await cache.match(cacheKey);
-  if (cached) return cached;
+  if (cached) {
+    const respHit = new Response(cached.body, cached);
+    respHit.headers.set('X-EL-Cache', 'HIT');
+    return respHit;
+  }
 
   const itens = [];
 
@@ -82,7 +75,10 @@ export async function onRequestGet(context) {
     }
   }
 
-  const resposta = jsonResp({ itens }, 200, { 'Cache-Control': 'public, max-age=3600' });
-  context.waitUntil(cache.put(cacheKey, resposta.clone()));
+  const resposta = json({ itens }, 200, {
+    'Cache-Control': 'public, max-age=3600',
+    'X-EL-Cache': 'MISS'
+  });
+  ctx.waitUntil(cache.put(cacheKey, resposta.clone()));
   return resposta;
 }

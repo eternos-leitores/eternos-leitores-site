@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "eternos-leitores",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "SUPABASE_URL": "https://rwcaaezhzfmfghhjxqul.supabase.co",
+    "SUPABASE_CHAVE_PUBLICA": "sb_publishable_ynqCXkRZvaipADwYg4bdTg_J9JnBw0C",
+    "SITE_URL": "https://eternos-leitores.clube-eternosleitores.workers.dev"
+  },
+  "triggers": { "crons": ["0 12 */3 * *"] },
+  "observability": { "enabled": true }
+}

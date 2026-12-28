@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
   const brevoKey = Deno.env.get('BREVO_API_KEY') ?? '';
   const remetenteEmail = Deno.env.get('REMETENTE_EMAIL') ?? '';
   const remetenteNome = Deno.env.get('REMETENTE_NOME') ?? 'Eternos Leitores';
-  const siteUrl = (Deno.env.get('SITE_URL') ?? 'https://eternos-leitores.pages.dev').replace(/\/$/, '');
+  const siteUrl = (Deno.env.get('SITE_URL') ?? 'https://eternos-leitores.clube-eternosleitores.workers.dev').replace(/\/$/, '');
   const segredo = Deno.env.get('AVISO_SEGREDO') ?? '';
 
   const admin = createClient(supabaseUrl, serviceKey);
