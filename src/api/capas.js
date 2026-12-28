@@ -123,7 +123,7 @@ async function buscarOpenLibrary(titulo, autor, siteUrl) {
     etapas.push({ nome: 'title_author', params: { title: titulo, author: autor } });
     etapas.push({ nome: 'q_titulo_autor', params: { q: `${titulo} ${autor}` } });
     etapas.push({ nome: 'q_sem_acento_sobrenome', params: { q: `${tituloNorm} ${sobrenomeNorm}`.trim() } });
-    etapas.push({ nome: 'author_q_titulo', params: { author, q: titulo } });
+    etapas.push({ nome: 'author_q_titulo', params: { author: autor, q: titulo } });
   } else {
     etapas.push({ nome: 'title', params: { title: titulo } });
     etapas.push({ nome: 'q_titulo', params: { q: titulo } });
