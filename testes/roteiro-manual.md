@@ -1,4 +1,4 @@
-# Roteiro de Testes — Eternos Leitores v1.0.0 (Revisão 28)
+# Roteiro de Testes — Eternos Leitores v1.1.0 (branch `proxima-versao`, Revisão 32)
 
 ## Verificações executadas localmente (28/12/2026)
 
@@ -43,6 +43,7 @@
 | 27d | Início logado e menu (r27): caixa de boas-vindas sem botões; instalar app logo abaixo (ou `Minhas leituras` quando não instalável); caixa do livro do mês com `Ver página do livro` e `Ver livros do semestre`; menu inferior diz `Leituras` | | |
 | 26b | Falhas independentes das fontes (r22/r23): Google Books e Open Library isolados com `Promise.allSettled` e `AbortSignal.timeout(8000)`; chave ausente ou erro exibe linha técnica `google <status> · openlibrary <status>` sem derrubar a outra fonte e sem vazar a chave | | |
 | 27b | Capas da Open Library (sem chave Google Books): buscar "A Mulher de Trinta Anos" e "Honoré de Balzac" retorna ao menos uma capa; no Console (F12), zero violação de CSP em `img-src` (`archive.org` permitido) | | |
+| 27d | Versão 1.1.0 (r30–r32, branch `proxima-versao`): destaque editável no painel (`site/destaque/...`); avaliação só após `Concluí`, média só com >= 3 avaliações, `Dar 1 estrela` / `Dar X estrelas` / `Nota X de 5`; comentários do blog pendentes até aprovação; fila de moderação no painel (`Aprovar`, `Recusar`, `Ocultar`, `1 comentário para aprovar`); foto de perfil em bucket privado `fotos-perfil` removida ao excluir conta | | |
 | 28 | Presença, projeto real: encontro em 3 dias mostra `Vou participar!`, encontro em 10 dias não; confirmar mostra frase/desfazer/`Quem vai:`; conta que não confirmou recebe vazio em `rpc('quem_vai')`; painel mostra lista completa; apagar encontros de teste antes de 10/01 | | |
 | 29 | Textos: cada texto da Parte 1B aparece exatamente igual no site; `textos-pendentes.md` contém apenas itens fora da publicação | | |
 | 30 | Registro final de data e aparelho nesta tabela | | |

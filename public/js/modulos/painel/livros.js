@@ -371,7 +371,7 @@
                 return;
               }
               var uso = res.data || {};
-              var total = (Number(uso.leituras) || 0) + (Number(uso.registros) || 0) + (Number(uso.encontros) || 0);
+              var total = (Number(uso.leituras) || 0) + (Number(uso.registros) || 0) + (Number(uso.encontros) || 0) + (Number(uso.avaliacoes) || 0);
               if (total > 0) {
                 self.modalApagar = {
                   id: livroId,
