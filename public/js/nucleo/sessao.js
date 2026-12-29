@@ -416,6 +416,7 @@
         carregando: true,
         salvando: false,
         concluido: false,
+        modoReaceite: false,
         nome: '',
         apelido: '',
         origem: '',
@@ -448,6 +449,12 @@
                 self.concluido = true;
                 self.carregando = false;
               });
+            }
+
+            if (estado.membro && estado.membro.boas_vindas_em) {
+              self.modoReaceite = true;
+              self.carregando = false;
+              return;
             }
 
             if (estado.membro && estado.membro.nome) {
@@ -529,23 +536,20 @@
             ? (this.origemDetalhe.trim().slice(0, 80) || null)
             : null;
 
-          var linhasConsentimento = [
-            { membro_id: uid, tipo: 'termos', aceito: true, versao_texto: vTermos },
-            { membro_id: uid, tipo: 'gravacao', aceito: Boolean(this.aceiteGravacao), versao_texto: vConsent },
-            { membro_id: uid, tipo: 'transcricao', aceito: Boolean(this.aceiteTranscricao), versao_texto: vConsent }
-          ];
-          if (this.mostrarAvisoEmail) {
-            linhasConsentimento.push({
-              membro_id: uid,
-              tipo: 'avisos_email',
-              aceito: Boolean(this.aceiteAvisosEmail),
-              versao_texto: vConsent
-            });
-          }
-
-          EL.supabase.from('consentimentos').insert(linhasConsentimento)
+          EL.supabase.rpc('aceitar_termo_unico')
+            .then(function (resT) {
+              if (resT.error) throw resT.error;
+              if (self.mostrarAvisoEmail) {
+                return EL.supabase.from('consentimentos').insert([{
+                  membro_id: uid,
+                  tipo: 'avisos_email',
+                  aceito: Boolean(self.aceiteAvisosEmail),
+                  versao_texto: vConsent
+                }]);
+              }
+            })
             .then(function (resC) {
-              if (resC.error) throw resC.error;
+              if (resC && resC.error) throw resC.error;
               return EL.supabase.from('membros').update({
                 nome: nomeLimpo,
                 apelido: self.apelido.trim() || null,
@@ -571,7 +575,29 @@
             });
         },
 
-        mostrarFormulario: function () { return !this.carregando && !this.concluido; },
+        aceitarNovoTermo: function () {
+          this.erro = '';
+          if (!this.aceiteTermos || !EL.supabase) return;
+          this.salvando = true;
+          var self = this;
+          EL.supabase.rpc('aceitar_termo_unico')
+            .then(function (res) {
+              if (res.error) throw res.error;
+              return inicializar(true);
+            })
+            .then(function () {
+              window.location.replace(self.volta || '/index.html');
+            })
+            .catch(function (err) {
+              self.salvando = false;
+              console.error('aceitar_termo_unico:', err);
+              self.erro = 'Não deu para salvar agora. Tente de novo em instantes.';
+            });
+        },
+
+        mostrarFormulario: function () { return !this.carregando && !this.concluido && !this.modoReaceite; },
+        mostrarReaceite: function () { return !this.carregando && !this.concluido && this.modoReaceite; },
+        botaoReaceiteDesabilitado: function () { return this.salvando || !this.aceiteTermos; },
         mostrarConcluido: function () { return !this.carregando && this.concluido; },
         mostrarDetalheOrigem: function () { return this.origem === 'indicacao' || this.origem === 'outro'; },
         rotuloDetalheOrigem: function () { return this.origem === 'indicacao' ? 'Quem indicou? (opcional)' : 'Onde? (opcional)'; },

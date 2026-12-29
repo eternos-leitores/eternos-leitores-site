@@ -256,8 +256,7 @@
         '<div class="flex flex-wrap items-center justify-center gap-gutter-md">' +
           botaoInstalar +
           linkBlog +
-          '<a href="/privacidade.html" class="font-body text-body-sm underline underline-offset-4 hover:text-light-primary">Privacidade</a>' +
-          '<a href="/termos.html" class="font-body text-body-sm underline underline-offset-4 hover:text-light-primary">Termos de uso</a>' +
+          '<a href="/termo.html" class="font-body text-body-sm underline underline-offset-4 hover:text-light-primary">Privacidade e termos</a>' +
         '</div>' +
       '</div>'
     );

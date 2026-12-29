@@ -178,28 +178,44 @@
                 </p>
               </div>
 
-              <!-- Gravação -->
+              <!-- Gravações dos encontros (0014 / revisão 33–34) -->
               <div class="p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-sm">
-                <div class="flex items-center justify-between gap-gutter-sm">
-                  <span class="font-label text-label-md text-light-on-surface">Gravação de imagem e voz</span>
-                  <span class="font-label text-label-sm text-light-primary" x-text="rotuloGravacao"></span>
-                </div>
-                <p class="font-body text-body-sm text-light-on-surface-variant">
-                  Última escolha: <span x-text="gravacaoTextoData"></span>.
-                </p>
-                <button type="button" @click="alternarGravacao" :disabled="salvandoConsentimento" class="self-start inline-flex items-center justify-center min-h-[48px] px-gutter-md rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors font-label text-label-md disabled:opacity-60" x-text="botaoGravacao"></button>
-              </div>
+                <h3 class="font-label text-label-md text-light-on-surface">Gravações dos encontros</h3>
 
-              <!-- Transcrição -->
-              <div class="p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-sm">
-                <div class="flex items-center justify-between gap-gutter-sm">
-                  <span class="font-label text-label-md text-light-on-surface">Transcrições e resumos</span>
-                  <span class="font-label text-label-sm text-light-primary" x-text="rotuloTranscricao"></span>
-                </div>
-                <p class="font-body text-body-sm text-light-on-surface-variant">
-                  Última escolha: <span x-text="transcricaoTextoData"></span>.
-                </p>
-                <button type="button" @click="alternarTranscricao" :disabled="salvandoConsentimento" class="self-start inline-flex items-center justify-center min-h-[48px] px-gutter-md rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors font-label text-label-md disabled:opacity-60" x-text="botaoTranscricao"></button>
+                <template x-if="autorizaGravacoes">
+                  <div class="flex flex-col gap-gutter-sm">
+                    <p class="font-body text-body-md text-light-on-surface">
+                      Você autoriza as gravações e transcrições dos encontros.
+                    </p>
+                    <button x-show="naoConfirmandoRetirada" type="button" @click="abrirConfirmarRetirada" :disabled="salvandoConsentimento" class="self-start inline-flex items-center justify-center min-h-[48px] px-gutter-md rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors font-label text-label-md disabled:opacity-60">
+                      Retirar minha autorização
+                    </button>
+                    <div x-show="confirmandoRetirada" class="p-gutter-sm rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-gutter-sm">
+                      <p class="font-body text-body-sm text-light-on-surface">
+                        Retirar sua autorização para gravações e transcrições? Você continua no clube normalmente.
+                      </p>
+                      <div class="flex flex-wrap gap-gutter-xs">
+                        <button type="button" @click="confirmarRetirarGravacoes" :disabled="salvandoConsentimento" class="min-h-[40px] px-gutter-md rounded-full bg-light-error-container text-light-on-error-container font-label text-label-md disabled:opacity-60">
+                          Retirar
+                        </button>
+                        <button type="button" @click="cancelarConfirmarRetirada" class="min-h-[40px] px-gutter-md rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant font-label text-label-md">
+                          Cancelar
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </template>
+
+                <template x-if="naoAutorizaGravacoes">
+                  <div class="flex flex-col gap-gutter-sm">
+                    <p class="font-body text-body-md text-light-on-surface">
+                      Você não autoriza as gravações e transcrições dos encontros.
+                    </p>
+                    <button type="button" @click="autorizarGravacoesNovamente" :disabled="salvandoConsentimento" class="self-start inline-flex items-center justify-center min-h-[48px] px-gutter-md rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors font-label text-label-md disabled:opacity-60">
+                      Autorizar de novo
+                    </button>
+                  </div>
+                </template>
               </div>
 
               <!-- PENDENTE D7: Avisos de post novo por e-mail (visível só se módulo ligado) -->

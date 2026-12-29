@@ -54,13 +54,20 @@
               .from('membros')
               .select('id, email, nome, apelido, origem, origem_detalhe, papel, criado_em')
               .order('criado_em', { ascending: false }),
-            EL.supabase.from('admins_master').select('email')
+            EL.supabase.from('admins_master').select('email'),
+            EL.supabase.rpc('situacao_gravacoes')
           ]).then(function (res) {
             if (res[0].error) throw res[0].error;
             var masters = {};
             if (!res[1].error && Array.isArray(res[1].data)) {
               res[1].data.forEach(function (m) {
                 masters[String(m.email || '').toLowerCase()] = true;
+              });
+            }
+            var mapaGrav = {};
+            if (res[2] && !res[2].error && Array.isArray(res[2].data)) {
+              res[2].data.forEach(function (g) {
+                mapaGrav[g.membro_id] = Boolean(g.autoriza);
               });
             }
             self.mastersSet = masters;
@@ -85,6 +92,7 @@
                 podeAlterarPapel: podeAlterar,
                 rotuloBotaoPapel: ehAdmin ? 'Tirar admin' : 'Tornar admin',
                 novoPapelAlvo: ehAdmin ? 'membro' : 'admin',
+                gravacoesTexto: mapaGrav[m.id] === true ? 'Autoriza' : 'Não autoriza',
                 confirmandoEste: false,
                 naoConfirmandoEste: true
               };
