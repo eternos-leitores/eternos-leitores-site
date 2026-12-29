@@ -3,6 +3,7 @@
 ## [1.1.0] - 2026-12-29
 
 ### Adicionado
+- Termo único do clube (`termo.html`) com redirecionamento 301 de `/privacidade.html` e `/termos.html`, caixa única obrigatória na inscrição, reaceite para contas antigas e seção "Gravações dos encontros" no perfil com coluna no painel de inscritos (`0014_termo_unico.sql`).
 - Destaque da página inicial editável pelo painel (foto, título e texto) com upload no bucket público `site` (`0013_avaliacoes_comentarios_fotos.sql`).
 - Avaliação dos livros por estrelas (1 a 5) com comentário opcional após marcar "Concluí", média pública a partir de 3 avaliações e moderação de comentários.
 - Comentários nos posts do blog, visíveis para membros após aprovação pela administração.

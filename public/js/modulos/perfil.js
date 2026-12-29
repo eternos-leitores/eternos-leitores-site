@@ -30,6 +30,7 @@
         gravacaoDataTexto: '',
         transcricaoAceita: false,
         transcricaoDataTexto: '',
+        confirmandoRetirada: false,
         mostrarAvisoEmail: false,
         avisosEmailAceito: false,
         avisosEmailDataTexto: '',
@@ -307,6 +308,49 @@
         alternarGravacao: function () { this.alternarConsentimento('gravacao'); },
         alternarTranscricao: function () { this.alternarConsentimento('transcricao'); },
         alternarAvisosEmail: function () { this.alternarConsentimento('avisos_email'); },
+
+        abrirConfirmarRetirada: function () {
+          this.confirmandoRetirada = true;
+          this.mensagemConsentimento = '';
+          this.erroConsentimento = '';
+        },
+        cancelarConfirmarRetirada: function () {
+          this.confirmandoRetirada = false;
+        },
+        definirGravacoes: function (autoriza) {
+          this.mensagemConsentimento = '';
+          this.erroConsentimento = '';
+          if (!EL.supabase) return;
+          this.salvandoConsentimento = true;
+          var self = this;
+          EL.supabase.rpc('autorizar_gravacoes', { p_autoriza: Boolean(autoriza) })
+            .then(function (res) {
+              if (res.error) throw res.error;
+              self.confirmandoRetirada = false;
+              return EL.sessao.inicializar(true).then(function () {
+                self.sincronizarEstado();
+                self.salvandoConsentimento = false;
+                self.mensagemConsentimento = autoriza
+                  ? 'Pronto! Você autorizou de novo.'
+                  : 'Pronto! Sua autorização foi retirada.';
+              });
+            })
+            .catch(function (err) {
+              console.error('autorizar_gravacoes:', err);
+              self.confirmandoRetirada = false;
+              return EL.sessao.inicializar(true).catch(function () {}).then(function () {
+                self.sincronizarEstado();
+                self.salvandoConsentimento = false;
+                self.erroConsentimento = 'Não deu para salvar agora. Tente de novo em instantes.';
+              });
+            });
+        },
+        confirmarRetirarGravacoes: function () { this.definirGravacoes(false); },
+        autorizarGravacoesNovamente: function () { this.definirGravacoes(true); },
+
+        autorizaGravacoes: function () { return Boolean(this.gravacaoAceita && this.transcricaoAceita); },
+        naoAutorizaGravacoes: function () { return !(this.gravacaoAceita && this.transcricaoAceita); },
+        naoConfirmandoRetirada: function () { return !this.confirmandoRetirada; },
 
         rotuloGravacao: function () { return this.gravacaoAceita ? 'Autorizado' : 'Não autorizado'; },
         botaoGravacao: function () { return this.gravacaoAceita ? 'Revogar autorização' : 'Autorizar'; },

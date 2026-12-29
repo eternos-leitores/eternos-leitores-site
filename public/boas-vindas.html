@@ -76,48 +76,61 @@
           <input type="text" maxlength="80" x-model="origemDetalhe" placeholder="Até 80 caracteres" class="w-full min-h-[48px] px-gutter-md rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-body text-body-md focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary/20">
         </label>
 
-        <!-- Caixa obrigatória -->
+        <!-- Caixa única obrigatória (0014 / revisão 33) -->
         <div class="flex flex-col gap-gutter-xs">
-          <span class="font-label text-label-md text-light-primary">Obrigatório</span>
           <label class="flex items-start gap-gutter-md min-h-[48px] p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant cursor-pointer hover:border-light-primary transition-colors">
             <input type="checkbox" x-model="aceiteTermos" class="mt-0.5 w-5 h-5 rounded-sm border-light-outline text-light-primary focus:ring-light-primary">
             <span class="font-body text-body-md text-light-on-surface">
-              Li e aceito os <a href="/termos.html" target="_blank" rel="noopener" class="text-light-primary underline underline-offset-4 font-semibold">termos de uso</a> e a <a href="/privacidade.html" target="_blank" rel="noopener" class="text-light-primary underline underline-offset-4 font-semibold">política de privacidade</a>.
+              Li e aceito o <a href="/termo.html" target="_blank" rel="noopener" class="text-light-primary underline underline-offset-4 font-semibold">termo do clube</a>
             </span>
           </label>
+          <p class="font-body text-body-sm text-light-on-surface-variant">
+            Não quer aparecer nas gravações? É só retirar a autorização no seu perfil, quando quiser.
+          </p>
         </div>
 
-        <!-- Caixas opcionais (S1 / r3) -->
-        <fieldset class="flex flex-col gap-gutter-xs">
-          <legend class="font-label text-label-md text-light-on-surface-variant mb-gutter-xs">
-            Preferências opcionais — rascunho em revisão (você pode alterar depois no Perfil)
-          </legend>
-
-          <label class="flex items-start gap-gutter-md min-h-[48px] p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant cursor-pointer hover:border-light-primary transition-colors">
-            <input type="checkbox" x-model="aceiteGravacao" class="mt-0.5 w-5 h-5 rounded-sm border-light-outline text-light-primary focus:ring-light-primary">
-            <span class="font-body text-body-md text-light-on-surface">
-              Autorizo a gravação da minha imagem e voz nos encontros.
-            </span>
-          </label>
-
-          <label class="flex items-start gap-gutter-md min-h-[48px] p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant cursor-pointer hover:border-light-primary transition-colors">
-            <input type="checkbox" x-model="aceiteTranscricao" class="mt-0.5 w-5 h-5 rounded-sm border-light-outline text-light-primary focus:ring-light-primary">
-            <span class="font-body text-body-md text-light-on-surface">
-              Autorizo que minhas falas apareçam nas transcrições e resumos dos encontros.
-            </span>
-          </label>
-
-          <!-- PENDENTE D7: visivel somente quando modulo aviso_email estiver ligado -->
-          <label x-show="mostrarAvisoEmail" class="flex items-start gap-gutter-md min-h-[48px] p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant cursor-pointer hover:border-light-primary transition-colors">
-            <input type="checkbox" x-model="aceiteAvisosEmail" class="mt-0.5 w-5 h-5 rounded-sm border-light-outline text-light-primary focus:ring-light-primary">
-            <span class="font-body text-body-md text-light-on-surface">
-              Quero receber por e-mail um aviso quando sair post novo no blog.
-            </span>
-          </label>
-        </fieldset>
+        <!-- PENDENTE D7: visivel somente quando modulo aviso_email estiver ligado -->
+        <label x-show="mostrarAvisoEmail" class="flex items-start gap-gutter-md min-h-[48px] p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant cursor-pointer hover:border-light-primary transition-colors">
+          <input type="checkbox" x-model="aceiteAvisosEmail" class="mt-0.5 w-5 h-5 rounded-sm border-light-outline text-light-primary focus:ring-light-primary">
+          <span class="font-body text-body-md text-light-on-surface">
+            Quero receber por e-mail um aviso quando sair post novo no blog.
+          </span>
+        </label>
 
         <button type="submit" :disabled="botaoDesabilitado" class="inline-flex items-center justify-center min-h-[48px] w-full px-gutter-lg py-gutter-sm rounded-full bg-light-primary text-light-on-primary shadow-sm disabled:bg-light-surface-container-highest disabled:text-light-on-surface-variant disabled:opacity-60 disabled:cursor-not-allowed transition-colors">
           <span class="font-label text-label-lg">Confirmar inscrição</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- Termo novo para quem já concluiu as boas-vindas (0014 / revisão 33) -->
+    <section x-show="mostrarReaceite" class="bg-light-surface-container-lowest rounded-xl p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+      <h1 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-primary">
+        O termo do clube mudou
+      </h1>
+      <p class="font-body text-body-md text-light-on-surface text-pretty">
+        Juntamos tudo num termo só, mais fácil de ler. Para continuar, é só aceitar a nova versão.
+      </p>
+
+      <div x-show="temErro" role="alert" class="p-gutter-md rounded-md bg-light-error-container text-light-on-error-container font-body text-body-md">
+        <span x-text="erro"></span>
+      </div>
+
+      <form @submit.prevent="aceitarNovoTermo" class="flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <label class="flex items-start gap-gutter-md min-h-[48px] p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant cursor-pointer hover:border-light-primary transition-colors">
+            <input type="checkbox" x-model="aceiteTermos" class="mt-0.5 w-5 h-5 rounded-sm border-light-outline text-light-primary focus:ring-light-primary">
+            <span class="font-body text-body-md text-light-on-surface">
+              Li e aceito o <a href="/termo.html" target="_blank" rel="noopener" class="text-light-primary underline underline-offset-4 font-semibold">termo do clube</a>
+            </span>
+          </label>
+          <p class="font-body text-body-sm text-light-on-surface-variant">
+            Não quer aparecer nas gravações? É só retirar a autorização no seu perfil, quando quiser.
+          </p>
+        </div>
+
+        <button type="submit" :disabled="botaoReaceiteDesabilitado" class="inline-flex items-center justify-center min-h-[48px] w-full px-gutter-lg py-gutter-sm rounded-full bg-light-primary text-light-on-primary shadow-sm disabled:bg-light-surface-container-highest disabled:text-light-on-surface-variant disabled:opacity-60 disabled:cursor-not-allowed transition-colors">
+          <span class="font-label text-label-lg">Continuar</span>
         </button>
       </form>
     </section>
