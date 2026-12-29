@@ -1,5 +1,18 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.1.0] - 2026-12-29
+
+### Adicionado
+- Destaque da página inicial editável pelo painel (foto, título e texto) com upload no bucket público `site` (`0013_avaliacoes_comentarios_fotos.sql`).
+- Avaliação dos livros por estrelas (1 a 5) com comentário opcional após marcar "Concluí", média pública a partir de 3 avaliações e moderação de comentários.
+- Comentários nos posts do blog, visíveis para membros após aprovação pela administração.
+- Fila de aprovação de comentários no painel (`Aprovar`, `Recusar`, `Ocultar`) e contagem no resumo.
+- Foto de perfil opcional no bucket privado `fotos-perfil` (URLs assinadas de 1 hora), exibida nos comentários e avaliações e removida ao excluir a conta.
+- Migração `0013_avaliacoes_comentarios_fotos.sql` e teste local `teste_social_local.sql`.
+
+### Mudado
+- `livro_em_uso` passa a considerar avaliações ao impedir exclusão direta de livro.
+
 ## [1.0.0] - 2026-12-29
 
 ### Adicionado

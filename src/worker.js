@@ -3,7 +3,7 @@ import { videos } from './api/videos.js';
 import { feed } from './api/feed.js';
 import { json } from './api/resposta.js';
 
-const VERSAO = '1.0.0';
+const VERSAO = '1.1.0';
 
 async function diagnostico(request, env) {
   const ehAdmin = await verificarAdmin(request, env);
