@@ -20,6 +20,8 @@
   <script src="/js/nucleo/layout.js" defer></script>
   <script src="/js/nucleo/instalar.js" defer></script>
   <script src="/js/nucleo/admin.js" defer></script>
+  <script src="/js/nucleo/fotos.js" defer></script>
+  <script src="/js/modulos/painel/social.js" defer></script>
   <script src="/vendor/alpine.min.js" defer></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="admin">
@@ -50,7 +52,12 @@
         <section class="flex flex-col gap-gutter-xs">
           <h1 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-primary">Resumo do clube</h1>
           <p class="font-body text-body-md text-light-on-surface-variant">Visão rápida dos inscritos, do conteúdo publicado e do que falta preencher.</p>
+          <p id="el-admin-resumo-comentarios" hidden class="font-label text-label-md text-light-primary"></p>
         </section>
+
+        <!-- Versão 1.1.0: Destaque da página inicial e Fila de moderação -->
+        <div id="el-admin-destaque"></div>
+        <div id="el-admin-moderacao"></div>
 
         <section x-show="temAvisos" class="bg-light-secondary-container text-light-on-secondary-container rounded-lg p-gutter-lg border border-gold-accent flex flex-col gap-gutter-xs">
           <h2 class="font-headline text-headline-md">Pendências</h2>

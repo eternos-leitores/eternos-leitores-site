@@ -44,6 +44,7 @@
         carregando: true,
         logado: false,
         temPostNovo: false,
+        destaque: null,
         livroAtual: null,
         proximoEncontro: null,
         livrosSemestre: [],
@@ -106,7 +107,12 @@
                 : Promise.resolve({ data: [] }),
               EL.redes ? EL.redes.carregarIncorporacoes(null) : Promise.resolve([]),
               EL.redes ? EL.redes.carregarVideosRecentes() : Promise.resolve([]),
-              EL.redes ? EL.redes.carregarFeedRedes() : Promise.resolve([])
+              EL.redes ? EL.redes.carregarFeedRedes() : Promise.resolve([]),
+              EL.supabase
+                .from('destaque_inicio')
+                .select('titulo, texto, foto_path, foto_alt')
+                .eq('id', 1)
+                .maybeSingle()
             ];
 
             return Promise.all(promessas).then(function (res) {
@@ -117,6 +123,10 @@
               self.incorporacoesGerais = res[4] || [];
               self.videosRecentes = res[5] || [];
               self.feedItens = res[6] || [];
+              var resDest = res[7];
+              if (resDest && !resDest.error && resDest.data) {
+                self.destaque = resDest.data;
+              }
 
               var mapaMes = {};
               if (resLivrosMes && !resLivrosMes.error && Array.isArray(resLivrosMes.data)) {
@@ -189,6 +199,22 @@
           return this.logado ? 'Minhas leituras' : 'Inscrever-se';
         },
         deslogado: function () { return !this.logado; },
+        destaqueTitulo: function () {
+          return (this.destaque && this.destaque.titulo) ? this.destaque.titulo : 'Um lugar acolhedor para ler e conversar sem pressa.';
+        },
+        destaqueTexto: function () {
+          return (this.destaque && this.destaque.titulo && this.destaque.texto)
+            ? this.destaque.texto
+            : 'Olá, eu sou a Karoline. No Eternos Leitores, escolhemos grandes livros para ler juntos ao longo do mês, com metas suaves e um encontro ao vivo para trocar impressões com calma.';
+        },
+        destaqueFotoUrl: function () {
+          return (this.destaque && this.destaque.foto_path && EL.fotos) ? EL.fotos.urlPublicaSite(this.destaque.foto_path) : '';
+        },
+        destaqueFotoAlt: function () {
+          return (this.destaque && (this.destaque.foto_alt || this.destaque.titulo)) || 'Clube Eternos Leitores';
+        },
+        temDestaqueFoto: function () { return Boolean(this.destaqueFotoUrl()); },
+        semDestaqueFoto: function () { return !this.destaqueFotoUrl(); },
         temLivroAtual: function () { return Boolean(this.livroAtual); },
         semLivroAtual: function () { return !this.livroAtual; },
         livroAtualHref: function () { return this.livroAtual ? this.livroAtual.href : '/biblioteca.html'; },
@@ -552,6 +578,22 @@
         temErro: function () { return Boolean(this.erro); },
         temLivro: function () { return !this.carregando && Boolean(this.livro); },
         deslogado: function () { return !this.logado; },
+        destaqueTitulo: function () {
+          return (this.destaque && this.destaque.titulo) ? this.destaque.titulo : 'Um lugar acolhedor para ler e conversar sem pressa.';
+        },
+        destaqueTexto: function () {
+          return (this.destaque && this.destaque.titulo && this.destaque.texto)
+            ? this.destaque.texto
+            : 'Olá, eu sou a Karoline. No Eternos Leitores, escolhemos grandes livros para ler juntos ao longo do mês, com metas suaves e um encontro ao vivo para trocar impressões com calma.';
+        },
+        destaqueFotoUrl: function () {
+          return (this.destaque && this.destaque.foto_path && EL.fotos) ? EL.fotos.urlPublicaSite(this.destaque.foto_path) : '';
+        },
+        destaqueFotoAlt: function () {
+          return (this.destaque && (this.destaque.foto_alt || this.destaque.titulo)) || 'Clube Eternos Leitores';
+        },
+        temDestaqueFoto: function () { return Boolean(this.destaqueFotoUrl()); },
+        semDestaqueFoto: function () { return !this.destaqueFotoUrl(); },
         temCalendario: function () { return this.calendario.length > 0; },
         semCalendario: function () { return this.calendario.length === 0; },
         temIncorporacoes: function () { return this.incorporacoes.length > 0; },

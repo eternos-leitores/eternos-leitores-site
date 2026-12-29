@@ -15,6 +15,10 @@
         opcoesOrigem: EL.ORIGENS_CLUBE || [],
         papel: 'membro',
         apareceRanking: true,
+        fotoPath: '',
+        fotoUrl: '',
+        enviandoFoto: false,
+        erroFoto: '',
         whatsappLink: '',
         salvandoPerfil: false,
         mensagemPerfil: '',
@@ -85,6 +89,8 @@
           this.email = m.email || (est.usuario ? est.usuario.email : '') || '';
           this.papel = m.papel || 'membro';
           this.apareceRanking = m.aparece_ranking !== false;
+          this.fotoPath = m.foto_path || '';
+          this.carregarFotoAssinada();
 
           var c = est.consentimentos || {};
           if (c.termos) {
@@ -171,6 +177,96 @@
             });
         },
 
+        carregarFotoAssinada: function () {
+          var self = this;
+          if (!this.fotoPath || !EL.fotos) {
+            this.fotoUrl = '';
+            return;
+          }
+          EL.fotos.assinarFotosPerfil([this.fotoPath]).then(function (mapa) {
+            self.fotoUrl = mapa[self.fotoPath] || '';
+          });
+        },
+
+        aoSelecionarFotoPerfil: function (ev) {
+          var input = ev.target;
+          var arquivo = input && input.files ? input.files[0] : null;
+          if (!arquivo || !EL.supabase || !EL.sessao.estado.usuario || !EL.fotos) return;
+          this.erroFoto = '';
+          this.enviandoFoto = true;
+          var self = this;
+          var uid = EL.sessao.estado.usuario.id;
+          var antiga = this.fotoPath || '';
+          var novoPath = uid + '/' + EL.fotos.nomeAleatorioWebp();
+
+          EL.fotos.cortarQuadrado(arquivo, 256, 0.85)
+            .then(function (blob) {
+              return EL.supabase.storage
+                .from('fotos-perfil')
+                .upload(novoPath, blob, { contentType: 'image/webp', upsert: true });
+            })
+            .then(function (resUp) {
+              if (resUp.error) throw resUp.error;
+              return EL.supabase
+                .from('membros')
+                .update({ foto_path: novoPath })
+                .eq('id', uid);
+            })
+            .then(function (resDb) {
+              if (resDb.error) throw resDb.error;
+              if (antiga && antiga !== novoPath) {
+                EL.supabase.storage.from('fotos-perfil').remove([antiga]).catch(function () {});
+              }
+              self.fotoPath = novoPath;
+              if (EL.sessao.estado.membro) EL.sessao.estado.membro.foto_path = novoPath;
+              self.carregarFotoAssinada();
+              self.enviandoFoto = false;
+              if (input) input.value = '';
+            })
+            .catch(function (err) {
+              self.enviandoFoto = false;
+              self.erroFoto = (err && err.message === EL.fotos.MSG_GRANDE_DEMAIS)
+                ? EL.fotos.MSG_GRANDE_DEMAIS
+                : 'Não deu para salvar agora. Tente de novo em instantes.';
+              console.error('foto perfil:', err);
+              if (input) input.value = '';
+            });
+        },
+
+        removerFotoPerfil: function () {
+          if (!this.fotoPath || !EL.supabase || !EL.sessao.estado.usuario) return;
+          this.erroFoto = '';
+          this.enviandoFoto = true;
+          var self = this;
+          var uid = EL.sessao.estado.usuario.id;
+          var antiga = this.fotoPath;
+
+          EL.supabase
+            .from('membros')
+            .update({ foto_path: null })
+            .eq('id', uid)
+            .then(function (resDb) {
+              if (resDb.error) throw resDb.error;
+              return EL.supabase.storage.from('fotos-perfil').remove([antiga]).catch(function () {});
+            })
+            .then(function () {
+              self.fotoPath = '';
+              self.fotoUrl = '';
+              if (EL.sessao.estado.membro) EL.sessao.estado.membro.foto_path = null;
+              self.enviandoFoto = false;
+            })
+            .catch(function (err) {
+              self.enviandoFoto = false;
+              console.error('remover foto perfil:', err);
+              self.erroFoto = 'Não deu para salvar agora. Tente de novo em instantes.';
+            });
+        },
+
+        rotuloBotaoFoto: function () { return this.fotoPath ? 'Trocar foto' : 'Adicionar foto'; },
+        temFotoPerfil: function () { return Boolean(this.fotoUrl); },
+        semFotoPerfil: function () { return !this.fotoUrl; },
+        temErroFoto: function () { return Boolean(this.erroFoto); },
+
         alternarConsentimento: function (tipo) {
           this.mensagemConsentimento = '';
           this.erroConsentimento = '';
@@ -249,7 +345,20 @@
           this.excluindo = true;
           var self = this;
 
-          EL.supabase.rpc('excluir_minha_conta', { p_confirmacao: 'EXCLUIR' })
+          var uid = EL.sessao.estado.usuario ? EL.sessao.estado.usuario.id : '';
+          var limparFotos = uid
+            ? EL.supabase.storage.from('fotos-perfil').list(uid).then(function (resList) {
+                if (resList.error || !Array.isArray(resList.data) || resList.data.length === 0) return;
+                var caminhos = resList.data.map(function (f) { return uid + '/' + f.name; });
+                return EL.supabase.storage.from('fotos-perfil').remove(caminhos);
+              }).catch(function (errFoto) {
+                console.error('limpar fotos ao excluir conta:', errFoto);
+              })
+            : Promise.resolve();
+
+          limparFotos.then(function () {
+            return EL.supabase.rpc('excluir_minha_conta', { p_confirmacao: 'EXCLUIR' });
+          })
             .then(function (res) {
               if (res.error) {
                 self.excluindo = false;
