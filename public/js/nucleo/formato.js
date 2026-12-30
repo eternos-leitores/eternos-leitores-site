@@ -124,7 +124,7 @@
     return (partes[0].charAt(0) + partes[partes.length - 1].charAt(0)).toUpperCase();
   }
 
-  function formatarUtcIcs(d) {
+  function formatarUtcAgenda(d) {
     function pad(n) { return String(n).padStart(2, '0'); }
     return (
       d.getUTCFullYear() +
@@ -138,59 +138,21 @@
     );
   }
 
-  function escaparIcs(texto) {
-    return String(texto || '')
-      .replace(/\\/g, '\\\\')
-      .replace(/;/g, '\\;')
-      .replace(/,/g, '\\,')
-      .replace(/\r?\n/g, '\\n');
-  }
-
-  function gerarConteudoICS(encontro, tituloLivro) {
+  // Link para o Google Agenda (revisão 44, sem link da reunião nos detalhes).
+  function urlGoogleAgenda(encontro) {
     var inicio = paraDate(encontro && encontro.inicio);
     if (!inicio) return '';
     var duracao = Number(encontro && encontro.duracao_min) || 90;
     var fim = new Date(inicio.getTime() + duracao * 60000);
-    var agora = new Date();
-    var resumo = (encontro.titulo && encontro.titulo.trim())
-      ? encontro.titulo.trim()
-      : ('Encontro Eternos Leitores' + (tituloLivro ? ' — ' + tituloLivro : ''));
-    var descPartes = [];
-    if (tituloLivro) descPartes.push('Livro: ' + tituloLivro);
-    if (encontro.trecho) descPartes.push('Trecho combinado: ' + encontro.trecho);
-    descPartes.push('Link da reunião disponível na área de membros do site Eternos Leitores.');
-
-    var linhas = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//O30D Solutions//Eternos Leitores//PT-BR',
-      'CALSCALE:GREGORIAN',
-      'METHOD:PUBLISH',
-      'BEGIN:VEVENT',
-      'UID:encontro-' + (encontro.id || inicio.getTime()) + '@eternos-leitores',
-      'DTSTAMP:' + formatarUtcIcs(agora),
-      'DTSTART:' + formatarUtcIcs(inicio),
-      'DTEND:' + formatarUtcIcs(fim),
-      'SUMMARY:' + escaparIcs(resumo),
-      'DESCRIPTION:' + escaparIcs(descPartes.join('\n')),
-      'END:VEVENT',
-      'END:VCALENDAR'
-    ];
-    return linhas.join('\r\n');
-  }
-
-  function baixarICS(encontro, tituloLivro) {
-    var conteudo = gerarConteudoICS(encontro, tituloLivro);
-    if (!conteudo) return;
-    var blob = new Blob([conteudo], { type: 'text/calendar;charset=utf-8' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = 'encontro-eternos-leitores-' + (encontro.id || 'agenda') + '.ics';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    var titulo = (encontro.titulo && encontro.titulo.trim()) ? encontro.titulo.trim() : 'Clube Eternos Leitores';
+    var trecho = (encontro.trecho && encontro.trecho.trim()) ? encontro.trecho.trim() : '';
+    return (
+      'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+      '&text=' + encodeURIComponent(titulo) +
+      '&dates=' + formatarUtcAgenda(inicio) + '/' + formatarUtcAgenda(fim) +
+      '&details=' + encodeURIComponent(trecho) +
+      '&ctz=America/Sao_Paulo'
+    );
   }
 
   EL.formato = {
@@ -205,7 +167,6 @@
     chaveMes: chaveMes,
     porcentagemLeitura: porcentagemLeitura,
     iniciaisNome: iniciaisNome,
-    gerarConteudoICS: gerarConteudoICS,
-    baixarICS: baixarICS
+    urlGoogleAgenda: urlGoogleAgenda
   };
 })();

@@ -89,10 +89,10 @@
                       <span class="font-label text-label-md">Entre para ver o link da reunião</span>
                     </a>
 
-                    <button x-show="logado" type="button" @click="baixarAgenda" class="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors">
+                    <a x-show="logado" :href="item.googleAgendaHref" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors">
                       <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#event_available"></use></svg>
-                      <span class="font-label text-label-md">Salvar na agenda</span>
-                    </button>
+                      <span class="font-label text-label-md">Salvar no Google Agenda</span>
+                    </a>
                   </footer>
                 </article>
               </template>

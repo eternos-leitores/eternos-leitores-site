@@ -311,18 +311,11 @@
               EL.supabase
                 .from('livros_mes')
                 .select('id, mes_leitura, situacao_mes'),
-              EL.supabase
-                .from('encontros')
-                .select('livro_id, inicio, tipo')
-                .eq('publicado', true)
-                .eq('tipo', 'mensal_aberto')
-                .order('inicio', { ascending: true }),
               EL.supabase.rpc('medias_dos_livros')
             ]).then(function (res) {
               var resLivros = res[0];
               var resLivrosMes = res[1];
-              var resEnc = res[2];
-              var resMediasBib = res[3];
+              var resMediasBib = res[2];
               if (resLivros.error) {
                 self.erro = EL.traduzirErro(resLivros.error);
                 self.carregando = false;
@@ -340,30 +333,32 @@
                   mapaMesBib[rm.id] = rm.situacao_mes;
                 });
               }
-              var mapaMes = {};
+              // Revisão 45: meses vêm exclusivamente da lista de livros publicados (mes_leitura).
               var listaMeses = [];
               var vistos = {};
-              if (!resEnc.error && Array.isArray(resEnc.data)) {
-                resEnc.data.forEach(function (e) {
-                  if (!e.livro_id || mapaMes[e.livro_id]) return;
-                  var chave = EL.formato.chaveMes(e.inicio);
-                  var nome = EL.formato.nomeMes(e.inicio);
-                  if (chave && nome) {
-                    mapaMes[e.livro_id] = { chave: chave, nome: nome };
-                    if (!vistos[chave]) {
+              var livrosViews = (resLivros.data || []).map(function (l) {
+                var chave = '';
+                var nome = '';
+                if (l.mes_leitura) {
+                  var m = String(l.mes_leitura).match(/^(\d{4})-(\d{2})/);
+                  if (m) {
+                    chave = m[1] + '-' + m[2];
+                    nome = EL.formato.nomeMes(m[1] + '-' + m[2] + '-01T12:00:00Z');
+                    if (nome && !vistos[chave]) {
                       vistos[chave] = true;
                       listaMeses.push({ chave: chave, nome: nome });
                     }
                   }
-                });
-              }
-              self.meses = listaMeses;
-              self.livros = (resLivros.data || []).map(function (l) {
-                var infoMes = mapaMes[l.id] || null;
-                var v = montarLivroView(l, infoMes ? infoMes.nome : '', mapaMesBib[l.id], mapaMediasBib[l.id]);
-                v.mesChave = infoMes ? infoMes.chave : '';
+                }
+                var v = montarLivroView(l, nome, mapaMesBib[l.id], mapaMediasBib[l.id]);
+                v.mesChave = chave;
                 return v;
               });
+              listaMeses.sort(function (a, b) {
+                return a.chave < b.chave ? -1 : (a.chave > b.chave ? 1 : 0);
+              });
+              self.meses = listaMeses;
+              self.livros = livrosViews;
               self.carregando = false;
             });
           }).catch(function (err) {

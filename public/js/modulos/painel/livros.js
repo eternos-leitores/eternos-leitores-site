@@ -194,6 +194,7 @@
           var capaUrl = this.form.capa_url.trim() || null;
           var capaFonte = capaUrl ? (this.form.capa_fonte || 'outra') : null;
           var mesLeitura = mesInputParaDate(this.form.mes_input);
+          var semestrePayload = this.semestreCalculadoForm() || this.form.semestre.trim() || '2027-1';
 
           var payload = {
             titulo: titulo,
@@ -202,7 +203,7 @@
             paginas: paginas,
             ano_edicao: anoEdicao,
             isbn: isbnLimpo,
-            semestre: this.form.semestre.trim() || '2027-1',
+            semestre: semestrePayload,
             ordem: parseInt(this.form.ordem, 10) || (this.livros.length + 1),
             mes_leitura: mesLeitura,
             publicado: publicarAgora,
@@ -543,6 +544,14 @@
         },
         temFaltaPublicar: function () { return Boolean(this.avisoFaltaPublicar()); },
         semPaginasAviso: function () { return !String(this.form.paginas || '').trim(); },
+        temMesNoForm: function () { return Boolean(this.form.mes_input && /^\d{4}-\d{2}$/.test(this.form.mes_input)); },
+        semMesNoForm: function () { return !this.temMesNoForm(); },
+        semestreCalculadoForm: function () {
+          var m = String(this.form.mes_input || '').match(/^(\d{4})-(\d{2})$/);
+          if (!m) return '';
+          var mesNum = parseInt(m[2], 10);
+          return m[1] + '-' + (mesNum <= 6 ? '1' : '2');
+        },
         ehNovo: function () { return !this.form.id; },
         ehEdicao: function () { return Boolean(this.form.id); },
         mostrarMostrarNoSite: function () { return Boolean(this.form.id && !this.form.publicado); },

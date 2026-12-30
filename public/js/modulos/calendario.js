@@ -82,6 +82,7 @@
                   temLivroHref: Boolean(livroSlug),
                   temLinkReuniao: Boolean(self.logado && linkReuniao),
                   linkReuniao: linkReuniao,
+                  googleAgendaHref: EL.formato.urlGoogleAgenda(e),
                   mostrarAvisoLogin: !self.logado,
                   encontroBruto: e
                 });
@@ -107,6 +108,7 @@
                   temLivroHref: Boolean(livroSlug),
                   temLinkReuniao: false,
                   linkReuniao: '',
+                  googleAgendaHref: '',
                   mostrarAvisoLogin: false,
                   encontroBruto: null
                 });
@@ -141,12 +143,6 @@
             self.erro = EL.traduzirErro(err);
             self.carregando = false;
           });
-        },
-
-        baixarAgenda: function (item) {
-          var alvo = (item && item.encontroBruto) ? item : this.item;
-          if (!alvo || !alvo.encontroBruto) return;
-          EL.formato.baixarICS(alvo.encontroBruto, alvo.livroTitulo);
         },
 
         entrarParaVerLinkHref: function () {

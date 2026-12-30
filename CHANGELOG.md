@@ -1,5 +1,15 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.5.4] - 2026-12-30
+
+### Alterado
+- **Agenda só pelo Google Agenda** (Parte 3.5, revisão 44): o botão *"Salvar na agenda"* e o gerador de `.ics` (`gerarConteudoICS` / `baixarICS`) foram substituídos pelo link *"Salvar no Google Agenda"* (`target="_blank" rel="noopener"`), sem incluir o link da reunião nos detalhes.
+
+### Corrigido
+- **Meses da biblioteca vindos só dos livros publicados** (Parte 3.4, revisão 45): `paginaBiblioteca` não monta mais os filtros de mês a partir de `encontros`; agora usa exclusivamente `mes_leitura` da lista de `livros` filtrada por `.eq('publicado', true)`.
+- **Semestre calculado pelo mês da leitura** (Parte 3.10, revisão 45, migração `0020_semestre_pelo_mes.sql`): no painel de livros (*"Mais detalhes"*), o campo *Semestre* fica só leitura com o valor calculado (`<ano>-1` ou `<ano>-2`) quando o livro tem mês definido, e continua editável apenas quando não há mês.
+- Migração `0020_semestre_pelo_mes.sql` e teste `teste_semestre_local.sql` adicionados ao repositório.
+
 ## [1.5.3] - 2026-12-30
 
 ### Corrigido
