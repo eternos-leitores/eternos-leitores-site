@@ -47,17 +47,15 @@
 
     <div x-show="temErro" role="alert" class="p-gutter-md rounded-md bg-light-error-container text-light-on-error-container font-body text-body-md" x-text="erro"></div>
 
+    <!-- Link da fila de aprovação no topo do Resumo (sempre no DOM, visível só para admin com pendentes) -->
+    <a id="el-admin-resumo-comentarios" href="/admin/comentarios.html" hidden class="self-start inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container border border-gold-accent font-label text-label-md underline underline-offset-4"></a>
+
     <template x-if="permitido">
       <div class="flex flex-col gap-gutter-xl">
         <section class="flex flex-col gap-gutter-xs">
           <h1 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-primary">Resumo do clube</h1>
           <p class="font-body text-body-md text-light-on-surface-variant">Visão rápida dos inscritos, do conteúdo publicado e do que falta preencher.</p>
-          <p id="el-admin-resumo-comentarios" hidden class="font-label text-label-md text-light-primary"></p>
         </section>
-
-        <!-- Versão 1.1.0: Destaque da página inicial e Fila de moderação -->
-        <div id="el-admin-destaque"></div>
-        <div id="el-admin-moderacao"></div>
 
         <section x-show="temAvisos" class="bg-light-secondary-container text-light-on-secondary-container rounded-lg p-gutter-lg border border-gold-accent flex flex-col gap-gutter-xs">
           <h2 class="font-headline text-headline-md">Pendências</h2>
@@ -164,6 +162,9 @@
         </section>
       </div>
     </template>
+
+    <!-- Destaque da página inicial (sempre no DOM, preenchido só para admin) -->
+    <div id="el-admin-destaque"></div>
 
     <footer id="el-rodape" class="border-t border-light-outline-variant pt-gutter-lg"></footer>
   </main>

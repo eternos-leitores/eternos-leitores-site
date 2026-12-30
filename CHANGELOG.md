@@ -1,5 +1,19 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.3.0] - 2026-12-29
+
+### Adicionado
+- Página própria para a fila de aprovação em `admin/comentarios.html`, com item *"Comentários para aprovar"* e círculo contador no menu do painel (`0015_fila_aprovacao.sql`).
+- Botão *"Ocultar"* para a administração diretamente nos comentários publicados na página do livro e no post do blog.
+- Teste local `teste_media_local.sql`.
+
+### Mudado
+- Média de estrelas dos livros exibida desde a primeira avaliação (ex.: *"5 de 5 · 1 avaliação"* no singular) (`0016_media_desde_primeira.sql`).
+- Termo do clube atualizado para a versão 3 (frase da média em *"Quem vê o quê"*) e aviso genérico de atualização em `boas-vindas.html`: *"Fizemos uma atualização no termo do clube. Para continuar, é só ler e aceitar a nova versão."*
+
+### Corrigido
+- Link da fila de aprovação no Resumo (`admin/index.html`) movido para fora de `<template x-if>` para exibir corretamente a contagem de pendentes acima do cartão de Inscritos.
+
 ## [1.2.1] - 2026-12-29
 
 ### Corrigido
