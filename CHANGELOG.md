@@ -1,5 +1,12 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.5.0] - 2026-12-29
+
+### Adicionado
+- Destaque da página inicial com suporte a até **4 fotos em sequência** (`0018_destaque_fotos.sql`): no painel, campo *"Fotos"* com *"Subir"*, *"Descer"*, *"Remover foto"* e *"Adicionar foto"*; no Início, cada foto aparece por 4 segundos com esmaecido de 1 segundo (`opacity` via CSS), aguardando `img.decode()` e parando na última foto.
+- Respeito a `prefers-reduced-motion: reduce` e `navigator.connection.saveData` (carrega somente a última foto, parada).
+- Teste local `teste_destaque_fotos_local.sql`.
+
 ## [1.4.0] - 2026-12-29
 
 ### Adicionado
