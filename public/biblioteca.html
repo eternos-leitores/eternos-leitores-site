@@ -18,7 +18,9 @@
   <script src="/js/nucleo/sessao.js" defer></script>
   <script src="/js/nucleo/layout.js" defer></script>
   <script src="/js/nucleo/instalar.js" defer></script>
+  <script src="/js/nucleo/fotos.js" defer></script>
   <script src="/js/modulos/biblioteca.js" defer></script>
+  <script src="/js/modulos/destaques.js" defer></script>
   <script src="/vendor/alpine.min.js" defer></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="padrao">
@@ -95,12 +97,19 @@
           <header class="flex flex-col gap-gutter-xs">
             <h2 class="font-title text-title-lg text-light-on-surface" x-text="livro.titulo"></h2>
             <p class="font-body text-body-sm text-light-on-surface-variant" x-text="livro.autor"></p>
+            <p x-show="livro.temNota" class="flex flex-wrap items-center gap-1 font-body text-body-sm text-light-on-surface-variant tabular-nums">
+              <span class="text-gold-accent leading-none" :aria-label="livro.notaLabel" x-text="livro.notaEstrelas"></span>
+              <span x-text="livro.notaTexto"></span>
+            </p>
           </header>
 
           <p class="mt-auto font-body text-body-sm text-light-on-surface-variant tabular-nums" x-text="livro.paginasTexto"></p>
         </a>
       </template>
     </section>
+
+    <!-- Comentários rodando (revisão 38, 0017) -->
+    <div id="el-comentarios-destaque"></div>
 
     <footer id="el-rodape" class="border-t border-light-outline-variant pt-gutter-lg"></footer>
   </main>

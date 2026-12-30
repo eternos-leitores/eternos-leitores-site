@@ -22,10 +22,24 @@
     return 'Leitura de ' + MESES_MINUSCULOS[idx] + ' de ' + m[1];
   }
 
-  function montarLivroView(livro, mesRotulo, situacaoMes) {
+  function formatarMediaCartao(valor) {
+    return String(Number(valor).toFixed(1)).replace('.', ',').replace(/,0$/, '');
+  }
+
+  function gerarEstrelasCartao(media) {
+    var nota = Math.round(Number(media) || 0);
+    var s = '';
+    for (var i = 1; i <= 5; i++) s += (i <= nota ? '★' : '☆');
+    return s;
+  }
+
+  function montarLivroView(livro, mesRotulo, situacaoMes, infoNota) {
     var temCapa = Boolean(livro.capa_url && String(livro.capa_url).trim());
     var ehAtual = situacaoMes ? (situacaoMes === 'atual') : (livro.situacao === 'atual');
     var labelMes = mesRotulo || rotuloMesLeitura(livro.mes_leitura);
+    var temNota = Boolean(infoNota && Number(infoNota.total) >= 1);
+    var mediaFmt = temNota ? formatarMediaCartao(infoNota.media) : '';
+    var totalNum = temNota ? Number(infoNota.total) : 0;
     return Object.assign({}, livro, {
       href: '/livro.html?l=' + encodeURIComponent(livro.slug),
       mesRotulo: labelMes,
@@ -34,7 +48,11 @@
       capaCredito: rotuloCapaFonte(livro.capa_fonte),
       paginasTexto: livro.paginas ? (livro.paginas + ' páginas') : 'Páginas a definir',
       rotuloCard: ehAtual ? 'Livro do mês' : (labelMes || livro.semestre || '2027'),
-      ehAtual: ehAtual
+      ehAtual: ehAtual,
+      temNota: temNota,
+      notaLabel: temNota ? ('Nota ' + mediaFmt + ' de 5') : '',
+      notaEstrelas: temNota ? gerarEstrelasCartao(infoNota.media) : '',
+      notaTexto: temNota ? (mediaFmt + ' de 5 · ' + (totalNum === 1 ? '1 avaliação' : (totalNum + ' avaliações'))) : ''
     });
   }
 
@@ -112,7 +130,8 @@
                 .from('destaque_inicio')
                 .select('titulo, texto, foto_path, foto_alt')
                 .eq('id', 1)
-                .maybeSingle()
+                .maybeSingle(),
+              EL.supabase.rpc('medias_dos_livros')
             ];
 
             return Promise.all(promessas).then(function (res) {
@@ -124,8 +143,16 @@
               self.videosRecentes = res[5] || [];
               self.feedItens = res[6] || [];
               var resDest = res[7];
+              var resMedias = res[8];
               if (resDest && !resDest.error && resDest.data) {
                 self.destaque = resDest.data;
+              }
+
+              var mapaMedias = {};
+              if (resMedias && !resMedias.error && Array.isArray(resMedias.data)) {
+                resMedias.data.forEach(function (rm) {
+                  mapaMedias[rm.livro_id] = rm;
+                });
               }
 
               var mapaMes = {};
@@ -137,7 +164,7 @@
 
               if (!resLivros.error && Array.isArray(resLivros.data)) {
                 var lista = resLivros.data.map(function (l) {
-                  return montarLivroView(l, '', mapaMes[l.id]);
+                  return montarLivroView(l, '', mapaMes[l.id], mapaMedias[l.id]);
                 });
                 self.livrosSemestre = lista.slice(0, 6);
                 self.livroAtual = lista.find(function (l) { return l.ehAtual; }) || null;
@@ -224,6 +251,10 @@
         livroAtualCredito: function () { return this.livroAtual ? this.livroAtual.capaCredito : ''; },
         livroAtualTitulo: function () { return this.livroAtual ? this.livroAtual.titulo : ''; },
         livroAtualAutor: function () { return this.livroAtual ? this.livroAtual.autor : ''; },
+        livroAtualTemNota: function () { return Boolean(this.livroAtual && this.livroAtual.temNota); },
+        livroAtualNotaLabel: function () { return this.livroAtual ? this.livroAtual.notaLabel : ''; },
+        livroAtualNotaEstrelas: function () { return this.livroAtual ? this.livroAtual.notaEstrelas : ''; },
+        livroAtualNotaTexto: function () { return this.livroAtual ? this.livroAtual.notaTexto : ''; },
         livroAtualSinopse: function () { return this.livroAtual ? this.livroAtual.sinopse : ''; },
         temProximoEncontro: function () { return Boolean(this.proximoEncontro); },
         semProximoEncontro: function () { return !this.proximoEncontro; },
@@ -278,15 +309,23 @@
                 .select('livro_id, inicio, tipo')
                 .eq('publicado', true)
                 .eq('tipo', 'mensal_aberto')
-                .order('inicio', { ascending: true })
+                .order('inicio', { ascending: true }),
+              EL.supabase.rpc('medias_dos_livros')
             ]).then(function (res) {
               var resLivros = res[0];
               var resLivrosMes = res[1];
               var resEnc = res[2];
+              var resMediasBib = res[3];
               if (resLivros.error) {
                 self.erro = EL.traduzirErro(resLivros.error);
                 self.carregando = false;
                 return;
+              }
+              var mapaMediasBib = {};
+              if (resMediasBib && !resMediasBib.error && Array.isArray(resMediasBib.data)) {
+                resMediasBib.data.forEach(function (rm) {
+                  mapaMediasBib[rm.livro_id] = rm;
+                });
               }
               var mapaMesBib = {};
               if (resLivrosMes && !resLivrosMes.error && Array.isArray(resLivrosMes.data)) {
@@ -314,7 +353,7 @@
               self.meses = listaMeses;
               self.livros = (resLivros.data || []).map(function (l) {
                 var infoMes = mapaMes[l.id] || null;
-                var v = montarLivroView(l, infoMes ? infoMes.nome : '', mapaMesBib[l.id]);
+                var v = montarLivroView(l, infoMes ? infoMes.nome : '', mapaMesBib[l.id], mapaMediasBib[l.id]);
                 v.mesChave = infoMes ? infoMes.chave : '';
                 return v;
               });
