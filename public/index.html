@@ -133,24 +133,12 @@
         </div>
       </article>
 
-      <!-- Estado vazio para o Livro do mês (PENDENTE D1) -->
-      <article x-show="semLivroAtual" class="lg:col-span-7 bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col justify-between gap-gutter-md">
-        <div class="flex flex-col gap-gutter-sm">
-          <span role="status" class="self-start inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container">
-            <svg class="el-icone text-[16px]" aria-hidden="true"><use href="/img/icones.svg#menu_book"></use></svg>
-            <span class="font-label text-label-sm">Curadoria 2027</span>
-          </span>
-          <h2 class="font-headline text-headline-md text-light-primary">A lista de 2027 sai em breve.</h2>
-          <p class="font-body text-body-md text-light-on-surface-variant max-w-prose">
-            Assim que a Karoline confirmar os livros do semestre, você poderá acompanhar as leituras, registrar suas páginas e baixar o calendário por aqui.
-          </p>
-        </div>
-        <div>
-          <a href="/biblioteca.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors">
-            <span class="font-label text-label-lg">Ver livros do semestre</span>
-          </a>
-        </div>
-      </article>
+      <!-- Sem livro do mês: apenas o botão "Ver livros do semestre" (Parte 3.2) -->
+      <div x-show="semLivroAtual" class="lg:col-span-7 flex items-center">
+        <a href="/biblioteca.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors">
+          <span class="font-label text-label-lg">Ver livros do semestre</span>
+        </a>
+      </div>
 
       <!-- Próximo encontro (sempre sem link de reunião na página pública) -->
       <article class="lg:col-span-5 bg-light-primary-container text-light-on-primary-container rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md">

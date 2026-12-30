@@ -1,5 +1,10 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.5.1] - 2026-12-30
+
+### Removido
+- Cartão *"Curadoria 2027"* do Início quando não há livro do mês; conforme a Parte 3.2, fica apenas o botão *"Ver livros do semestre"*.
+
 ## [1.5.0] - 2026-12-29
 
 ### Adicionado
