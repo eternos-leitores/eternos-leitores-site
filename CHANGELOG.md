@@ -1,5 +1,13 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.5.5] - 2026-12-30
+
+### Corrigido
+- **Selo do mês nos cartões da biblioteca e do Início** (Parte 3.4, revisões 46 e 47): livros com mês de leitura que não são o *"Livro do mês"* agora exibem *"Leitura de <mês> de <ano>"* (mês em minúsculas) no cartão da biblioteca (`public/biblioteca.html`), e livros sem mês não mostram rótulo extra no Início (`rotuloCard`). Corrigido o parâmetro passado a `montarLivroView` em `paginaBiblioteca` (que antes enviava `"Outubro"` no lugar de `"Leitura de outubro de 2027"`).
+- **Cache-busting para nunca misturar página nova com script velho** (Parte 3.16, revisão 47):
+  - `public/_headers` passa a enviar `Cache-Control: no-cache` para `/`, `/*.html`, `/admin/*`, `/js/*` e `/css/*` (além de `/sw.js` e `/manifest.webmanifest`).
+  - Todos os `<script src="/...">` e `<link rel="stylesheet" href="/...">` nas 24 páginas HTML passam a levar `?v=1.5.5`.
+
 ## [1.5.4] - 2026-12-30
 
 ### Alterado

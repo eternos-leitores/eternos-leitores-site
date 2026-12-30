@@ -9,19 +9,19 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Eternos Leitores">
-  <link rel="stylesheet" href="/css/estilo.css">
-  <script src="/js/config.js" defer></script>
-  <script src="/vendor/supabase.js" defer></script>
-  <script src="/js/nucleo/cliente.js" defer></script>
-  <script src="/js/nucleo/formato.js" defer></script>
-  <script src="/js/nucleo/modulos.js" defer></script>
-  <script src="/js/nucleo/sessao.js" defer></script>
-  <script src="/js/nucleo/layout.js" defer></script>
-  <script src="/js/nucleo/instalar.js" defer></script>
-  <script src="/js/nucleo/fotos.js" defer></script>
-  <script src="/js/modulos/biblioteca.js" defer></script>
-  <script src="/js/modulos/destaques.js" defer></script>
-  <script src="/vendor/alpine.min.js" defer></script>
+  <link rel="stylesheet" href="/css/estilo.css?v=1.5.5">
+  <script src="/js/config.js?v=1.5.5" defer></script>
+  <script src="/vendor/supabase.js?v=1.5.5" defer></script>
+  <script src="/js/nucleo/cliente.js?v=1.5.5" defer></script>
+  <script src="/js/nucleo/formato.js?v=1.5.5" defer></script>
+  <script src="/js/nucleo/modulos.js?v=1.5.5" defer></script>
+  <script src="/js/nucleo/sessao.js?v=1.5.5" defer></script>
+  <script src="/js/nucleo/layout.js?v=1.5.5" defer></script>
+  <script src="/js/nucleo/instalar.js?v=1.5.5" defer></script>
+  <script src="/js/nucleo/fotos.js?v=1.5.5" defer></script>
+  <script src="/js/modulos/biblioteca.js?v=1.5.5" defer></script>
+  <script src="/js/modulos/destaques.js?v=1.5.5" defer></script>
+  <script src="/vendor/alpine.min.js?v=1.5.5" defer></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="padrao">
 
@@ -92,6 +92,7 @@
               <svg class="el-icone text-[14px]" aria-hidden="true"><use href="/img/icones.svg#auto_awesome"></use></svg>
               <span class="font-label text-label-sm">Livro do mês</span>
             </span>
+            <span x-show="livro.temMesNaoAtual" class="mt-gutter-sm inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm" x-text="livro.mesRotulo"></span>
           </div>
 
           <header class="flex flex-col gap-gutter-xs">

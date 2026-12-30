@@ -47,8 +47,9 @@
       semCapa: !temCapa,
       capaCredito: rotuloCapaFonte(livro.capa_fonte),
       paginasTexto: livro.paginas ? (livro.paginas + ' páginas') : 'Páginas a definir',
-      rotuloCard: ehAtual ? 'Livro do mês' : (labelMes || livro.semestre || '2027'),
+      rotuloCard: ehAtual ? 'Livro do mês' : labelMes,
       ehAtual: ehAtual,
+      temMesNaoAtual: !ehAtual && Boolean(labelMes),
       temNota: temNota,
       notaLabel: temNota ? ('Nota ' + mediaFmt + ' de 5') : '',
       notaEstrelas: temNota ? gerarEstrelasCartao(infoNota.media) : '',
@@ -350,7 +351,7 @@
                     }
                   }
                 }
-                var v = montarLivroView(l, nome, mapaMesBib[l.id], mapaMediasBib[l.id]);
+                var v = montarLivroView(l, '', mapaMesBib[l.id], mapaMediasBib[l.id]);
                 v.mesChave = chave;
                 return v;
               });

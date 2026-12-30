@@ -4,6 +4,18 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
 
+/
+  Cache-Control: no-cache
+
+/*.html
+  Cache-Control: no-cache
+
+/js/*
+  Cache-Control: no-cache
+
+/css/*
+  Cache-Control: no-cache
+
 /sw.js
   Cache-Control: no-cache
 
@@ -12,3 +24,4 @@
 
 /admin/*
   X-Robots-Tag: noindex
+  Cache-Control: no-cache
