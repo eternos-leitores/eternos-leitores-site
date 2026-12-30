@@ -1,5 +1,10 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.7.1] - 2026-12-30
+
+### Alterado
+- **Texto do destaque do Início justificado** (Parte 3.20, item 5, revisão 51): classe `.el-destaque-texto` com `text-align: justify`, `hyphens: auto`, `-webkit-hyphens: auto` e `overflow-wrap: break-word` (voltando para `text-align: left` via `@supports` caso o navegador não suporte hifenização). Título e etiqueta permanecem alinhados à esquerda.
+
 ## [1.7.0] - 2026-12-30
 
 ### Adicionado

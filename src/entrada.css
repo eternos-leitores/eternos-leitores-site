@@ -171,6 +171,18 @@
   background-color: #2E6B47;
 }
 
+.el-destaque-texto {
+  text-align: justify;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  overflow-wrap: break-word;
+}
+@supports not ((hyphens: auto) or (-webkit-hyphens: auto)) {
+  .el-destaque-texto {
+    text-align: left;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
