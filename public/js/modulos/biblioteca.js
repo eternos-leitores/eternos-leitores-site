@@ -128,7 +128,7 @@
               EL.redes ? EL.redes.carregarFeedRedes() : Promise.resolve([]),
               EL.supabase
                 .from('destaque_inicio')
-                .select('titulo, texto, foto_path, foto_alt')
+                .select('titulo, texto, foto_path, video_path, foto_alt')
                 .eq('id', 1)
                 .maybeSingle(),
               EL.supabase.rpc('medias_dos_livros')
@@ -146,6 +146,11 @@
               var resMedias = res[8];
               if (resDest && !resDest.error && resDest.data) {
                 self.destaque = resDest.data;
+                setTimeout(function () {
+                  if (EL.destaqueVideo && EL.destaqueVideo.montar) {
+                    EL.destaqueVideo.montar(resDest.data);
+                  }
+                }, 0);
               }
 
               var mapaMedias = {};
@@ -235,7 +240,9 @@
             : 'Olá, eu sou a Karoline. No Eternos Leitores, escolhemos grandes livros para ler juntos ao longo do mês, com metas suaves e um encontro ao vivo para trocar impressões com calma.';
         },
         destaqueFotoUrl: function () {
-          return (this.destaque && this.destaque.foto_path && EL.fotos) ? EL.fotos.urlPublicaSite(this.destaque.foto_path) : '';
+          if (!this.destaque || !EL.fotos) return '';
+          var path = this.destaque.foto_path || '';
+          return path ? EL.fotos.urlPublicaSite(path) : '';
         },
         destaqueFotoAlt: function () {
           return (this.destaque && (this.destaque.foto_alt || this.destaque.titulo)) || 'Clube Eternos Leitores';
@@ -626,7 +633,9 @@
             : 'Olá, eu sou a Karoline. No Eternos Leitores, escolhemos grandes livros para ler juntos ao longo do mês, com metas suaves e um encontro ao vivo para trocar impressões com calma.';
         },
         destaqueFotoUrl: function () {
-          return (this.destaque && this.destaque.foto_path && EL.fotos) ? EL.fotos.urlPublicaSite(this.destaque.foto_path) : '';
+          if (!this.destaque || !EL.fotos) return '';
+          var path = this.destaque.foto_path || '';
+          return path ? EL.fotos.urlPublicaSite(path) : '';
         },
         destaqueFotoAlt: function () {
           return (this.destaque && (this.destaque.foto_alt || this.destaque.titulo)) || 'Clube Eternos Leitores';

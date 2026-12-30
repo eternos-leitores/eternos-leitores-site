@@ -1,5 +1,13 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.5.0] - 2026-12-29
+
+### Adicionado
+- Destaque da página inicial com **vídeo curto opcional** (MP4 sem som, até 10 segundos e 1 MB, `0019_destaque_video.sql`): no painel, campo *"Vídeo curto (opcional)"* com validação local de tamanho/duração, prévia muda com controles, *"Remover vídeo"* e `cacheControl: '31536000'`.
+- No Início, contêiner fixo 16:9 (`aspect-video`) com `<video muted playsinline autoplay preload="auto" poster="...">` sem `loop` e sem `controls` (toca uma vez e para no último quadro), fallback silencioso para a foto em erro/autoplay bloqueado e respeito a `prefers-reduced-motion: reduce` / `saveData`.
+- CSP em `public/_headers` atualizada com `media-src 'self' https://*.supabase.co;`.
+- Teste local `teste_destaque_video_local.sql`.
+
 ## [1.4.0] - 2026-12-29
 
 ### Adicionado

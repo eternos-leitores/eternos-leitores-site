@@ -2,5 +2,6 @@
 
 Nenhum texto da **1.1.0** está pendente (todos os textos das Partes 3.17 e 3.18 foram aprovados em 29/12/2026).
 
-Item condicional:
+Itens pendentes / condicionais:
+- **Painel — guia de compressão de vídeo (`admin/ajuda-video.html`, r40):** título, texto do link abaixo do campo de vídeo e os passos do HandBrake aguardam aprovação do Cleison antes de publicar.
 - **iPhone (app instalado):** frase sobre entrar com o código por e-mail, apenas se o teste 25 mostrar que o login com Google não volta logado ao app.
