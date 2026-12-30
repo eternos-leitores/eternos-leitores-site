@@ -24,6 +24,9 @@
         ],
         confirmandoId: null,
         salvandoPapel: false,
+        seloValidoAte: '',
+        salvandoSelo: false,
+        fundadoresResumo: null,
         mensagem: '',
         erro: '',
 
@@ -49,13 +52,16 @@
         carregarLista: function () {
           var self = this;
           var meuId = EL.sessao.estado.usuario ? EL.sessao.estado.usuario.id : '';
+          var hojeBr = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
           return Promise.all([
             EL.supabase
               .from('membros')
               .select('id, email, nome, apelido, origem, origem_detalhe, papel, criado_em')
               .order('criado_em', { ascending: false }),
             EL.supabase.from('admins_master').select('email'),
-            EL.supabase.rpc('situacao_gravacoes')
+            EL.supabase.rpc('situacao_gravacoes'),
+            EL.supabase.from('selos').select('membro_id, valido_ate, fundador'),
+            EL.supabase.rpc('fundadores_resumo')
           ]).then(function (res) {
             if (res[0].error) throw res[0].error;
             var masters = {};
@@ -70,6 +76,17 @@
                 mapaGrav[g.membro_id] = Boolean(g.autoriza);
               });
             }
+            var mapaSelos = {};
+            if (res[3] && !res[3].error && Array.isArray(res[3].data)) {
+              res[3].data.forEach(function (s) {
+                mapaSelos[s.membro_id] = s;
+              });
+            }
+            if (res[4] && !res[4].error && Array.isArray(res[4].data) && res[4].data.length > 0) {
+              self.fundadoresResumo = res[4].data[0];
+            } else {
+              self.fundadoresResumo = null;
+            }
             self.mastersSet = masters;
             self.inscritos = (res[0].data || []).map(function (m) {
               var ehMaster = Boolean(masters[String(m.email || '').toLowerCase()]);
@@ -78,6 +95,14 @@
               var origTexto = EL.admin.ROTULOS_ORIGEM[origChave] || origChave;
               if (m.origem_detalhe) origTexto += ' (' + m.origem_detalhe + ')';
               var podeAlterar = m.id !== meuId && !ehMaster;
+              var selo = mapaSelos[m.id] || null;
+              var validoAte = selo && selo.valido_ate ? String(selo.valido_ate) : '';
+              var seloValido = Boolean(validoAte && validoAte >= hojeBr);
+              var seloTexto = '';
+              if (validoAte) {
+                var p = validoAte.split('-');
+                seloTexto = (p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : validoAte);
+              }
               return {
                 id: m.id,
                 nome: m.nome || 'Sem nome',
@@ -93,6 +118,12 @@
                 rotuloBotaoPapel: ehAdmin ? 'Tirar admin' : 'Tornar admin',
                 novoPapelAlvo: ehAdmin ? 'membro' : 'admin',
                 gravacoesTexto: mapaGrav[m.id] === true ? 'Autoriza' : 'Não autoriza',
+                seloValido: seloValido,
+                seloTexto: seloTexto,
+                editandoSelo: false,
+                confirmandoTirarSelo: false,
+                mostrarBotaoLiberarSelo: true,
+                mostrarBotaoTirarSelo: seloValido,
                 confirmandoEste: false,
                 naoConfirmandoEste: true
               };
@@ -134,6 +165,106 @@
             x.confirmandoEste = false;
             x.naoConfirmandoEste = true;
           });
+        },
+
+        dataPadraoSelo: function () {
+          var d = new Date();
+          d.setDate(d.getDate() + 35);
+          return d.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+        },
+
+        abrirLiberarSelo: function () {
+          var item = this.item;
+          if (!item) return;
+          this.seloValidoAte = this.dataPadraoSelo();
+          this.inscritos.forEach(function (x) {
+            var eh = x.id === item.id;
+            x.editandoSelo = eh;
+            x.confirmandoTirarSelo = false;
+            x.mostrarBotaoLiberarSelo = !eh;
+            x.mostrarBotaoTirarSelo = eh ? false : x.seloValido;
+          });
+          this.mensagem = '';
+          this.erro = '';
+        },
+
+        pedirConfirmacaoTirarSelo: function () {
+          var item = this.item;
+          if (!item) return;
+          this.inscritos.forEach(function (x) {
+            var eh = x.id === item.id;
+            x.editandoSelo = false;
+            x.confirmandoTirarSelo = eh;
+            x.mostrarBotaoLiberarSelo = !eh;
+            x.mostrarBotaoTirarSelo = eh ? false : x.seloValido;
+          });
+          this.mensagem = '';
+          this.erro = '';
+        },
+
+        cancelarSelo: function () {
+          this.inscritos.forEach(function (x) {
+            x.editandoSelo = false;
+            x.confirmandoTirarSelo = false;
+            x.mostrarBotaoLiberarSelo = true;
+            x.mostrarBotaoTirarSelo = x.seloValido;
+          });
+        },
+
+        confirmarLiberarSelo: function () {
+          var item = this.item;
+          if (!item || !EL.supabase) return;
+          this.salvandoSelo = true;
+          this.mensagem = '';
+          this.erro = '';
+          var self = this;
+          EL.supabase.rpc('liberar_selo', {
+            p_membro_id: item.id,
+            p_valido_ate: self.seloValidoAte || null
+          }).then(function (res) {
+            self.salvandoSelo = false;
+            if (res.error) {
+              self.erro = EL.admin.traduzirErroBanco(res.error);
+              return;
+            }
+            return self.carregarLista().then(function () {
+              self.mensagem = 'Alterações salvas!';
+            });
+          }).catch(function (err) {
+            self.salvandoSelo = false;
+            self.erro = EL.admin.traduzirErroBanco(err);
+          });
+        },
+
+        confirmarTirarSelo: function () {
+          var item = this.item;
+          if (!item || !EL.supabase) return;
+          this.salvandoSelo = true;
+          this.mensagem = '';
+          this.erro = '';
+          var self = this;
+          EL.supabase.rpc('tirar_selo', { p_membro_id: item.id }).then(function (res) {
+            self.salvandoSelo = false;
+            if (res.error) {
+              self.erro = EL.admin.traduzirErroBanco(res.error);
+              return;
+            }
+            return self.carregarLista().then(function () {
+              self.mensagem = 'Alterações salvas!';
+            });
+          }).catch(function (err) {
+            self.salvandoSelo = false;
+            self.erro = EL.admin.traduzirErroBanco(err);
+          });
+        },
+
+        temContadorFundadores: function () { return Boolean(this.fundadoresResumo); },
+        contadorFundadoresTexto: function () {
+          if (!this.fundadoresResumo) return '';
+          return 'Fundadores: ' + this.fundadoresResumo.fundadores + ' de ' + this.fundadoresResumo.limite;
+        },
+        loteFundadoresCompleto: function () {
+          return Boolean(this.fundadoresResumo && this.fundadoresResumo.fundadores >= this.fundadoresResumo.limite);
         },
 
         confirmarTrocaPapel: function () {

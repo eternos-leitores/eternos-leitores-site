@@ -10,18 +10,18 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Eternos Leitores">
-  <link rel="stylesheet" href="/css/estilo.css?v=1.5.5">
-  <script src="/js/config.js?v=1.5.5" defer></script>
-  <script src="/vendor/supabase.js?v=1.5.5" defer></script>
-  <script src="/js/nucleo/cliente.js?v=1.5.5" defer></script>
-  <script src="/js/nucleo/formato.js?v=1.5.5" defer></script>
-  <script src="/js/nucleo/modulos.js?v=1.5.5" defer></script>
-  <script src="/js/nucleo/sessao.js?v=1.5.5" defer></script>
-  <script src="/js/nucleo/layout.js?v=1.5.5" defer></script>
-  <script src="/js/nucleo/instalar.js?v=1.5.5" defer></script>
-  <script src="/js/nucleo/admin.js?v=1.5.5" defer></script>
-  <script src="/js/modulos/painel/inscritos.js?v=1.5.5" defer></script>
-  <script src="/vendor/alpine.min.js?v=1.5.5" defer></script>
+  <link rel="stylesheet" href="/css/estilo.css?v=1.6.0">
+  <script src="/js/config.js?v=1.6.0" defer></script>
+  <script src="/vendor/supabase.js?v=1.6.0" defer></script>
+  <script src="/js/nucleo/cliente.js?v=1.6.0" defer></script>
+  <script src="/js/nucleo/formato.js?v=1.6.0" defer></script>
+  <script src="/js/nucleo/modulos.js?v=1.6.0" defer></script>
+  <script src="/js/nucleo/sessao.js?v=1.6.0" defer></script>
+  <script src="/js/nucleo/layout.js?v=1.6.0" defer></script>
+  <script src="/js/nucleo/instalar.js?v=1.6.0" defer></script>
+  <script src="/js/nucleo/admin.js?v=1.6.0" defer></script>
+  <script src="/js/modulos/painel/inscritos.js?v=1.6.0" defer></script>
+  <script src="/vendor/alpine.min.js?v=1.6.0" defer></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="admin">
 
@@ -41,7 +41,13 @@
     <template x-if="permitido">
       <div class="flex flex-col gap-gutter-lg">
         <section class="flex flex-col gap-gutter-xs">
-          <h1 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-primary">Inscritos</h1>
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <h1 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-primary">Inscritos</h1>
+            <div x-show="temContadorFundadores" class="px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md tabular-nums" x-text="contadorFundadoresTexto"></div>
+          </div>
+          <p x-show="loteFundadoresCompleto" class="font-body text-body-sm text-light-primary font-medium">
+            O lote de fundadores está completo.
+          </p>
           <p class="font-body text-body-md text-light-on-surface-variant">
             Lista de membros por ordem de entrada e origem (sem e-mails na tela por privacidade).
           </p>
@@ -68,17 +74,41 @@
                   <span x-show="item.ehAdminSomente" class="px-2 py-0.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">Admin</span>
                 </div>
                 <p class="font-body text-body-sm text-light-on-surface-variant">
-                  Origem: <span x-text="item.origemTexto"></span> · Entrada: <span x-text="item.dataTexto"></span> · Gravações: <span x-text="item.gravacoesTexto"></span>
+                  Origem: <span x-text="item.origemTexto"></span> · Entrada: <span x-text="item.dataTexto"></span> · Gravações: <span x-text="item.gravacoesTexto"></span> · Selo: <span x-text="item.seloTexto"></span>
                 </p>
               </div>
 
-              <div x-show="item.podeAlterarPapel" class="flex flex-wrap items-center gap-gutter-xs shrink-0">
-                <button x-show="item.naoConfirmandoEste" type="button" @click="pedirConfirmacao" class="min-h-[40px] px-gutter-md rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant font-label text-label-sm" x-text="item.rotuloBotaoPapel"></button>
+              <div class="flex flex-col sm:flex-row sm:items-center gap-gutter-xs shrink-0">
+                <!-- Selo (revisão 48) -->
+                <div class="flex flex-wrap items-center gap-gutter-xs">
+                  <button x-show="item.mostrarBotaoLiberarSelo" type="button" @click="abrirLiberarSelo" class="min-h-[40px] px-gutter-md rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Liberar selo</button>
+                  <button x-show="item.mostrarBotaoTirarSelo" type="button" @click="pedirConfirmacaoTirarSelo" class="min-h-[40px] px-gutter-md rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">Tirar selo</button>
 
-                <div x-show="item.confirmandoEste" class="flex flex-wrap items-center gap-gutter-xs">
-                  <span class="font-body text-body-sm text-light-on-surface">Confirmar alteração para <strong x-text="item.nome"></strong>?</span>
-                  <button type="button" @click="confirmarTrocaPapel" :disabled="salvandoPapel" class="min-h-[40px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">Confirmar</button>
-                  <button type="button" @click="cancelarConfirmacao" class="min-h-[40px] px-gutter-md rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm">Cancelar</button>
+                  <div x-show="item.editandoSelo" class="flex flex-wrap items-center gap-gutter-xs">
+                    <label class="inline-flex items-center gap-1 font-label text-label-sm">
+                      <span>Válido até</span>
+                      <input type="date" x-model="seloValidoAte" class="min-h-[40px] px-2 rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
+                    </label>
+                    <button type="button" @click="confirmarLiberarSelo" :disabled="salvandoSelo" class="min-h-[40px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">Liberar selo</button>
+                    <button type="button" @click="cancelarSelo" class="min-h-[40px] px-gutter-md rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm">Cancelar</button>
+                  </div>
+
+                  <div x-show="item.confirmandoTirarSelo" class="flex flex-wrap items-center gap-gutter-xs">
+                    <span class="font-body text-body-sm text-light-on-surface">Tirar selo de <strong x-text="item.nome"></strong>?</span>
+                    <button type="button" @click="confirmarTirarSelo" :disabled="salvandoSelo" class="min-h-[40px] px-gutter-md rounded-full bg-light-error text-light-on-error font-label text-label-sm">Tirar selo</button>
+                    <button type="button" @click="cancelarSelo" class="min-h-[40px] px-gutter-md rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm">Cancelar</button>
+                  </div>
+                </div>
+
+                <!-- Papel -->
+                <div x-show="item.podeAlterarPapel" class="flex flex-wrap items-center gap-gutter-xs">
+                  <button x-show="item.naoConfirmandoEste" type="button" @click="pedirConfirmacao" class="min-h-[40px] px-gutter-md rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant font-label text-label-sm" x-text="item.rotuloBotaoPapel"></button>
+
+                  <div x-show="item.confirmandoEste" class="flex flex-wrap items-center gap-gutter-xs">
+                    <span class="font-body text-body-sm text-light-on-surface">Confirmar alteração para <strong x-text="item.nome"></strong>?</span>
+                    <button type="button" @click="confirmarTrocaPapel" :disabled="salvandoPapel" class="min-h-[40px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">Confirmar</button>
+                    <button type="button" @click="cancelarConfirmacao" class="min-h-[40px] px-gutter-md rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm">Cancelar</button>
+                  </div>
                 </div>
               </div>
             </li>

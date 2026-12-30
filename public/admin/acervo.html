@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Acervo | Clube Eternos Leitores</title>
+  <meta property="og:title" content="Acervo | Clube Eternos Leitores">
+  <meta name="theme-color" content="#4A0007">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Eternos Leitores">
+  <link rel="stylesheet" href="/css/estilo.css?v=1.6.0">
+  <script src="/js/config.js?v=1.6.0" defer></script>
+  <script src="/vendor/supabase.js?v=1.6.0" defer></script>
+  <script src="/js/nucleo/cliente.js?v=1.6.0" defer></script>
+  <script src="/js/nucleo/formato.js?v=1.6.0" defer></script>
+  <script src="/js/nucleo/modulos.js?v=1.6.0" defer></script>
+  <script src="/js/nucleo/sessao.js?v=1.6.0" defer></script>
+  <script src="/js/nucleo/layout.js?v=1.6.0" defer></script>
+  <script src="/js/nucleo/instalar.js?v=1.6.0" defer></script>
+  <script src="/js/nucleo/admin.js?v=1.6.0" defer></script>
+  <script src="/js/modulos/painel/acervo.js?v=1.6.0" defer></script>
+  <script src="/vendor/alpine.min.js?v=1.6.0" defer></script>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="admin">
+
+  <header id="el-topo" class="sticky top-0 z-30 bg-light-primary text-light-on-primary border-b border-gold-accent/30"></header>
+
+  <main x-data="paginaAdminAcervo" x-cloak class="flex-1 w-full max-w-[1160px] mx-auto px-page-margin lg:px-gutter-lg py-gutter-lg pb-section flex flex-col gap-gutter-lg">
+
+    <section x-show="moduloDesligado" class="bg-light-surface-container-low rounded-lg p-gutter-lg border border-light-outline-variant">
+      <h1 class="font-headline text-headline-md text-light-primary">Em breve</h1>
+    </section>
+
+    <section x-show="negado" class="bg-light-surface-container-lowest rounded-xl p-gutter-xl border border-light-outline-variant shadow-sm max-w-lg mx-auto flex flex-col items-start gap-gutter-md">
+      <h1 class="font-headline text-headline-md text-light-primary">Esta área é da administração do clube</h1>
+      <a href="/index.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">Voltar ao início</a>
+    </section>
+
+    <template x-if="permitido">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+        <section class="lg:col-span-5 bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <h1 class="font-headline text-headline-md text-light-primary">Acervo</h1>
+            <button type="button" @click="novoItem" class="inline-flex items-center gap-1 min-h-[44px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md">
+              <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#add"></use></svg>
+              <span>Novo conteúdo</span>
+            </button>
+          </div>
+
+          <ul class="flex flex-col gap-gutter-sm">
+            <template x-for="it in itens" :key="it.id">
+              <li class="p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-xs">
+                <div class="flex flex-wrap items-center justify-between gap-gutter-xs">
+                  <span class="font-title text-title-md text-light-on-surface" x-text="it.titulo"></span>
+                  <span class="px-2 py-0.5 rounded-full bg-light-surface-container border border-light-outline-variant font-label text-label-sm" x-text="it.tipoRotulo"></span>
+                </div>
+                <div class="flex flex-wrap items-center gap-gutter-xs">
+                  <span x-show="it.rascunho" class="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Rascunho, só a administração vê</span>
+                </div>
+                <div class="flex flex-wrap gap-gutter-xs pt-1">
+                  <button type="button" @click="editarItem" class="min-h-[38px] px-gutter-md rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant font-label text-label-sm">Editar</button>
+                  <button x-show="it.naoConfirmandoApagar" type="button" @click="pedirConfirmacaoApagar" class="min-h-[38px] px-gutter-md rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">Apagar</button>
+                  <div x-show="it.confirmandoApagar" class="flex flex-wrap items-center gap-gutter-xs">
+                    <button type="button" @click="confirmarApagar" class="min-h-[38px] px-gutter-md rounded-full bg-light-error text-light-on-error font-label text-label-sm">Apagar</button>
+                    <button type="button" @click="cancelarApagar" class="min-h-[38px] px-gutter-md rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm">Cancelar</button>
+                  </div>
+                </div>
+              </li>
+            </template>
+          </ul>
+        </section>
+
+        <section class="lg:col-span-7 bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-headline-md text-light-primary">Novo conteúdo</h2>
+
+          <div x-show="temErro" role="alert" class="p-gutter-sm rounded-md bg-light-error-container text-light-on-error-container font-body text-body-sm" x-text="erro"></div>
+          <div x-show="temMensagem" role="status" class="p-gutter-sm rounded-md bg-light-surface-container-low border border-light-outline-variant text-success font-body text-body-sm" x-text="mensagem"></div>
+
+          <form @submit.prevent="salvarRascunho" class="flex flex-col gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md">Tipo</span>
+              <select x-model="form.tipo" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+                <option value="gravacao">Gravação</option>
+                <option value="transcricao">Transcrição</option>
+                <option value="material">Material</option>
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md">Título</span>
+              <input type="text" maxlength="120" required x-model="form.titulo" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+            </label>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md">Encontro</span>
+                <select x-model="form.encontro_id" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+                  <option value="">Sem encontro</option>
+                  <template x-for="e in encontros" :key="e.id">
+                    <option :value="e.id" x-text="e.rotulo"></option>
+                  </template>
+                </select>
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md">Livro</span>
+                <select x-model="form.livro_id" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+                  <option value="">Sem livro</option>
+                  <template x-for="l in livros" :key="l.id">
+                    <option :value="l.id" x-text="l.titulo"></option>
+                  </template>
+                </select>
+              </label>
+            </div>
+
+            <!-- Arquivo do Drive (Gravação ou Material) -->
+            <div x-show="ehArquivo" class="flex flex-col gap-gutter-sm">
+              <button type="button" @click="abrirArquivosDrive" :disabled="carregandoDrive" class="self-start inline-flex items-center justify-center min-h-[44px] px-gutter-md rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant font-label text-label-md">
+                Escolher arquivo do Drive
+              </button>
+              <p x-show="temArquivoEscolhido" class="font-body text-body-sm text-light-on-surface" x-text="arquivoEscolhidoNome"></p>
+
+              <ul x-show="temListaDrive" class="flex flex-col gap-gutter-xs max-h-64 overflow-y-auto border border-light-outline-variant rounded-md p-gutter-xs bg-light-surface-container-low">
+                <template x-for="arq in arquivosDrive" :key="arq.id">
+                  <li>
+                    <button type="button" @click="selecionarArquivoDrive" class="w-full text-left p-gutter-xs rounded hover:bg-light-surface-container font-body text-body-sm flex flex-col">
+                      <span class="font-medium text-light-on-surface" x-text="arq.name"></span>
+                      <span class="text-light-on-surface-variant text-[12px]" x-text="arq.detalhe"></span>
+                    </button>
+                  </li>
+                </template>
+              </ul>
+            </div>
+
+            <!-- Transcrição -->
+            <label x-show="ehTranscricao" class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md">Transcrição</span>
+              <textarea rows="8" x-model="form.texto" class="p-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-body text-body-md"></textarea>
+            </label>
+
+            <!-- Confirmação obrigatória para publicar gravação ou transcrição -->
+            <label x-show="exigeConferencia" class="flex items-start gap-gutter-sm cursor-pointer">
+              <input type="checkbox" x-model="form.conferido_autorizacao" class="mt-1 w-5 h-5 shrink-0">
+              <span class="font-body text-body-md text-light-on-surface">
+                Conferi que só aparecem pessoas que autorizaram a gravação
+              </span>
+            </label>
+
+            <div class="flex flex-wrap gap-gutter-sm pt-gutter-xs">
+              <button type="submit" :disabled="salvando" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant font-label text-label-md disabled:opacity-60">
+                Salvar rascunho
+              </button>
+              <button type="button" @click="publicarItem" :disabled="desabilitarPublicar" class="inline-flex items-center justify-center min-h-[48px] px-gutter-xl rounded-full bg-light-primary text-light-on-primary font-label text-label-lg disabled:opacity-50">
+                Publicar
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </template>
+
+    <footer id="el-rodape" class="border-t border-light-outline-variant pt-gutter-lg"></footer>
+  </main>
+
+</body>
+</html>

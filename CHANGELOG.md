@@ -1,5 +1,27 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.6.0] - 2026-12-30
+
+### Adicionado
+- **Selo Eterno Leitor desde janeiro** (revisão 48, migração `0021_selo_links_acervo.sql`):
+  - No perfil (`perfil.html`), quem tem selo válido vê *"Você é Eterno Leitor! Obrigado por fazer o clube crescer."* no topo.
+  - No painel (`admin/inscritos.html`), contador *"Fundadores: X de Y"* (com *"O lote de fundadores está completo."* ao atingir o limite), coluna *Selo* com a validade, botão *"Liberar selo"* (*Válido até*, padrão hoje + 35 dias) e *"Tirar selo"* com confirmação.
+- **Links do encontro por selo** (Parte 3.1, revisão 48):
+  - No calendário (`calendario.html`), o site deixa de ler `encontros_link` direto e passa a chamar `rpc('links_dos_encontros')`: *"Entrar na reunião"* (Meet) para quem tem selo/admin e *"Assistir ao vivo no YouTube"* para inscritos sem selo (com *"Quer conversar com a gente no encontro? Seja Eterno Leitor!"*).
+  - No painel (`admin/encontros.html`), dois campos: *"Link do Meet (quem tem o selo)"* e *"Link da live no YouTube (todos os inscritos)"*.
+- **Acervo no Google Drive privado** (Parte 3.21, revisão 48):
+  - API no Worker (`src/api/acervo.js`): `POST /api/acervo/link` (valida RLS com o token do membro e gera URL assinada HMAC-SHA256 por 3 horas), `GET /api/acervo/arquivo/<id>` (valida assinatura em tempo constante e faz streaming com suporte a `Range` via conta de serviço do Google) e `GET /api/acervo/arquivos` (listagem do Drive só para admin).
+  - Página `acervo.html` (+ `js/modulos/acervo.js`) com gate de selo, botão *"Quero ser Eterno Leitor"* (quando `config.link_assinatura` existir), busca segura nas transcrições (`rpc('buscar_acervo')`), player `<video controls playsinline preload="metadata" controlslist="nodownload">` carregado sob demanda e download de materiais.
+  - Painel `admin/acervo.html` (+ `js/modulos/painel/acervo.js`) com *"Novo conteúdo"*, *"Escolher arquivo do Drive"*, caixa obrigatória de autorização para gravação/transcrição, etiqueta *"Rascunho, só a administração vê"*, *"Editar"* e *"Apagar"*.
+  - Item *"Acervo"* adicionado à navegação superior (logados) e ao menu do painel.
+- Migração `0021_selo_links_acervo.sql` e teste `teste_selo_acervo_local.sql` adicionados ao repositório.
+
+### Alterado
+- **Termo do clube versão 4** (`termo.html`, Parte 3.18, revisão 48): atualizadas a frase do encontro mensal (parte 1), *"Onde ficam"* (parte 2) e a parte 3 (*"Gravações, transcrições e Acervo"*). A `0021` eleva `versao_termos` e `versao_consentimento` para `4`.
+
+### Removido
+- **Página `2027.html` ("O que vem em 2027")** (revisão 49): arquivo removido, links retirados do topo, do menu mobile e do estado vazio da biblioteca, e adicionado redirecionamento `/2027.html / 301` em `public/_redirects`.
+
 ## [1.5.5] - 2026-12-30
 
 ### Corrigido

@@ -13,6 +13,7 @@
       titulo: '',
       trecho: '',
       link_reuniao: '',
+      link_youtube: '',
       publicado: false
     };
   }
@@ -63,23 +64,27 @@
               .from('encontros')
               .select('id, livro_id, inicio, duracao_min, tipo, titulo, trecho, publicado, livros(titulo)')
               .order('inicio', { ascending: true }),
-            EL.supabase.from('encontros_link').select('encontro_id, link_reuniao')
+            EL.supabase.from('encontros_link').select('encontro_id, link_reuniao, link_youtube')
           ]).then(function (res) {
             if (res[0].error) throw res[0].error;
             if (res[1].error) throw res[1].error;
             var map = {};
             (res[1].data || []).forEach(function (lk) {
-              map[lk.encontro_id] = lk.link_reuniao;
+              map[lk.encontro_id] = {
+                link_reuniao: lk.link_reuniao || '',
+                link_youtube: lk.link_youtube || ''
+              };
             });
             self.linksMap = map;
             self.encontros = (res[0].data || []).map(function (e) {
               var livroTitulo = e.livros && e.livros.titulo ? e.livros.titulo : 'Sem livro vinculado';
+              var infoLk = map[e.id] || {};
               return Object.assign({}, e, {
                 dataTexto: EL.formato.dataEncontroCompleta(e.inicio),
                 livroTitulo: livroTitulo,
                 rotuloLista: e.titulo || livroTitulo,
                 rascunho: !e.publicado,
-                temLink: Boolean(map[e.id])
+                temLink: Boolean(infoLk.link_reuniao || infoLk.link_youtube)
               });
             });
           });
@@ -103,7 +108,8 @@
             tipo: alvo.tipo || 'mensal_aberto',
             titulo: alvo.titulo || '',
             trecho: alvo.trecho || '',
-            link_reuniao: this.linksMap[alvo.id] || '',
+            link_reuniao: (this.linksMap[alvo.id] && this.linksMap[alvo.id].link_reuniao) || '',
+            link_youtube: (this.linksMap[alvo.id] && this.linksMap[alvo.id].link_youtube) || '',
             publicado: Boolean(alvo.publicado)
           };
           this.mensagem = '';
@@ -167,11 +173,16 @@
           req.then(function (res) {
             if (res.error) throw res.error;
             var encId = res.data.id;
-            var link = self.form.link_reuniao.trim();
-            if (link) {
+            var linkMeet = self.form.link_reuniao.trim();
+            var linkYt = self.form.link_youtube.trim();
+            if (linkMeet || linkYt) {
               return EL.supabase
                 .from('encontros_link')
-                .upsert({ encontro_id: encId, link_reuniao: link }, { onConflict: 'encontro_id' })
+                .upsert({
+                  encontro_id: encId,
+                  link_reuniao: linkMeet || null,
+                  link_youtube: linkYt || null
+                }, { onConflict: 'encontro_id' })
                 .then(function (resLk) {
                   if (resLk.error) throw resLk.error;
                   return encId;

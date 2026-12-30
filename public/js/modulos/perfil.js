@@ -20,6 +20,7 @@
         enviandoFoto: false,
         erroFoto: '',
         whatsappLink: '',
+        temSeloValido: false,
         salvandoPerfil: false,
         mensagemPerfil: '',
         erroPerfil: '',
@@ -55,13 +56,33 @@
 
             self.mostrarAvisoEmail = EL.modulos.ligado('aviso_email');
             self.sincronizarEstado();
-            return self.carregarWhatsapp().then(function () {
+            return Promise.all([self.carregarWhatsapp(), self.carregarSelo()]).then(function () {
               self.carregando = false;
             });
           }).catch(function (err) {
             self.erroPerfil = EL.traduzirErro(err);
             self.carregando = false;
           });
+        },
+
+        carregarSelo: function () {
+          var self = this;
+          var meuId = EL.sessao.estado.usuario ? EL.sessao.estado.usuario.id : '';
+          if (!EL.supabase || !meuId) return Promise.resolve();
+          return EL.supabase
+            .from('selos')
+            .select('valido_ate')
+            .eq('membro_id', meuId)
+            .maybeSingle()
+            .then(function (res) {
+              if (!res.error && res.data && res.data.valido_ate) {
+                var hojeBr = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+                self.temSeloValido = String(res.data.valido_ate) >= hojeBr;
+              } else {
+                self.temSeloValido = false;
+              }
+            })
+            .catch(function () {});
         },
 
         carregarWhatsapp: function () {

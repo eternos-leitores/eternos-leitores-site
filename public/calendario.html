@@ -9,18 +9,18 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Eternos Leitores">
-  <link rel="stylesheet" href="/css/estilo.css?v=1.5.5">
-  <script src="/js/config.js?v=1.5.5" defer></script>
-  <script src="/vendor/supabase.js?v=1.5.5" defer></script>
-  <script src="/js/nucleo/cliente.js?v=1.5.5" defer></script>
-  <script src="/js/nucleo/formato.js?v=1.5.5" defer></script>
-  <script src="/js/nucleo/modulos.js?v=1.5.5" defer></script>
-  <script src="/js/nucleo/sessao.js?v=1.5.5" defer></script>
-  <script src="/js/nucleo/layout.js?v=1.5.5" defer></script>
-  <script src="/js/nucleo/instalar.js?v=1.5.5" defer></script>
-  <script src="/js/modulos/presenca.js?v=1.5.5" defer></script>
-  <script src="/js/modulos/calendario.js?v=1.5.5" defer></script>
-  <script src="/vendor/alpine.min.js?v=1.5.5" defer></script>
+  <link rel="stylesheet" href="/css/estilo.css?v=1.6.0">
+  <script src="/js/config.js?v=1.6.0" defer></script>
+  <script src="/vendor/supabase.js?v=1.6.0" defer></script>
+  <script src="/js/nucleo/cliente.js?v=1.6.0" defer></script>
+  <script src="/js/nucleo/formato.js?v=1.6.0" defer></script>
+  <script src="/js/nucleo/modulos.js?v=1.6.0" defer></script>
+  <script src="/js/nucleo/sessao.js?v=1.6.0" defer></script>
+  <script src="/js/nucleo/layout.js?v=1.6.0" defer></script>
+  <script src="/js/nucleo/instalar.js?v=1.6.0" defer></script>
+  <script src="/js/modulos/presenca.js?v=1.6.0" defer></script>
+  <script src="/js/modulos/calendario.js?v=1.6.0" defer></script>
+  <script src="/vendor/alpine.min.js?v=1.6.0" defer></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="padrao">
 
@@ -78,21 +78,31 @@
 
                   <div x-show="item.ehEncontro" :data-presenca-encontro="item.encontroId" hidden></div>
 
-                  <footer x-show="item.ehEncontro" class="flex flex-col sm:flex-row flex-wrap gap-gutter-sm pt-gutter-xs">
-                    <a x-show="item.temLinkReuniao" :href="item.linkReuniao" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors">
-                      <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#videocam"></use></svg>
-                      <span class="font-label text-label-lg">Entrar na reunião</span>
-                    </a>
+                  <footer x-show="item.ehEncontro" class="flex flex-col gap-gutter-xs pt-gutter-xs">
+                    <div class="flex flex-col sm:flex-row flex-wrap gap-gutter-sm">
+                      <a x-show="item.mostrarBotaoMeet" :href="item.linkReuniao" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors">
+                        <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#videocam"></use></svg>
+                        <span class="font-label text-label-lg">Entrar na reunião</span>
+                      </a>
 
-                    <a x-show="item.mostrarAvisoLogin" :href="entrarParaVerLinkHref" class="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors">
-                      <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#lock"></use></svg>
-                      <span class="font-label text-label-md">Entre para ver o link da reunião</span>
-                    </a>
+                      <a x-show="item.mostrarBotaoYoutube" :href="item.linkReuniao" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors">
+                        <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#videocam"></use></svg>
+                        <span class="font-label text-label-lg">Assistir ao vivo no YouTube</span>
+                      </a>
 
-                    <a x-show="logado" :href="item.googleAgendaHref" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors">
-                      <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#event_available"></use></svg>
-                      <span class="font-label text-label-md">Salvar no Google Agenda</span>
-                    </a>
+                      <a x-show="item.mostrarAvisoLogin" :href="entrarParaVerLinkHref" class="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors">
+                        <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#lock"></use></svg>
+                        <span class="font-label text-label-md">Entre para ver o link da reunião</span>
+                      </a>
+
+                      <a x-show="logado" :href="item.googleAgendaHref" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors">
+                        <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#event_available"></use></svg>
+                        <span class="font-label text-label-md">Salvar no Google Agenda</span>
+                      </a>
+                    </div>
+                    <p x-show="item.mostrarConviteSelo" class="font-body text-body-sm text-light-on-surface-variant">
+                      Quer conversar com a gente no encontro? Seja Eterno Leitor!
+                    </p>
                   </footer>
                 </article>
               </template>

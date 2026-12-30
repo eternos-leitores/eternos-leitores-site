@@ -74,6 +74,7 @@
         { href: '/admin/calendario.html', rotulo: 'Calendário' },
         { href: '/admin/blog.html', rotulo: 'Blog' },
         { href: '/admin/comentarios.html', rotulo: 'Comentários para aprovar', badgeComentarios: true },
+        { href: '/admin/acervo.html', rotulo: 'Acervo' },
         { href: '/admin/redes.html', rotulo: 'Redes' }
       ];
       var subNav = (!carregando && ehAdmin)
@@ -119,7 +120,7 @@
       { href: '/calendario.html', rotulo: 'Calendário', visivel: EL.modulos.ligado('calendario') },
       { href: destinoProtegido('/minha-leitura.html', logado), rotulo: 'Minha leitura', chave: '/minha-leitura.html', visivel: EL.modulos.ligado('leitura') },
       { href: '/blog.html', rotulo: 'Novidades', ponto: pontoBlog, visivel: EL.modulos.ligado('blog') },
-      { href: '/2027.html', rotulo: '2027', visivel: true },
+      { href: '/acervo.html', rotulo: 'Acervo', visivel: Boolean(logado && EL.modulos.ligado('acervo')) },
       { href: destinoProtegido('/perfil.html', logado), rotulo: 'Perfil', chave: '/perfil.html', visivel: true },
       { href: '/admin/index.html', rotulo: 'Painel', visivel: Boolean(!carregando && ehAdmin && EL.modulos.ligado('painel')) }
     ];
@@ -182,9 +183,6 @@
         '<nav aria-label="Navegação principal" class="hidden lg:flex items-center gap-gutter-lg">' + navHtml + '</nav>' +
         '<div class="flex items-center gap-gutter-xs">' +
           atalhoMobileBlog +
-          '<a href="/2027.html" class="lg:hidden inline-flex items-center min-h-[48px] px-gutter-xs font-label text-label-sm text-light-secondary-container">' +
-            '<span>2027</span>' +
-          '</a>' +
           slotContaHtml +
         '</div>' +
       '</div>'

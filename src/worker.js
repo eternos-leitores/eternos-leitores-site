@@ -1,9 +1,10 @@
 import { capas, verificarAdmin } from './api/capas.js';
 import { videos } from './api/videos.js';
 import { feed } from './api/feed.js';
+import { acervoLink, acervoArquivo, acervoArquivos } from './api/acervo.js';
 import { json } from './api/resposta.js';
 
-const VERSAO = '1.5.5';
+const VERSAO = '1.6.0';
 
 async function diagnostico(request, env) {
   const ehAdmin = await verificarAdmin(request, env);
@@ -26,6 +27,18 @@ const ROTAS = {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/acervo/')) {
+      try {
+        if (url.pathname === '/api/acervo/link') return await acervoLink(request, env);
+        if (url.pathname === '/api/acervo/arquivos') return await acervoArquivos(request, env);
+        const m = url.pathname.match(/^\/api\/acervo\/arquivo\/(\d+)$/);
+        if (m) return await acervoArquivo(request, env, m[1]);
+        return json({ erro: 'Não encontrado.' }, 404);
+      } catch (e) {
+        console.error(url.pathname, e && (e.stack || e.message));
+        return json({ erro: 'drive' }, 502);
+      }
+    }
     if (url.pathname.startsWith('/api/')) {
       const rota = ROTAS[url.pathname];
       if (!rota) return json({ erro: 'Não encontrado.' }, 404);

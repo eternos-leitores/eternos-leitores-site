@@ -39,23 +39,24 @@
             ];
 
             if (self.logado) {
-              consultas.push(
-                EL.supabase.from('encontros_link').select('encontro_id, link_reuniao')
-              );
+              consultas.push(EL.supabase.rpc('links_dos_encontros'));
+              consultas.push(EL.supabase.rpc('tem_acesso_extras'));
             }
 
             return Promise.all(consultas).then(function (res) {
               var resEnc = res[0];
               var resCal = res[1];
               var resLinks = res[2] || null;
+              var resSelo = res[3] || null;
 
               if (resEnc.error) throw resEnc.error;
               if (resCal.error) throw resCal.error;
 
+              var temSelo = Boolean(resSelo && !resSelo.error && resSelo.data === true);
               var mapaLinks = {};
               if (resLinks && !resLinks.error && Array.isArray(resLinks.data)) {
                 resLinks.data.forEach(function (item) {
-                  mapaLinks[item.encontro_id] = item.link_reuniao;
+                  mapaLinks[item.encontro_id] = { tipo: item.tipo, link: item.link };
                 });
               }
 
@@ -64,7 +65,9 @@
               (resEnc.data || []).forEach(function (e) {
                 var livroTitulo = e.livros && e.livros.titulo ? e.livros.titulo : '';
                 var livroSlug = e.livros && e.livros.slug ? e.livros.slug : '';
-                var linkReuniao = mapaLinks[e.id] || '';
+                var infoLink = mapaLinks[e.id] || null;
+                var linkReuniao = infoLink ? infoLink.link : '';
+                var tipoLink = infoLink ? infoLink.tipo : '';
                 var d = EL.formato.paraDate(e.inicio);
                 eventos.push({
                   chaveUnica: 'enc-' + e.id,
@@ -80,7 +83,9 @@
                   livroTitulo: livroTitulo,
                   livroHref: livroSlug ? ('/livro.html?l=' + encodeURIComponent(livroSlug)) : '',
                   temLivroHref: Boolean(livroSlug),
-                  temLinkReuniao: Boolean(self.logado && linkReuniao),
+                  mostrarBotaoMeet: Boolean(self.logado && tipoLink === 'meet' && linkReuniao),
+                  mostrarBotaoYoutube: Boolean(self.logado && tipoLink === 'youtube' && linkReuniao),
+                  mostrarConviteSelo: Boolean(self.logado && tipoLink === 'youtube' && !temSelo),
                   linkReuniao: linkReuniao,
                   googleAgendaHref: EL.formato.urlGoogleAgenda(e),
                   mostrarAvisoLogin: !self.logado,
@@ -106,7 +111,9 @@
                   livroTitulo: livroTitulo,
                   livroHref: livroSlug ? ('/livro.html?l=' + encodeURIComponent(livroSlug)) : '',
                   temLivroHref: Boolean(livroSlug),
-                  temLinkReuniao: false,
+                  mostrarBotaoMeet: false,
+                  mostrarBotaoYoutube: false,
+                  mostrarConviteSelo: false,
                   linkReuniao: '',
                   googleAgendaHref: '',
                   mostrarAvisoLogin: false,
