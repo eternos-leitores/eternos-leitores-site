@@ -117,6 +117,10 @@
           </span>
           <h2 class="font-headline text-headline-md text-light-on-surface" x-text="livroAtualTitulo"></h2>
           <p class="font-body text-body-sm text-light-on-surface-variant" x-text="livroAtualAutor"></p>
+          <p x-show="livroAtualTemNota" class="flex flex-wrap items-center gap-1 font-body text-body-sm text-light-on-surface-variant tabular-nums">
+            <span class="text-gold-accent leading-none" :aria-label="livroAtualNotaLabel" x-text="livroAtualNotaEstrelas"></span>
+            <span x-text="livroAtualNotaTexto"></span>
+          </p>
           <p class="font-body text-body-md text-light-on-surface text-pretty" x-text="livroAtualSinopse"></p>
           <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
             <a :href="livroAtualHref" class="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors">
@@ -209,6 +213,10 @@
             </template>
             <span class="font-label text-label-sm text-light-secondary" x-text="livro.rotuloCard"></span>
             <span class="font-body text-title-md text-light-on-surface" x-text="livro.titulo"></span>
+            <span x-show="livro.temNota" class="flex flex-wrap items-center gap-1 font-body text-body-sm text-light-on-surface-variant tabular-nums">
+              <span class="text-gold-accent leading-none" :aria-label="livro.notaLabel" x-text="livro.notaEstrelas"></span>
+              <span x-text="livro.notaTexto"></span>
+            </span>
           </a>
         </template>
       </div>

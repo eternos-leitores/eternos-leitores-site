@@ -1,5 +1,12 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.4.0] - 2026-12-29
+
+### Adicionado
+- Nota de estrelas e contagem em todo cartão de livro no Início (livro do mês e livros do semestre) e na Biblioteca, carregadas numa única chamada `rpc('medias_dos_livros')` (`0017_medias_e_destaques.sql`).
+- Seção *"O que os leitores estão dizendo"* na Biblioteca com comentários aprovados em ordem aleatória (`rpc('comentarios_em_destaque')`), rotação suave a cada 6 segundos (pausa ao tocar/hover/foco, suporte a deslize e lista estática com `prefers-reduced-motion: reduce`), e convite *"Entre para ler e deixar comentários."* para visitantes sem login.
+- Teste local `teste_destaques_local.sql`.
+
 ## [1.3.0] - 2026-12-29
 
 ### Adicionado
