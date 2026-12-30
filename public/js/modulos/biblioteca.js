@@ -128,7 +128,7 @@
               EL.redes ? EL.redes.carregarFeedRedes() : Promise.resolve([]),
               EL.supabase
                 .from('destaque_inicio')
-                .select('titulo, texto, foto_path, fotos, foto_alt')
+                .select('titulo, texto, foto_path, video_path, foto_alt')
                 .eq('id', 1)
                 .maybeSingle(),
               EL.supabase.rpc('medias_dos_livros')
@@ -147,8 +147,8 @@
               if (resDest && !resDest.error && resDest.data) {
                 self.destaque = resDest.data;
                 setTimeout(function () {
-                  if (EL.destaqueFotos && EL.destaqueFotos.montar) {
-                    EL.destaqueFotos.montar(resDest.data);
+                  if (EL.destaqueVideo && EL.destaqueVideo.montar) {
+                    EL.destaqueVideo.montar(resDest.data);
                   }
                 }, 0);
               }
@@ -241,8 +241,7 @@
         },
         destaqueFotoUrl: function () {
           if (!this.destaque || !EL.fotos) return '';
-          var lista = Array.isArray(this.destaque.fotos) ? this.destaque.fotos.filter(Boolean) : [];
-          var path = lista.length > 0 ? lista[lista.length - 1] : this.destaque.foto_path;
+          var path = this.destaque.foto_path || '';
           return path ? EL.fotos.urlPublicaSite(path) : '';
         },
         destaqueFotoAlt: function () {
@@ -635,8 +634,7 @@
         },
         destaqueFotoUrl: function () {
           if (!this.destaque || !EL.fotos) return '';
-          var lista = Array.isArray(this.destaque.fotos) ? this.destaque.fotos.filter(Boolean) : [];
-          var path = lista.length > 0 ? lista[lista.length - 1] : this.destaque.foto_path;
+          var path = this.destaque.foto_path || '';
           return path ? EL.fotos.urlPublicaSite(path) : '';
         },
         destaqueFotoAlt: function () {

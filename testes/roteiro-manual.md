@@ -1,4 +1,4 @@
-# Roteiro de Testes — Eternos Leitores v1.5.0 (Revisão 39, branch `proxima-versao`)
+# Roteiro de Testes — Eternos Leitores v1.5.0 (Revisão 40, branch `proxima-versao`)
 
 ## Verificações executadas localmente (28/12/2026)
 
@@ -47,7 +47,7 @@
 | 27e | Termo único, projeto real (r33–r34, `0014_termo_unico.sql`): inscrição nova com 1 caixa só grava `termos`/`gravacao`/`transcricao` na versão 2; conta com versão 1 vê *"O termo do clube mudou"* uma vez e depois *"Continuar"*; quem recusou gravação antes continua *"Não autoriza"*; retirar e autorizar de novo atualizam perfil e painel (`admin/inscritos.html`); `/privacidade.html` e `/termos.html` redirecionam (301) para `/termo.html` | | |
 | 27f | Fila de aprovação, projeto real (r36–r37): com avaliação pendente no banco, Resumo mostra *"1 comentário para aprovar"* acima de Inscritos, menu do painel mostra o círculo com `1`, e `admin/comentarios.html` lista o comentário com *"Aprovar"* e *"Recusar"*; botão *"Ocultar"* aparece para admin nos comentários publicados do livro e do blog | | |
 | 27g | Nota nos cartões e comentários rodando (r38, `0017_medias_e_destaques.sql`): cartões do Início e da Biblioteca mostram a mesma nota da página do livro (sem avaliação não mostram nada); seção *"O que os leitores estão dizendo"* traz só aprovados em ordem aleatória, troca a cada 6 s, pausa ao tocar/hover/foco, respeita `prefers-reduced-motion`; sem login mostra só convite para entrar | | |
-| 27h | Destaque com fotos em sequência, projeto real (r39, `0018_destaque_fotos.sql`): colocar 3 fotos em ordem no painel; Início exibe 1→2→3 por 4 s com esmaecido de 1 s e para na última; com `prefers-reduced-motion` ou economia de dados, mostra só a última; reordenar e salvar reflete no Início; remover foto apaga do bucket `site` | | |
+| 27h | Destaque com vídeo, projeto real (r40, `0019_destaque_video.sql`): salvar foto e vídeo MP4 (≤ 1 MB, ≤ 10 s); Início toca uma vez sem som em 16:9 e para no último quadro; com `prefers-reduced-motion` ou economia de dados, mostra só a foto; MP4 > 1 MB ou > 10 s é recusado com a frase aprovada | | |
 | 28 | Presença, projeto real: encontro em 3 dias mostra `Vou participar!`, encontro em 10 dias não; confirmar mostra frase/desfazer/`Quem vai:`; conta que não confirmou recebe vazio em `rpc('quem_vai')`; painel mostra lista completa; apagar encontros de teste antes de 10/01 | | |
 | 29 | Textos: cada texto da Parte 1B aparece exatamente igual no site; `textos-pendentes.md` contém apenas itens fora da publicação | | |
 | 30 | Registro final de data e aparelho nesta tabela | | |
