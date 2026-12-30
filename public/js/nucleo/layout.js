@@ -162,6 +162,7 @@
           '<a href="/perfil.html" class="inline-flex items-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full bg-light-primary-container text-light-secondary-container border border-gold-accent/40 font-label text-label-md hover:bg-burgundy-deep transition-colors">' +
             iconeSvg('person', 'text-[18px]') +
             '<span class="max-w-[120px] truncate">' + escaparHtml(nome) + '</span>' +
+            '<span id="el-topo-selo-slot" class="inline-flex items-center"></span>' +
           '</a>';
       } else {
         slotContaHtml =
@@ -288,6 +289,12 @@
     }
     if (variante === 'admin' && !est.carregando && EL.sessao && EL.sessao.ehAdmin()) {
       atualizarBadgeComentarios();
+    }
+    if (variante !== 'admin' && !est.carregando && est.logado && EL.selo && EL.selo.carregarMeuSelo) {
+      EL.selo.carregarMeuSelo().then(function (s) {
+        var slot = document.getElementById('el-topo-selo-slot');
+        if (slot && s && s.valido) slot.innerHTML = EL.selo.htmlMarca();
+      });
     }
   }
 

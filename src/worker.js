@@ -2,9 +2,10 @@ import { capas, verificarAdmin } from './api/capas.js';
 import { videos } from './api/videos.js';
 import { feed } from './api/feed.js';
 import { acervoLink, acervoArquivo, acervoArquivos } from './api/acervo.js';
+import { miniatura } from './api/miniatura.js';
 import { json } from './api/resposta.js';
 
-const VERSAO = '1.7.1';
+const VERSAO = '1.8.0';
 
 async function diagnostico(request, env) {
   const ehAdmin = await verificarAdmin(request, env);
@@ -21,6 +22,7 @@ const ROTAS = {
   '/api/capas': capas,
   '/api/videos': videos,
   '/api/feed': feed,
+  '/api/miniatura': miniatura,
   '/api/diagnostico': diagnostico,
 };
 

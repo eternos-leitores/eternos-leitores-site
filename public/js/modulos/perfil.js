@@ -21,6 +21,9 @@
         erroFoto: '',
         whatsappLink: '',
         temSeloValido: false,
+        seloValidoAte: '',
+        seloFundador: false,
+        linkAssinatura: '',
         salvandoPerfil: false,
         mensagemPerfil: '',
         erroPerfil: '',
@@ -67,23 +70,40 @@
 
         carregarSelo: function () {
           var self = this;
+          var cfg = (EL.sessao && EL.sessao.estado && EL.sessao.estado.configBanco) || {};
+          self.linkAssinatura = (cfg.link_assinatura || '').trim();
           var meuId = EL.sessao.estado.usuario ? EL.sessao.estado.usuario.id : '';
           if (!EL.supabase || !meuId) return Promise.resolve();
           return EL.supabase
             .from('selos')
-            .select('valido_ate')
+            .select('valido_ate, fundador')
             .eq('membro_id', meuId)
             .maybeSingle()
             .then(function (res) {
               if (!res.error && res.data && res.data.valido_ate) {
                 var hojeBr = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-                self.temSeloValido = String(res.data.valido_ate) >= hojeBr;
+                self.seloValidoAte = String(res.data.valido_ate);
+                self.seloFundador = Boolean(res.data.fundador);
+                self.temSeloValido = self.seloValidoAte >= hojeBr;
               } else {
+                self.seloValidoAte = '';
+                self.seloFundador = false;
                 self.temSeloValido = false;
               }
             })
             .catch(function () {});
         },
+        semSeloValido: function () { return !this.temSeloValido; },
+        seloFundadorAtivo: function () { return Boolean(this.temSeloValido && this.seloFundador); },
+        seloValidadeTexto: function () {
+          if (!this.seloValidoAte) return '';
+          var fmt = (EL.selo && EL.selo.formatarValidadeExtenso)
+            ? EL.selo.formatarValidadeExtenso(this.seloValidoAte)
+            : this.seloValidoAte;
+          return 'Válido até ' + fmt;
+        },
+        temLinkAssinatura: function () { return Boolean(this.linkAssinatura); },
+        naoEhAdmin: function () { return !this.ehAdmin(); },
 
         carregarWhatsapp: function () {
           var self = this;

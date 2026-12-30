@@ -39,8 +39,9 @@
     var info = document.createElement('div');
     info.className = 'flex flex-col min-w-0';
     var nm = document.createElement('span');
-    nm.className = 'font-label text-label-md text-light-on-surface truncate';
+    nm.className = 'font-label text-label-md text-light-on-surface inline-flex items-center gap-1';
     nm.textContent = it.nome || '';
+    if (it.eterno_leitor && EL.selo) nm.appendChild(EL.selo.criarMarca());
     info.appendChild(nm);
 
     var aLivro = document.createElement('a');

@@ -1,5 +1,20 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.8.0] - 2026-12-30
+
+### Adicionado
+- **Cartão real do Selo Eterno Leitor no perfil** (`perfil.html`, Parte 3.6b, revisão 52): removida a faixa amarela do topo e substituído o espaço reservado pelo cartão com validade por extenso (*"Válido até …"*), etiqueta *"Fundador"* (quando `fundador = true`), e convite com botão *"Quero ser Eterno Leitor"* para quem não tem selo válido (oculto enquanto `config.link_assinatura` não existir).
+- **Marca do selo ao lado do nome** (`public/js/nucleo/selo.js`, migração `0022_marca_selo_miniaturas.sql`): ícone dourado de 16 px (`role="img"`, `aria-label="Eterno Leitor"`, `title="Eterno Leitor"` e dica por 2 s ao tocar no celular) no perfil, no botão da conta no topo do site, nas avaliações (`avaliacoes.js`), nos comentários do blog (`comentarios.js`), nos comentários que rodam na biblioteca (`destaques.js`) e na lista *"Quem vai:"* (`presenca.js`).
+- **Miniaturas nas incorporações das redes** (Parte 3.13, revisão 52):
+  - Nova rota `GET /api/miniatura?plataforma=<youtube|tiktok>&url=<url>` (`src/api/miniatura.js`, só admin, até 2 MB, `Cache-Control: no-store`, validando hosts `.tiktokcdn.com` / `.tiktokcdn-us.com` no TikTok).
+  - Cartões de incorporação (`index.html`, `livro.html`, `redes.js`) exibem a miniatura salva no bucket `site` com botão de play por cima e proporção por plataforma (`aspect-video`, `aspect-[4/5]` ou `aspect-[9/16]`).
+  - Painel de Redes (`admin/redes.html` e `painel/redes.js`): *"Miniatura (opcional)"*, busca automática ao salvar YouTube/TikTok sem miniatura (WebP até 640 px), *"Enviar miniatura"* / *"Trocar miniatura"*, *"Remover miniatura"* e remoção do arquivo ao apagar a incorporação.
+- Migração `0022_marca_selo_miniaturas.sql` e teste `teste_marca_selo_local.sql` adicionados ao repositório.
+
+### Alterado
+- **Termo do clube versão 5** (`termo.html`, Parte 3.18, revisão 52): adicionada a frase sobre a exibição do selo Eterno Leitor em *"Quem vê o quê"*. A `0022` eleva `versao_termos` e `versao_consentimento` para `5`.
+- **Três textos corrigidos no perfil** (`perfil.html`, revisão 52): caixa do ranking (*"Aparecer no ranking de leitura com meu apelido."*), nome do aceite (*"Termo do clube"*) e frase *"Para retirar este aceite, use a opção de excluir conta abaixo."* visível apenas para membros (não admin).
+
 ## [1.7.1] - 2026-12-30
 
 ### Alterado

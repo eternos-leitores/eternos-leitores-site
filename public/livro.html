@@ -9,21 +9,22 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Eternos Leitores">
-  <link rel="stylesheet" href="/css/estilo.css?v=1.7.1">
-  <script src="/js/config.js?v=1.7.1" defer></script>
-  <script src="/vendor/supabase.js?v=1.7.1" defer></script>
-  <script src="/js/nucleo/cliente.js?v=1.7.1" defer></script>
-  <script src="/js/nucleo/formato.js?v=1.7.1" defer></script>
-  <script src="/js/nucleo/modulos.js?v=1.7.1" defer></script>
-  <script src="/js/nucleo/sessao.js?v=1.7.1" defer></script>
-  <script src="/js/nucleo/layout.js?v=1.7.1" defer></script>
-  <script src="/js/nucleo/instalar.js?v=1.7.1" defer></script>
-  <script src="/js/nucleo/fotos.js?v=1.7.1" defer></script>
-  <script src="/js/modulos/avaliacoes.js?v=1.7.1" defer></script>
-  <script src="/js/nucleo/incorporar.js?v=1.7.1" defer></script>
-  <script src="/js/modulos/redes.js?v=1.7.1" defer></script>
-  <script src="/js/modulos/biblioteca.js?v=1.7.1" defer></script>
-  <script src="/vendor/alpine.min.js?v=1.7.1" defer></script>
+  <link rel="stylesheet" href="/css/estilo.css?v=1.8.0">
+  <script src="/js/config.js?v=1.8.0" defer></script>
+  <script src="/vendor/supabase.js?v=1.8.0" defer></script>
+  <script src="/js/nucleo/cliente.js?v=1.8.0" defer></script>
+  <script src="/js/nucleo/formato.js?v=1.8.0" defer></script>
+  <script src="/js/nucleo/modulos.js?v=1.8.0" defer></script>
+  <script src="/js/nucleo/sessao.js?v=1.8.0" defer></script>
+  <script src="/js/nucleo/selo.js?v=1.8.0" defer></script>
+  <script src="/js/nucleo/layout.js?v=1.8.0" defer></script>
+  <script src="/js/nucleo/instalar.js?v=1.8.0" defer></script>
+  <script src="/js/nucleo/fotos.js?v=1.8.0" defer></script>
+  <script src="/js/modulos/avaliacoes.js?v=1.8.0" defer></script>
+  <script src="/js/nucleo/incorporar.js?v=1.8.0" defer></script>
+  <script src="/js/modulos/redes.js?v=1.8.0" defer></script>
+  <script src="/js/modulos/biblioteca.js?v=1.8.0" defer></script>
+  <script src="/vendor/alpine.min.js?v=1.8.0" defer></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="voltar-biblioteca">
 
@@ -168,15 +169,23 @@
             <template x-for="item in incorporacoes" :key="item.chave">
               <article data-incorporar-card class="bg-light-surface-container-lowest rounded-lg p-gutter-md border border-light-outline-variant shadow-sm flex flex-col gap-gutter-sm">
                 <template x-if="item.fechado">
-                  <button type="button" @click="abrirMidia" class="w-full min-h-[56px] flex items-center justify-between gap-gutter-sm text-left">
-                    <div class="flex flex-col gap-gutter-xs">
-                      <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-on-surface-variant">
-                        <svg class="el-icone text-[16px] text-light-primary" aria-hidden="true"><use :href="item.iconeHref"></use></svg>
-                        <span x-text="item.nomePlataforma"></span>
+                  <button type="button" @click="abrirMidia" class="w-full min-h-[56px] flex flex-col gap-gutter-sm text-left">
+                    <div x-show="item.temMiniatura" :class="item.classeProporcaoMiniatura">
+                      <img :src="item.miniaturaUrl" :alt="item.titulo" loading="lazy" class="w-full h-full object-cover">
+                      <span class="absolute inset-0 flex items-center justify-center bg-black/25">
+                        <svg class="el-icone text-[48px] text-white drop-shadow" aria-hidden="true"><use href="/img/icones.svg#play_circle"></use></svg>
                       </span>
-                      <span class="font-title text-title-md text-light-on-surface" x-text="item.titulo"></span>
                     </div>
-                    <svg class="el-icone text-[26px] text-light-primary shrink-0" aria-hidden="true"><use href="/img/icones.svg#play_circle"></use></svg>
+                    <div class="w-full flex items-center justify-between gap-gutter-sm">
+                      <div class="flex flex-col gap-gutter-xs">
+                        <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-on-surface-variant">
+                          <svg class="el-icone text-[16px] text-light-primary" aria-hidden="true"><use :href="item.iconeHref"></use></svg>
+                          <span x-text="item.nomePlataforma"></span>
+                        </span>
+                        <span class="font-title text-title-md text-light-on-surface" x-text="item.titulo"></span>
+                      </div>
+                      <svg class="el-icone text-[26px] text-light-primary shrink-0" aria-hidden="true"><use href="/img/icones.svg#play_circle"></use></svg>
+                    </div>
                   </button>
                 </template>
                 <div data-incorporar-slot></div>

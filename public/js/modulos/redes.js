@@ -3,8 +3,24 @@
 
   var EL = window.EL = window.EL || {};
 
-  function normalizarItem(chave, info, titulo, subtitulo) {
+  function classeProporcaoMiniatura(info) {
+    if (!info) return 'aspect-video';
+    if (info.plataforma === 'youtube') return 'aspect-video';
+    if (info.plataforma === 'instagram' && String(info.urlOriginal || '').indexOf('/p/') !== -1) {
+      return 'aspect-[4/5] max-w-[360px]';
+    }
+    return 'aspect-[9/16] max-w-[320px]';
+  }
+
+  function normalizarItem(chave, info, titulo, subtitulo, miniaturaPath) {
     if (!info) return null;
+    var miniaturaUrl = '';
+    if (miniaturaPath && EL.fotos && EL.fotos.urlPublicaSite) {
+      miniaturaUrl = EL.fotos.urlPublicaSite(miniaturaPath);
+    } else if (miniaturaPath && EL.supabase) {
+      var pub = EL.supabase.storage.from('site').getPublicUrl(miniaturaPath);
+      miniaturaUrl = (pub && pub.data && pub.data.publicUrl) ? pub.data.publicUrl : '';
+    }
     return {
       chave: chave,
       info: info,
@@ -13,6 +29,9 @@
       nomePlataforma: info.nomePlataforma,
       iconeHref: '/img/icones.svg#' + info.icone,
       urlOriginal: info.urlOriginal,
+      miniaturaUrl: miniaturaUrl,
+      temMiniatura: Boolean(miniaturaUrl),
+      classeProporcaoMiniatura: 'relative w-full overflow-hidden rounded-md border border-light-outline-variant bg-light-surface-container ' + classeProporcaoMiniatura(info),
       aberto: false,
       fechado: true
     };
@@ -24,7 +43,7 @@
     }
     var q = EL.supabase
       .from('incorporacoes')
-      .select('id, plataforma, url, titulo, livro_id, ordem')
+      .select('id, plataforma, url, titulo, livro_id, ordem, miniatura_path')
       .eq('publicado', true)
       .order('ordem', { ascending: true })
       .order('id', { ascending: true });
@@ -40,7 +59,7 @@
       return res.data
         .map(function (row) {
           var info = EL.incorporar.analisarUrl(row.url);
-          return normalizarItem('inc-' + row.id, info, row.titulo, '');
+          return normalizarItem('inc-' + row.id, info, row.titulo, '', row.miniatura_path || '');
         })
         .filter(Boolean);
     }).catch(function () {

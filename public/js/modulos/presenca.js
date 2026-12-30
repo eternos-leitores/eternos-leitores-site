@@ -65,8 +65,10 @@
           '<div class="flex flex-col gap-gutter-xs pt-gutter-xs">' +
             '<p class="font-label text-label-sm ' + clsSub + '">' + escapar(TXT_LISTA) + '</p>' +
             '<ul class="flex flex-col gap-0.5 font-body text-body-sm ' + clsMsg + '">' +
-              estado.lista.map(function (nome) {
-                return '<li>' + escapar(nome) + '</li>';
+              estado.lista.map(function (item) {
+                var nomeTxt = typeof item === 'string' ? item : item.nome;
+                var marca = (item && item.eterno_leitor && EL.selo) ? (' ' + EL.selo.htmlMarca()) : '';
+                return '<li class="flex items-center gap-1">' + escapar(nomeTxt) + marca + '</li>';
               }).join('') +
             '</ul>' +
           '</div>';
@@ -108,7 +110,9 @@
           }
           return EL.supabase.rpc('quem_vai', { p_encontro: encontroId }).then(function (resLista) {
             var nomes = (!resLista.error && Array.isArray(resLista.data))
-              ? resLista.data.map(function (r) { return r && r.nome ? String(r.nome) : ''; }).filter(Boolean)
+              ? resLista.data
+                  .filter(function (r) { return r && r.nome; })
+                  .map(function (r) { return { nome: String(r.nome), eterno_leitor: Boolean(r.eterno_leitor) }; })
               : [];
             renderizarBloco(container, encontroId, { confirmado: true, lista: nomes, erro: Boolean(mostrarErro), ocupado: false });
           });

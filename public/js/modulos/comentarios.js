@@ -104,8 +104,9 @@
             var head = document.createElement('div');
             head.className = 'flex flex-wrap items-center gap-gutter-xs';
             var nm = document.createElement('span');
-            nm.className = 'font-label text-label-md text-light-on-surface';
+            nm.className = 'font-label text-label-md text-light-on-surface inline-flex items-center gap-1';
             nm.textContent = c.nome || '';
+            if (c.eterno_leitor && EL.selo) nm.appendChild(EL.selo.criarMarca());
             head.appendChild(nm);
             if (c.status === 'pendente' || c.status === 'recusado') {
               var badge = document.createElement('span');
