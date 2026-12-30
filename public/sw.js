@@ -1,5 +1,5 @@
 // sw.js — Eternos Leitores. Mude VERSAO a cada publicação (a mesma de EL_CONFIG.VERSAO).
-const VERSAO = '1.2.0';
+const VERSAO = '1.2.1';
 const CACHE = 'el-offline-' + VERSAO;
 const OFFLINE = '/offline.html';
 

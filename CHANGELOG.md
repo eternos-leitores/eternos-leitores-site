@@ -1,5 +1,11 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.2.1] - 2026-12-29
+
+### Corrigido
+- Fila de aprovação de comentários no painel refeita para usar exclusivamente as funções `comentarios_moderacao` e `moderar_comentario` (`0015_fila_aprovacao.sql`), exibindo comentários pendentes e aprovados de blog e avaliações numa lista só.
+- Adicionado teste local `teste_fila_local.sql`.
+
 ## [1.2.0] - 2026-12-29
 
 ### Adicionado

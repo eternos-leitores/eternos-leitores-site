@@ -144,22 +144,23 @@
 
   function renderizarModeracao(root, resumoRoot) {
     if (!root || !EL.supabase) return;
+    var erroModeracao = '';
 
     function carregar() {
       Promise.all([
         EL.supabase.rpc('comentarios_para_aprovar'),
-        EL.supabase
-          .from('comentarios_posts')
-          .select('id, post_id, texto, status, criado_em, membros(nome, email), posts(titulo)')
-          .in('status', ['pendente', 'aprovado'])
-          .order('criado_em', { ascending: true }),
-        EL.supabase
-          .from('avaliacoes')
-          .select('livro_id, membro_id, estrelas, comentario, status_comentario, atualizado_em, membros(nome, email), livros(titulo)')
-          .in('status_comentario', ['pendente', 'aprovado'])
-          .order('atualizado_em', { ascending: true })
+        EL.supabase.rpc('comentarios_moderacao'),
+        EL.supabase.rpc('comentarios_moderacao', { p_status: 'aprovado' })
       ]).then(function (res) {
-        var qtd = (!res[0].error && typeof res[0].data === 'number') ? res[0].data : 0;
+        var resCount = res[0];
+        var resPend = res[1];
+        var resAprov = res[2];
+
+        if (resCount.error) console.error('comentarios_para_aprovar:', resCount.error);
+        if (resPend.error) console.error('comentarios_moderacao (pendente):', resPend.error);
+        if (resAprov.error) console.error('comentarios_moderacao (aprovado):', resAprov.error);
+
+        var qtd = (!resCount.error && typeof resCount.data === 'number') ? resCount.data : 0;
         if (resumoRoot) {
           if (qtd > 0) {
             resumoRoot.textContent = qtd === 1 ? '1 comentário para aprovar' : (qtd + ' comentários para aprovar');
@@ -169,44 +170,8 @@
           }
         }
 
-        var itensPendentes = [];
-        var itensAprovados = [];
-
-        var postsRows = (!res[1].error && Array.isArray(res[1].data)) ? res[1].data : [];
-        postsRows.forEach(function (r) {
-          var obj = {
-            tipo: 'post',
-            id: r.id,
-            data: r.criado_em || '',
-            autorNome: (r.membros && r.membros.nome) || '',
-            autorEmail: (r.membros && r.membros.email) || '',
-            alvo: (r.posts && r.posts.titulo) || '',
-            texto: r.texto || '',
-            status: r.status
-          };
-          if (r.status === 'pendente') itensPendentes.push(obj);
-          else itensAprovados.push(obj);
-        });
-
-        var avRows = (!res[2].error && Array.isArray(res[2].data)) ? res[2].data : [];
-        avRows.forEach(function (r) {
-          if (!r.comentario) return;
-          var obj = {
-            tipo: 'avaliacao',
-            livro_id: r.livro_id,
-            membro_id: r.membro_id,
-            data: r.atualizado_em || '',
-            autorNome: (r.membros && r.membros.nome) || '',
-            autorEmail: (r.membros && r.membros.email) || '',
-            alvo: (r.livros && r.livros.titulo) || '',
-            texto: r.comentario || '',
-            status: r.status_comentario
-          };
-          if (r.status_comentario === 'pendente') itensPendentes.push(obj);
-          else itensAprovados.push(obj);
-        });
-
-        itensPendentes.sort(function (a, b) { return a.data < b.data ? -1 : 1; });
+        var itensPendentes = (!resPend.error && Array.isArray(resPend.data)) ? resPend.data : [];
+        var itensAprovados = (!resAprov.error && Array.isArray(resAprov.data)) ? resAprov.data : [];
 
         var card = document.createElement('article');
         card.className = 'bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md';
@@ -215,6 +180,14 @@
         h2.className = 'font-headline text-headline-md text-light-primary';
         h2.textContent = 'Comentários para aprovar';
         card.appendChild(h2);
+
+        if (erroModeracao) {
+          var pErro = document.createElement('p');
+          pErro.setAttribute('role', 'alert');
+          pErro.className = 'p-gutter-sm rounded-md bg-light-error-container text-light-on-error-container font-body text-body-sm';
+          pErro.textContent = erroModeracao;
+          card.appendChild(pErro);
+        }
 
         if (itensPendentes.length === 0) {
           var pVazio = document.createElement('p');
@@ -252,12 +225,12 @@
 
       var meta = document.createElement('div');
       meta.className = 'font-body text-body-sm text-light-on-surface-variant';
-      meta.textContent = [it.autorNome, it.autorEmail, it.alvo].filter(Boolean).join(' · ');
+      meta.textContent = [it.nome, it.email, it.onde].filter(Boolean).join(' · ');
       li.appendChild(meta);
 
       var corpo = document.createElement('p');
       corpo.className = 'font-body text-body-md text-light-on-surface whitespace-pre-wrap';
-      corpo.textContent = it.texto;
+      corpo.textContent = it.texto || '';
       li.appendChild(corpo);
 
       var acoes = document.createElement('div');
@@ -270,13 +243,27 @@
         b.textContent = rotulo;
         b.addEventListener('click', function () {
           b.disabled = true;
-          var p = it.tipo === 'post'
-            ? EL.supabase.from('comentarios_posts').update({ status: novoStatus }).eq('id', it.id)
-            : EL.supabase.from('avaliacoes').update({ status_comentario: novoStatus }).eq('livro_id', it.livro_id).eq('membro_id', it.membro_id);
-          p.then(function (r) {
-            if (r.error) console.error('moderar:', r.error);
-            carregar();
-          });
+          erroModeracao = '';
+          var args = { p_tipo: it.tipo, p_status: novoStatus };
+          if (it.tipo === 'blog') {
+            args.p_comentario_id = it.comentario_id;
+          } else {
+            args.p_livro_id = it.livro_id;
+            args.p_membro_id = it.membro_id;
+          }
+          EL.supabase.rpc('moderar_comentario', args)
+            .then(function (r) {
+              if (r.error) {
+                console.error('moderar_comentario:', r.error);
+                erroModeracao = TXT_FALHA;
+              }
+              carregar();
+            })
+            .catch(function (err) {
+              console.error('moderar_comentario catch:', err);
+              erroModeracao = TXT_FALHA;
+              carregar();
+            });
         });
         return b;
       }
