@@ -1,5 +1,14 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.9.0] - 2026-12-30
+
+### Adicionado
+- **Botão com a foto e selo no topo do site** (Parte 3.1, revisão 53, opção B): círculo de 34 px com a miniatura da foto de perfil (`membros.foto_path`) ou iniciais em marfim sobre bordô no lugar do ícone de pessoa. Com selo válido, o botão recebe borda dourada `#FDCE66` (2 px), anel dourado de 2,5 px em volta do círculo, medalha de 19 px no canto inferior direito (`role="img"`, `aria-label="Eterno Leitor"`) e *"Eterno Leitor"* (12 px) embaixo do nome (oculto no celular se faltar espaço).
+- **Migração `0023_fundadores_sem_admin.sql`** e teste `teste_fundadores_local.sql` (revisão 54): o contador de fundadores ignora contas de administração, permitindo selo de teste para admins sem ocupar vaga do lote dos 30 nem exibir a etiqueta *"Fundador"*.
+
+### Alterado
+- **Link da O30D Solutions no rodapé** (Parte 1A, revisão 54): *"O30D Solutions"* agora aponta para `https://www.instagram.com/o30dsolutions/` (`target="_blank" rel="noopener"`) em todas as páginas.
+
 ## [1.8.0] - 2026-12-30
 
 ### Adicionado

@@ -131,7 +131,7 @@
       return Promise.all([
         EL.supabase
           .from('membros')
-          .select('id, email, nome, apelido, origem, origem_detalhe, aparece_ranking, papel, boas_vindas_em, criado_em, posts_vistos_em')
+          .select('id, email, nome, apelido, origem, origem_detalhe, aparece_ranking, papel, boas_vindas_em, criado_em, posts_vistos_em, foto_path')
           .eq('id', session.user.id)
           .maybeSingle(),
         EL.supabase

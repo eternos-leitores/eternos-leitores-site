@@ -158,11 +158,21 @@
     var slotContaHtml = '';
     if (!carregando) {
       if (logado) {
+        var iniciaisTopo = (EL.formato && EL.formato.iniciaisNome) ? EL.formato.iniciaisNome(nome) : (nome ? nome.charAt(0).toUpperCase() : '?');
         slotContaHtml =
-          '<a href="/perfil.html" class="inline-flex items-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full bg-light-primary-container text-light-secondary-container border border-gold-accent/40 font-label text-label-md hover:bg-burgundy-deep transition-colors">' +
-            iconeSvg('person', 'text-[18px]') +
-            '<span class="max-w-[120px] truncate">' + escaparHtml(nome) + '</span>' +
-            '<span id="el-topo-selo-slot" class="inline-flex items-center"></span>' +
+          '<a id="el-topo-conta-btn" href="/perfil.html" class="inline-flex items-center gap-gutter-xs min-h-[48px] px-2.5 pr-3.5 rounded-full bg-light-primary-container text-light-secondary-container border border-gold-accent/40 font-label text-label-md hover:bg-burgundy-deep transition-colors">' +
+            '<span id="el-topo-avatar-wrap" class="relative inline-flex items-center justify-center w-[34px] h-[34px] shrink-0">' +
+              '<span id="el-topo-avatar-circulo" class="w-[34px] h-[34px] rounded-full overflow-hidden bg-light-primary text-light-on-primary inline-flex items-center justify-center font-headline text-[13px] font-semibold">' +
+                '<span id="el-topo-avatar-iniciais">' + escaparHtml(iniciaisTopo) + '</span>' +
+              '</span>' +
+              '<span id="el-topo-selo-medalha" hidden role="img" aria-label="Eterno Leitor" title="Eterno Leitor" class="absolute -bottom-1 -right-1 w-[19px] h-[19px] rounded-full bg-light-primary flex items-center justify-center">' +
+                '<svg class="el-icone w-[15px] h-[15px] text-gold-accent" aria-hidden="true"><use href="/img/icones.svg#workspace_premium"></use></svg>' +
+              '</span>' +
+            '</span>' +
+            '<span class="flex flex-col leading-tight min-w-0">' +
+              '<span class="max-w-[120px] truncate">' + escaparHtml(nome) + '</span>' +
+              '<span id="el-topo-selo-legenda" hidden class="hidden sm:block text-[12px] leading-none text-gold-accent font-normal">Eterno Leitor</span>' +
+            '</span>' +
           '</a>';
       } else {
         slotContaHtml =
@@ -254,7 +264,7 @@
 
     return (
       '<div class="flex flex-col sm:flex-row items-center justify-between gap-gutter-md text-light-on-surface-variant">' +
-        '<p class="font-body text-body-sm">Desenvolvido por O30D Solutions · v' + escaparHtml(versao) + '</p>' +
+        '<p class="font-body text-body-sm">Desenvolvido por <a href="https://www.instagram.com/o30dsolutions/" target="_blank" rel="noopener" class="underline underline-offset-4 hover:text-light-primary">O30D Solutions</a> · v' + escaparHtml(versao) + '</p>' +
         redesHtml +
         '<div class="flex flex-wrap items-center justify-center gap-gutter-md">' +
           botaoInstalar +
@@ -290,11 +300,39 @@
     if (variante === 'admin' && !est.carregando && EL.sessao && EL.sessao.ehAdmin()) {
       atualizarBadgeComentarios();
     }
-    if (variante !== 'admin' && !est.carregando && est.logado && EL.selo && EL.selo.carregarMeuSelo) {
-      EL.selo.carregarMeuSelo().then(function (s) {
-        var slot = document.getElementById('el-topo-selo-slot');
-        if (slot && s && s.valido) slot.innerHTML = EL.selo.htmlMarca();
-      });
+    if (variante !== 'admin' && !est.carregando && est.logado) {
+      var fotoPath = est.membro && est.membro.foto_path ? String(est.membro.foto_path) : '';
+      if (fotoPath && EL.supabase && EL.supabase.storage) {
+        EL.supabase.storage.from('fotos-perfil').createSignedUrl(fotoPath, 3600).then(function (res) {
+          var circulo = document.getElementById('el-topo-avatar-circulo');
+          if (!circulo || res.error || !res.data || !res.data.signedUrl) return;
+          var img = document.createElement('img');
+          img.src = res.data.signedUrl;
+          img.alt = '';
+          img.className = 'w-full h-full object-cover';
+          circulo.innerHTML = '';
+          circulo.appendChild(img);
+        }).catch(function () {});
+      }
+      if (EL.selo && EL.selo.carregarMeuSelo) {
+        EL.selo.carregarMeuSelo().then(function (s) {
+          if (!s || !s.valido) return;
+          var btn = document.getElementById('el-topo-conta-btn');
+          var circulo = document.getElementById('el-topo-avatar-circulo');
+          var medalha = document.getElementById('el-topo-selo-medalha');
+          var legenda = document.getElementById('el-topo-selo-legenda');
+          if (btn) {
+            btn.classList.remove('border', 'border-gold-accent/40');
+            btn.classList.add('border-2', 'border-[#FDCE66]');
+            btn.style.borderColor = '#FDCE66';
+          }
+          if (circulo) {
+            circulo.style.boxShadow = '0 0 0 2.5px #FDCE66';
+          }
+          if (medalha) medalha.hidden = false;
+          if (legenda) legenda.hidden = false;
+        });
+      }
     }
   }
 
