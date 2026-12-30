@@ -11,22 +11,22 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Eternos Leitores">
-  <link rel="stylesheet" href="/css/estilo.css?v=1.6.0">
-  <script src="/js/config.js?v=1.6.0" defer></script>
-  <script src="/vendor/supabase.js?v=1.6.0" defer></script>
-  <script src="/js/nucleo/cliente.js?v=1.6.0" defer></script>
-  <script src="/js/nucleo/formato.js?v=1.6.0" defer></script>
-  <script src="/js/nucleo/modulos.js?v=1.6.0" defer></script>
-  <script src="/js/nucleo/sessao.js?v=1.6.0" defer></script>
-  <script src="/js/nucleo/layout.js?v=1.6.0" defer></script>
-  <script src="/js/nucleo/instalar.js?v=1.6.0" defer></script>
-  <script src="/js/nucleo/fotos.js?v=1.6.0" defer></script>
-  <script src="/js/modulos/destaque_video.js?v=1.6.0" defer></script>
-  <script src="/js/nucleo/incorporar.js?v=1.6.0" defer></script>
-  <script src="/js/modulos/presenca.js?v=1.6.0" defer></script>
-  <script src="/js/modulos/redes.js?v=1.6.0" defer></script>
-  <script src="/js/modulos/biblioteca.js?v=1.6.0" defer></script>
-  <script src="/vendor/alpine.min.js?v=1.6.0" defer></script>
+  <link rel="stylesheet" href="/css/estilo.css?v=1.7.0">
+  <script src="/js/config.js?v=1.7.0" defer></script>
+  <script src="/vendor/supabase.js?v=1.7.0" defer></script>
+  <script src="/js/nucleo/cliente.js?v=1.7.0" defer></script>
+  <script src="/js/nucleo/formato.js?v=1.7.0" defer></script>
+  <script src="/js/nucleo/modulos.js?v=1.7.0" defer></script>
+  <script src="/js/nucleo/sessao.js?v=1.7.0" defer></script>
+  <script src="/js/nucleo/layout.js?v=1.7.0" defer></script>
+  <script src="/js/nucleo/instalar.js?v=1.7.0" defer></script>
+  <script src="/js/nucleo/fotos.js?v=1.7.0" defer></script>
+  <script src="/js/modulos/destaque_video.js?v=1.7.0" defer></script>
+  <script src="/js/nucleo/incorporar.js?v=1.7.0" defer></script>
+  <script src="/js/modulos/presenca.js?v=1.7.0" defer></script>
+  <script src="/js/modulos/redes.js?v=1.7.0" defer></script>
+  <script src="/js/modulos/biblioteca.js?v=1.7.0" defer></script>
+  <script src="/vendor/alpine.min.js?v=1.7.0" defer></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="padrao">
 
@@ -126,22 +126,12 @@
               <span class="font-label text-label-lg">Ver página do livro</span>
               <svg class="el-icone text-[18px]" aria-hidden="true"><use href="/img/icones.svg#arrow_forward"></use></svg>
             </a>
-            <a href="/biblioteca.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors">
-              <span class="font-label text-label-lg">Ver livros do semestre</span>
-            </a>
           </div>
         </div>
       </article>
 
-      <!-- Sem livro do mês: apenas o botão "Ver livros do semestre" (Parte 3.2) -->
-      <div x-show="semLivroAtual" class="lg:col-span-7 flex items-center">
-        <a href="/biblioteca.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant hover:bg-light-surface-container transition-colors">
-          <span class="font-label text-label-lg">Ver livros do semestre</span>
-        </a>
-      </div>
-
-      <!-- Próximo encontro (sempre sem link de reunião na página pública) -->
-      <article class="lg:col-span-5 bg-light-primary-container text-light-on-primary-container rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md">
+      <!-- Próximo encontro (ocupa a linha inteira quando não há livro do mês) -->
+      <article :class="classeProximoEncontro">
         <div class="flex flex-col gap-gutter-sm">
           <div class="flex items-center gap-gutter-sm text-light-secondary-container">
             <svg class="el-icone text-[22px]" aria-hidden="true"><use href="/img/icones.svg#calendar_month"></use></svg>
@@ -175,11 +165,11 @@
       </article>
     </section>
 
-    <!-- Livros do semestre (quando publicados) -->
+    <!-- Leituras do ano (revisão 50: ano tirado dos livros publicados) -->
     <section x-show="temLivrosSemestre" aria-labelledby="carousel-title" class="flex flex-col gap-gutter-md">
       <div class="flex items-baseline justify-between gap-gutter-md">
-        <h2 id="carousel-title" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-primary">
-          Livros do semestre
+        <h2 id="carousel-title" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-primary" x-text="tituloListaLivros">
+          Leituras de 2027
         </h2>
         <a href="/biblioteca.html" class="inline-flex items-center min-h-[48px] font-label text-label-md text-light-primary underline underline-offset-4">
           Ver todos

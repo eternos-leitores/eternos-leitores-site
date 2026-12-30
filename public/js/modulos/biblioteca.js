@@ -67,6 +67,7 @@
         livroAtual: null,
         proximoEncontro: null,
         livrosSemestre: [],
+        anoLeituras: 2027,
         ultimoPost: null,
         playlistItem: null,
         videosRecentes: [],
@@ -172,8 +173,27 @@
                 var lista = resLivros.data.map(function (l) {
                   return montarLivroView(l, '', mapaMes[l.id], mapaMedias[l.id]);
                 });
-                self.livrosSemestre = lista.slice(0, 6);
                 self.livroAtual = lista.find(function (l) { return l.ehAtual; }) || null;
+
+                // Revisão 50: ano atual de Brasília se houver livro publicado nele; senão, o primeiro ano seguinte que tiver.
+                var anoAtualBr = parseInt(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }).slice(0, 4), 10);
+                var anosComLivros = {};
+                lista.forEach(function (l) {
+                  var m = String(l.mes_leitura || '').match(/^(\d{4})-(\d{2})/);
+                  if (m) anosComLivros[parseInt(m[1], 10)] = true;
+                });
+                var anosOrd = Object.keys(anosComLivros).map(Number).sort(function (a, b) { return a - b; });
+                var anoAlvo = anoAtualBr;
+                if (anosComLivros[anoAtualBr]) {
+                  anoAlvo = anoAtualBr;
+                } else {
+                  var proximo = anosOrd.find(function (a) { return a > anoAtualBr; });
+                  anoAlvo = proximo || (anosOrd.length > 0 ? anosOrd[0] : anoAtualBr);
+                }
+                self.anoLeituras = anoAlvo;
+                self.livrosSemestre = lista.filter(function (l) {
+                  return String(l.mes_leitura || '').slice(0, 4) === String(anoAlvo);
+                });
               }
               if (!resEnc.error && Array.isArray(resEnc.data) && resEnc.data.length > 0) {
                 var e = resEnc.data[0];
@@ -266,6 +286,11 @@
         livroAtualSinopse: function () { return this.livroAtual ? this.livroAtual.sinopse : ''; },
         temProximoEncontro: function () { return Boolean(this.proximoEncontro); },
         semProximoEncontro: function () { return !this.proximoEncontro; },
+        classeProximoEncontro: function () {
+          var base = 'bg-light-primary-container text-light-on-primary-container rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md';
+          return (this.livroAtual ? 'lg:col-span-5 ' : 'lg:col-span-12 ') + base;
+        },
+        tituloListaLivros: function () { return 'Leituras de ' + this.anoLeituras; },
         temLivrosSemestre: function () { return this.livrosSemestre.length > 0; },
         temUltimoPost: function () { return Boolean(this.ultimoPost); },
         ultimoPostData: function () { return this.ultimoPost ? this.ultimoPost.dataTexto : ''; },

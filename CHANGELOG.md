@@ -1,5 +1,19 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.7.0] - 2026-12-30
+
+### Adicionado
+- **Apagar post e tirar/mostrar no site no painel do blog** (`admin/blog.html`, Parte 3.12, revisão 50):
+  - Posts publicados têm *"Tirar do site"* (`publicado = false`, mantendo `publicado_em` e comentários) e *"Apagar post"*.
+  - Posts fora do site têm *"Mostrar no site"* (`publicado = true`) e *"Apagar post"*; rascunhos e agendados têm *"Apagar post"*.
+  - Confirmação com o título real (*"Apagar o post \"...\" de vez? Os comentários dele também somem. Isso não pode ser desfeito."*), botões *"Apagar"* e *"Cancelar"*, exclusão com `.select()` e remoção da capa `posts/<slug>.webp` do Storage (erros de Storage só no `console.error`).
+
+### Alterado
+- **Início: lista *"Leituras de \<ano\>"*** (Parte 3.2, item 5, revisão 50): título dinâmico calculado a partir dos livros publicados com `mes_leitura` (ano atual de Brasília se houver livro nele, senão o primeiro ano seguinte que tiver), exibindo todos os livros com mês daquele ano em ordem (sem livros sem mês).
+
+### Removido
+- Botão *"Ver livros do semestre"* removido do Início (tanto de dentro da caixa do livro do mês quanto de fora dela). Sem livro do mês, o cartão do próximo encontro ocupa a linha inteira (`lg:col-span-12`).
+
 ## [1.6.0] - 2026-12-30
 
 ### Adicionado

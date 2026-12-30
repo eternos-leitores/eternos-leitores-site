@@ -68,10 +68,23 @@
               if (res.error) throw res.error;
               self.posts = (res.data || []).map(function (p) {
                 var status = 'Rascunho';
+                var agendado = false;
+                var publicadoNoAr = false;
                 if (p.publicado && p.publicado_em) {
-                  status = new Date(p.publicado_em).getTime() > agoraMs ? 'Agendado' : 'Publicado';
+                  agendado = new Date(p.publicado_em).getTime() > agoraMs;
+                  status = agendado ? 'Agendado' : 'Publicado';
+                  publicadoNoAr = !agendado;
+                } else if (!p.publicado && p.publicado_em) {
+                  status = 'Fora do site';
                 }
-                return Object.assign({}, p, { statusTexto: status });
+                return Object.assign({}, p, {
+                  statusTexto: status,
+                  podeTirarDoSite: publicadoNoAr,
+                  podeMostrarNoSite: Boolean(!p.publicado && p.publicado_em),
+                  confirmandoApagar: false,
+                  naoConfirmandoApagar: true,
+                  confirmacaoApagarTexto: 'Apagar o post "' + (p.titulo || '') + '" de vez? Os comentários dele também somem. Isso não pode ser desfeito.'
+                });
               });
             });
         },
@@ -87,7 +100,7 @@
         },
 
         editarPost: function (postArg) {
-          var p = postArg || this.p;
+          var p = (postArg && postArg.id !== undefined) ? postArg : this.p;
           if (!p) return;
           this.form = {
             id: p.id,
@@ -106,6 +119,94 @@
           this.atualizarPreview();
           this.mensagem = '';
           this.erro = '';
+        },
+
+        tirarPostDoSite: function () {
+          var alvo = this.p;
+          if (!alvo || !EL.supabase) return;
+          var self = this;
+          this.mensagem = '';
+          this.erro = '';
+          EL.supabase.from('posts').update({ publicado: false }).eq('id', alvo.id).select()
+            .then(function (res) {
+              if (res.error) throw res.error;
+              return self.carregarLista();
+            })
+            .then(function () {
+              self.mensagem = 'Alterações salvas!';
+            })
+            .catch(function (err) {
+              console.error('tirar post do site:', err);
+              self.erro = 'Não deu para salvar agora. Tente de novo em instantes.';
+            });
+        },
+
+        mostrarPostNoSite: function () {
+          var alvo = this.p;
+          if (!alvo || !EL.supabase) return;
+          var self = this;
+          this.mensagem = '';
+          this.erro = '';
+          EL.supabase.from('posts').update({ publicado: true }).eq('id', alvo.id).select()
+            .then(function (res) {
+              if (res.error) throw res.error;
+              return self.carregarLista();
+            })
+            .then(function () {
+              self.mensagem = 'Alterações salvas!';
+            })
+            .catch(function (err) {
+              console.error('mostrar post no site:', err);
+              self.erro = 'Não deu para salvar agora. Tente de novo em instantes.';
+            });
+        },
+
+        pedirConfirmacaoApagar: function () {
+          var alvo = this.p;
+          if (!alvo) return;
+          this.posts.forEach(function (x) {
+            var eh = x.id === alvo.id;
+            x.confirmandoApagar = eh;
+            x.naoConfirmandoApagar = !eh;
+          });
+          this.mensagem = '';
+          this.erro = '';
+        },
+
+        cancelarApagarPost: function () {
+          this.posts.forEach(function (x) {
+            x.confirmandoApagar = false;
+            x.naoConfirmandoApagar = true;
+          });
+        },
+
+        confirmarApagarPost: function () {
+          var alvo = this.p;
+          if (!alvo || !EL.supabase) return;
+          var self = this;
+          this.mensagem = '';
+          this.erro = '';
+          EL.supabase.from('posts').delete().eq('id', alvo.id).select()
+            .then(function (res) {
+              if (res.error || !Array.isArray(res.data) || res.data.length === 0) {
+                console.error('apagar post:', res.error || 'nenhuma linha removida');
+                self.erro = 'Não deu para apagar agora. Tente de novo em instantes.';
+                return;
+              }
+              var slugRemovido = res.data[0].slug || alvo.slug || '';
+              if (slugRemovido) {
+                EL.supabase.storage.from('site').remove(['posts/' + slugRemovido + '.webp'])
+                  .catch(function (errSt) { console.error('remover capa post:', errSt); });
+              }
+              if (self.form.id === alvo.id) self.novoPost();
+              return self.carregarLista().then(function () {
+                self.mensagem = 'Post apagado.';
+              });
+            })
+            .catch(function (err) {
+              console.error('apagar post catch:', err);
+              self.erro = 'Não deu para apagar agora. Tente de novo em instantes.';
+            });
         },
 
         marcarSlugManual: function () {
