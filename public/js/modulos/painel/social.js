@@ -114,34 +114,33 @@
         var img = document.createElement('img');
         img.src = fotoUrl;
         img.alt = estado.foto_alt || estado.titulo;
-        img.className = 'w-48 aspect-video object-cover rounded-md border border-light-outline-variant shrink-0';
+        img.className = 'w-48 h-auto rounded-md border border-light-outline-variant shrink-0';
         rowF.appendChild(img);
       }
-      var lblFotoIn = document.createElement('label');
-      lblFotoIn.className = 'inline-flex items-center justify-center min-h-[44px] px-gutter-md rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant cursor-pointer font-label text-label-md';
-      var spF = document.createElement('span');
-      spF.textContent = 'Foto';
-      lblFotoIn.appendChild(spF);
       var inFoto = document.createElement('input');
       inFoto.type = 'file';
+      inFoto.id = 'destaque-foto';
       inFoto.accept = 'image/jpeg,image/png,image/webp';
-      inFoto.disabled = estado.enviando;
       inFoto.className = 'sr-only';
       inFoto.addEventListener('change', function (ev) {
         var arq = ev.target && ev.target.files ? ev.target.files[0] : null;
-        if (!arq || !EL.fotos) return;
+        if (!arq || !EL.fotos || estado.enviando) return;
         estado.erro = '';
         estado.msg = '';
         estado.enviando = true;
         var antiga = estado.foto_path;
-        var novoPath = 'destaque/' + EL.fotos.nomeAleatorioWebp();
-        EL.fotos.reduzirLargura(arq, 1200, 0.82)
-          .then(function (blob) {
-            return EL.supabase.storage.from('site').upload(novoPath, blob, { contentType: 'image/webp', upsert: true });
+        var novoPath = '';
+        EL.fotos.reduzirLarguraComMedidas(arq, 1200, 0.82)
+          .then(function (resImg) {
+            var base = EL.fotos.nomeAleatorioWebp().replace(/\.webp$/i, '');
+            novoPath = 'destaque/' + base + '-' + resImg.width + 'x' + resImg.height + '.webp';
+            return EL.supabase.storage.from('site').upload(novoPath, resImg.blob, { contentType: 'image/webp', upsert: true });
           })
           .then(function (resUp) {
             if (resUp.error) throw resUp.error;
-            return EL.supabase.from('destaque_inicio').update({ foto_path: novoPath }).eq('id', 1);
+            var payload = { foto_path: novoPath };
+            if (estado.video_path) payload.video_path = estado.video_path;
+            return EL.supabase.from('destaque_inicio').update(payload).eq('id', 1);
           })
           .then(function (resDb) {
             if (resDb.error) throw resDb.error;
@@ -160,7 +159,11 @@
             pintar();
           });
       });
-      lblFotoIn.appendChild(inFoto);
+      var lblFotoIn = document.createElement('label');
+      lblFotoIn.setAttribute('for', 'destaque-foto');
+      lblFotoIn.className = 'inline-flex items-center justify-center min-h-[44px] px-gutter-md rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant cursor-pointer font-label text-label-md';
+      lblFotoIn.textContent = 'Foto';
+      rowF.appendChild(inFoto);
       rowF.appendChild(lblFotoIn);
       blocoFoto.appendChild(rowF);
       card.appendChild(blocoFoto);
@@ -184,26 +187,22 @@
         preview.muted = true;
         preview.controls = true;
         preview.playsInline = true;
-        preview.className = 'w-full max-w-sm aspect-video object-cover rounded-md border border-light-outline-variant';
+        preview.className = 'w-full max-w-sm aspect-video object-contain rounded-md border border-light-outline-variant';
+        preview.style.backgroundColor = '#4A0007';
         blocoVideo.appendChild(preview);
       }
 
       var rowV = document.createElement('div');
       rowV.className = 'flex flex-wrap items-center gap-gutter-sm';
 
-      var lblVidIn = document.createElement('label');
-      lblVidIn.className = 'inline-flex items-center justify-center min-h-[44px] px-gutter-md rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant cursor-pointer font-label text-label-md';
-      var spV = document.createElement('span');
-      spV.textContent = 'Vídeo curto (opcional)';
-      lblVidIn.appendChild(spV);
       var inVideo = document.createElement('input');
       inVideo.type = 'file';
-      inVideo.accept = 'video/mp4';
-      inVideo.disabled = estado.enviando || !estado.foto_path;
+      inVideo.id = 'destaque-video';
+      inVideo.accept = 'video/mp4,.mp4';
       inVideo.className = 'sr-only';
       inVideo.addEventListener('change', function (ev) {
         var arq = ev.target && ev.target.files ? ev.target.files[0] : null;
-        if (!arq || !estado.foto_path) return;
+        if (!arq || estado.enviando) return;
         estado.erro = '';
         estado.msg = '';
         estado.enviando = true;
@@ -219,16 +218,19 @@
           })
           .then(function (resUp) {
             if (resUp.error) throw resUp.error;
+            if (!estado.foto_path) {
+              return { error: null, pendenteFoto: true };
+            }
             return EL.supabase.from('destaque_inicio').update({ video_path: novoPath }).eq('id', 1);
           })
           .then(function (resDb) {
-            if (resDb.error) throw resDb.error;
+            if (resDb && resDb.error) throw resDb.error;
             if (antigo && antigo !== novoPath) {
               EL.supabase.storage.from('site').remove([antigo]).catch(function () {});
             }
             estado.video_path = novoPath;
             estado.enviando = false;
-            estado.msg = TXT_SALVO;
+            estado.msg = (resDb && resDb.pendenteFoto) ? '' : TXT_SALVO;
             pintar();
           })
           .catch(function (err) {
@@ -238,7 +240,11 @@
             pintar();
           });
       });
-      lblVidIn.appendChild(inVideo);
+      var lblVidIn = document.createElement('label');
+      lblVidIn.setAttribute('for', 'destaque-video');
+      lblVidIn.className = 'inline-flex items-center justify-center min-h-[44px] px-gutter-md rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant cursor-pointer font-label text-label-md';
+      lblVidIn.textContent = 'Vídeo curto (opcional)';
+      rowV.appendChild(inVideo);
       rowV.appendChild(lblVidIn);
 
       if (estado.video_path) {

@@ -59,8 +59,8 @@
     });
   }
 
-  // Redimensiona para no máximo maxLargura px mantendo proporção (destaque do Início: 1200 px, 0.82).
-  function reduzirLargura(arquivo, maxLargura, qualidade) {
+  // Redimensiona para no máximo maxLargura px mantendo proporção, devolvendo blob e medidas reais.
+  function reduzirLarguraComMedidas(arquivo, maxLargura, qualidade) {
     return validarArquivo(arquivo).then(carregarImagem).then(function (img) {
       var w = img.naturalWidth || maxLargura;
       var h = img.naturalHeight || maxLargura;
@@ -70,7 +70,16 @@
       canvas.height = Math.max(1, Math.round(h * escala));
       var ctx = canvas.getContext('2d');
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      return canvasParaWebp(canvas, qualidade || 0.82);
+      return canvasParaWebp(canvas, qualidade || 0.82).then(function (blob) {
+        return { blob: blob, width: canvas.width, height: canvas.height };
+      });
+    });
+  }
+
+  // Redimensiona para no máximo maxLargura px mantendo proporção (destaque do Início: 1200 px, 0.82).
+  function reduzirLargura(arquivo, maxLargura, qualidade) {
+    return reduzirLarguraComMedidas(arquivo, maxLargura, qualidade).then(function (res) {
+      return res.blob;
     });
   }
 
@@ -154,6 +163,7 @@
     MSG_GRANDE_DEMAIS: MSG_GRANDE_DEMAIS,
     nomeAleatorioWebp: nomeAleatorioWebp,
     reduzirLargura: reduzirLargura,
+    reduzirLarguraComMedidas: reduzirLarguraComMedidas,
     cortarQuadrado: cortarQuadrado,
     assinarFotosPerfil: assinarFotosPerfil,
     urlPublicaSite: urlPublicaSite,

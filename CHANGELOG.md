@@ -1,5 +1,13 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.5.2] - 2026-12-30
+
+### Corrigido
+- **Botão do vídeo no destaque do painel** (Parte 3.20, item 1, revisão 41): ligado com `<label for="destaque-video">` e `<input type="file" id="destaque-video" accept="video/mp4,.mp4" class="sr-only">` (e o mesmo padrão para `destaque-foto`), sem `disabled` por falta de foto (apenas o botão *"Salvar alterações"* fica desabilitado quando há vídeo sem foto).
+- **Foto do destaque sem corte no painel e no Início** (Partes 3.17, item 1, e 3.20, item 2, revisão 41):
+  - No painel, a prévia da foto exibe a imagem inteira (`h-auto`, sem `aspect-video` nem `object-cover`), a prévia do vídeo usa `object-contain` com fundo bordô `#4A0007` e o upload grava as dimensões reais no nome (`destaque/<aleatório>-<largura>x<altura>.webp`).
+  - No Início, sem vídeo não há caixa 16:9 (foto inteira com `width: 100%; height: auto` e atributos `width`/`height` lidos do nome do arquivo, ou `aspect-ratio` ao carregar para arquivos antigos); com vídeo, a caixa 16:9 usa fundo bordô `#4A0007` e `object-contain` tanto no `<video>` quanto na foto de reserva/economia de dados.
+
 ## [1.5.1] - 2026-12-30
 
 ### Removido
