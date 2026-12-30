@@ -22,22 +22,32 @@
     function carregar() {
       var logado = Boolean(EL.sessao && EL.sessao.estado && EL.sessao.estado.logado);
       var boasVindasOk = Boolean(logado && EL.sessao.estado.membro && EL.sessao.estado.membro.boas_vindas_em);
+      var ehAdmin = Boolean(EL.sessao && EL.sessao.ehAdmin && EL.sessao.ehAdmin());
       if (!logado || !boasVindasOk) {
-        pintar([], {}, false);
+        pintar([], {}, false, false);
         return;
       }
-      EL.supabase.rpc('comentarios_do_post', { p_post: postId }).then(function (res) {
-        var lista = (!res.error && Array.isArray(res.data)) ? res.data : [];
+      Promise.all([
+        EL.supabase.rpc('comentarios_do_post', { p_post: postId }),
+        ehAdmin ? EL.supabase.rpc('comentarios_moderacao', { p_status: 'aprovado' }) : Promise.resolve({ data: [] })
+      ]).then(function (res) {
+        var lista = (!res[0].error && Array.isArray(res[0].data)) ? res[0].data : [];
+        var aprovadosSet = {};
+        if (!res[1].error && Array.isArray(res[1].data)) {
+          res[1].data.forEach(function (m) {
+            if (m.tipo === 'blog' && m.comentario_id) aprovadosSet[m.comentario_id] = true;
+          });
+        }
         var caminhos = lista.map(function (c) { return c.foto_path; }).filter(Boolean);
         return (EL.fotos ? EL.fotos.assinarFotosPerfil(caminhos) : Promise.resolve({})).then(function (mapaFotos) {
-          pintar(lista, mapaFotos, true);
+          pintar(lista, mapaFotos, true, ehAdmin, aprovadosSet);
         });
       }).catch(function (err) {
         console.error('comentarios carregar:', err);
       });
     }
 
-    function pintar(lista, mapaFotos, podeComentar) {
+    function pintar(lista, mapaFotos, podeComentar, ehAdmin, aprovadosSet) {
       var section = document.createElement('section');
       section.className = 'bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md';
 
@@ -135,7 +145,7 @@
                 bNao.textContent = 'Cancelar';
                 bNao.addEventListener('click', function () {
                   estado.confirmarId = null;
-                  pintar(lista, mapaFotos, true);
+                  pintar(lista, mapaFotos, true, ehAdmin, aprovadosSet);
                 });
                 ac.appendChild(bSim);
                 ac.appendChild(bNao);
@@ -146,11 +156,32 @@
                 bDel.textContent = 'Apagar';
                 bDel.addEventListener('click', function () {
                   estado.confirmarId = c.id;
-                  pintar(lista, mapaFotos, true);
+                  pintar(lista, mapaFotos, true, ehAdmin, aprovadosSet);
                 });
                 ac.appendChild(bDel);
               }
               body.appendChild(ac);
+            }
+            if (ehAdmin && aprovadosSet && aprovadosSet[c.id]) {
+              var bOc = document.createElement('button');
+              bOc.type = 'button';
+              bOc.className = 'self-start mt-1 font-label text-label-sm text-light-error underline underline-offset-4';
+              bOc.textContent = 'Ocultar';
+              bOc.addEventListener('click', function () {
+                bOc.disabled = true;
+                EL.supabase.rpc('moderar_comentario', {
+                  p_tipo: 'blog',
+                  p_status: 'oculto',
+                  p_comentario_id: c.id
+                }).then(function (r) {
+                  if (r.error) {
+                    console.error('ocultar comentario:', r.error);
+                    estado.erro = TXT_FALHA;
+                  }
+                  carregar();
+                });
+              });
+              body.appendChild(bOc);
             }
             li.appendChild(body);
             ul.appendChild(li);

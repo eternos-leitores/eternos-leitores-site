@@ -73,6 +73,7 @@
         { href: '/admin/encontros.html', rotulo: 'Encontros' },
         { href: '/admin/calendario.html', rotulo: 'Calendário' },
         { href: '/admin/blog.html', rotulo: 'Blog' },
+        { href: '/admin/comentarios.html', rotulo: 'Comentários para aprovar', badgeComentarios: true },
         { href: '/admin/redes.html', rotulo: 'Redes' }
       ];
       var subNav = (!carregando && ehAdmin)
@@ -82,9 +83,12 @@
                 abasAdmin.map(function (a) {
                   var ativo = linkAtivo(a.href);
                   var cls = ativo
-                    ? 'shrink-0 min-h-[44px] inline-flex items-center font-label text-label-md text-light-secondary-container underline underline-offset-4'
-                    : 'shrink-0 min-h-[44px] inline-flex items-center font-label text-label-md text-light-on-primary/90 hover:text-light-secondary-container';
-                  return '<a href="' + a.href + '"' + (ativo ? ' aria-current="page"' : '') + ' class="' + cls + '">' + a.rotulo + '</a>';
+                    ? 'shrink-0 min-h-[44px] inline-flex items-center gap-1.5 font-label text-label-md text-light-secondary-container underline underline-offset-4'
+                    : 'shrink-0 min-h-[44px] inline-flex items-center gap-1.5 font-label text-label-md text-light-on-primary/90 hover:text-light-secondary-container';
+                  var badge = a.badgeComentarios
+                    ? '<span id="el-badge-comentarios-nav" hidden class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-[11px] font-semibold tabular-nums"></span>'
+                    : '';
+                  return '<a href="' + a.href + '"' + (ativo ? ' aria-current="page"' : '') + ' class="' + cls + '"><span>' + a.rotulo + '</span>' + badge + '</a>';
                 }).join('') +
               '</div>' +
             '</div>'
@@ -284,6 +288,26 @@
     if (EL.instalar && EL.instalar.atualizar) {
       EL.instalar.atualizar();
     }
+    if (variante === 'admin' && !est.carregando && EL.sessao && EL.sessao.ehAdmin()) {
+      atualizarBadgeComentarios();
+    }
+  }
+
+  function atualizarBadgeComentarios() {
+    if (!EL.supabase || !EL.sessao || !EL.sessao.ehAdmin()) return;
+    EL.supabase.rpc('comentarios_para_aprovar').then(function (res) {
+      var badge = document.getElementById('el-badge-comentarios-nav');
+      if (!badge) return;
+      var n = (!res.error && typeof res.data === 'number') ? res.data : 0;
+      if (n > 0) {
+        var label = n === 1 ? '1 comentário para aprovar' : (n + ' comentários para aprovar');
+        badge.textContent = String(n);
+        badge.setAttribute('aria-label', label);
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
+    }).catch(function () {});
   }
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -297,5 +321,8 @@
     }
   });
 
-  EL.layout = { renderizar: renderizarLayout };
+  EL.layout = {
+    renderizar: renderizarLayout,
+    atualizarBadgeComentarios: atualizarBadgeComentarios
+  };
 })();

@@ -55,6 +55,7 @@
     function carregar() {
       var logado = Boolean(EL.sessao && EL.sessao.estado && EL.sessao.estado.logado);
       var boasVindasOk = Boolean(logado && EL.sessao.estado.membro && EL.sessao.estado.membro.boas_vindas_em);
+      var ehAdmin = Boolean(EL.sessao && EL.sessao.ehAdmin && EL.sessao.ehAdmin());
       var uid = (logado && EL.sessao.estado.usuario) ? EL.sessao.estado.usuario.id : null;
 
       var promessas = [
@@ -65,7 +66,10 @@
           : Promise.resolve({ data: null }),
         boasVindasOk
           ? EL.supabase.from('avaliacoes').select('estrelas, comentario, status_comentario').eq('livro_id', livroId).eq('membro_id', uid).maybeSingle()
-          : Promise.resolve({ data: null })
+          : Promise.resolve({ data: null }),
+        ehAdmin
+          ? EL.supabase.rpc('comentarios_moderacao', { p_status: 'aprovado' })
+          : Promise.resolve({ data: [] })
       ];
 
       Promise.all(promessas).then(function (res) {
@@ -73,18 +77,21 @@
         var lista = (!res[1].error && Array.isArray(res[1].data)) ? res[1].data : [];
         var leituraRow = (!res[2].error && res[2].data) ? res[2].data : null;
         var minhaAv = (!res[3].error && res[3].data) ? res[3].data : null;
+        var aprovadosMod = (!res[4].error && Array.isArray(res[4].data))
+          ? res[4].data.filter(function (m) { return m.tipo === 'avaliacao' && Number(m.livro_id) === Number(livroId); })
+          : [];
         var concluiu = Boolean(leituraRow && leituraRow.situacao === 'concluido');
 
         var caminhosFotos = lista.map(function (it) { return it.foto_path; }).filter(Boolean);
         return (EL.fotos ? EL.fotos.assinarFotosPerfil(caminhosFotos) : Promise.resolve({})).then(function (mapaFotos) {
-          pintar(mediaRow, lista, mapaFotos, logado, boasVindasOk, concluiu, minhaAv);
+          pintar(mediaRow, lista, mapaFotos, logado, boasVindasOk, concluiu, minhaAv, ehAdmin, aprovadosMod);
         });
       }).catch(function (err) {
         console.error('avaliacoes carregar:', err);
       });
     }
 
-    function pintar(mediaRow, lista, mapaFotos, logado, boasVindasOk, concluiu, minhaAv) {
+    function pintar(mediaRow, lista, mapaFotos, logado, boasVindasOk, concluiu, minhaAv, ehAdmin, aprovadosMod) {
       var section = document.createElement('section');
       section.className = 'bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md';
 
@@ -93,15 +100,15 @@
       h2.textContent = TXT_TITULO;
       section.appendChild(h2);
 
-      // Média pública (só >= 3 avaliações)
-      if (mediaRow && mediaRow.total >= 3) {
+      // Média pública (desde a primeira avaliação, revisão 37)
+      if (mediaRow && mediaRow.total >= 1) {
         var mediaDiv = document.createElement('div');
         mediaDiv.className = 'flex flex-wrap items-center gap-gutter-sm';
-        var mediaFormatada = formatarMedia(mediaRow.media);
+        var mediaFormatada = formatarMedia(mediaRow.media).replace(/,0$/, '');
         mediaDiv.appendChild(criarEstrelasLeitura(Number(mediaRow.media), 'Nota ' + mediaFormatada + ' de 5'));
         var mediaTxt = document.createElement('span');
         mediaTxt.className = 'font-body text-body-md text-light-on-surface tabular-nums';
-        mediaTxt.textContent = mediaFormatada + ' de 5 · ' + mediaRow.total + ' avaliações';
+        mediaTxt.textContent = mediaFormatada + ' de 5 · ' + (mediaRow.total === 1 ? '1 avaliação' : (mediaRow.total + ' avaliações'));
         mediaDiv.appendChild(mediaTxt);
         section.appendChild(mediaDiv);
       } else {
@@ -299,6 +306,35 @@
             txt.className = 'font-body text-body-md text-light-on-surface whitespace-pre-wrap';
             txt.textContent = it.comentario || '';
             body.appendChild(txt);
+            if (ehAdmin && Array.isArray(aprovadosMod)) {
+              var matchMod = aprovadosMod.find(function (m) {
+                return m.texto === it.comentario && m.enviado_em === it.atualizado_em;
+              }) || aprovadosMod.find(function (m) {
+                return m.texto === it.comentario;
+              });
+              if (matchMod) {
+                var btnOcultar = document.createElement('button');
+                btnOcultar.type = 'button';
+                btnOcultar.className = 'self-start mt-1 font-label text-label-sm text-light-error underline underline-offset-4';
+                btnOcultar.textContent = 'Ocultar';
+                btnOcultar.addEventListener('click', function () {
+                  btnOcultar.disabled = true;
+                  EL.supabase.rpc('moderar_comentario', {
+                    p_tipo: 'avaliacao',
+                    p_status: 'oculto',
+                    p_livro_id: matchMod.livro_id,
+                    p_membro_id: matchMod.membro_id
+                  }).then(function (r) {
+                    if (r.error) {
+                      console.error('ocultar avaliacao:', r.error);
+                      estado.erro = TXT_FALHA;
+                    }
+                    carregar();
+                  });
+                });
+                body.appendChild(btnOcultar);
+              }
+            }
             li.appendChild(body);
             ul.appendChild(li);
           });
