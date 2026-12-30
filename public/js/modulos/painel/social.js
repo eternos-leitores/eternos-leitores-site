@@ -25,35 +25,83 @@
     return 'destaque/' + parte + '.mp4';
   }
 
+  function erroValidacaoLocal(msg) {
+    var err = new Error(msg);
+    err.validacaoLocal = true;
+    return err;
+  }
+
   function validarVideoMp4(arquivo) {
     return new Promise(function (resolve, reject) {
       if (!arquivo) {
-        reject(new Error(TXT_VIDEO_GRANDE));
+        reject(new Error(TXT_FALHA));
         return;
       }
-      if (arquivo.type && arquivo.type !== 'video/mp4') {
-        reject(new Error(TXT_VIDEO_GRANDE));
+      var nome = String(arquivo.name || '');
+      var tipo = String(arquivo.type || '');
+      var ehMp4 = (tipo === 'video/mp4') || /\.mp4$/i.test(nome);
+      if (!ehMp4) {
+        console.warn('destaque video recusado (tipo):', {
+          motivo: 'tipo_invalido',
+          size: arquivo.size,
+          duration: null,
+          type: tipo,
+          name: nome
+        });
+        reject(new Error(TXT_FALHA));
         return;
       }
+      // Tamanho exato em bytes (sem arredondar para KB/MB).
       if (arquivo.size > LIMITE_VIDEO_BYTES) {
-        reject(new Error(TXT_VIDEO_GRANDE));
+        console.warn('destaque video recusado (tamanho):', {
+          motivo: 'tamanho',
+          size: arquivo.size,
+          duration: null,
+          type: tipo,
+          name: nome
+        });
+        reject(erroValidacaoLocal(TXT_VIDEO_GRANDE));
         return;
       }
+      var finalizado = false;
       var url = URL.createObjectURL(arquivo);
       var v = document.createElement('video');
       v.preload = 'metadata';
-      v.onloadedmetadata = function () {
-        var dur = Number(v.duration) || 0;
+
+      var timer = setTimeout(function () {
+        if (finalizado) return;
+        finalizado = true;
         URL.revokeObjectURL(url);
-        if (dur <= 0 || dur > LIMITE_VIDEO_SEGUNDOS) {
-          reject(new Error(TXT_VIDEO_GRANDE));
+        resolve(arquivo);
+      }, 5000);
+
+      v.onloadedmetadata = function () {
+        if (finalizado) return;
+        finalizado = true;
+        clearTimeout(timer);
+        var dur = Number(v.duration);
+        URL.revokeObjectURL(url);
+        // Se duração for NaN, Infinity ou <= 0, não recusa por duração: segue pelo tamanho.
+        if (Number.isFinite(dur) && dur > LIMITE_VIDEO_SEGUNDOS) {
+          console.warn('destaque video recusado (duracao):', {
+            motivo: 'duracao',
+            size: arquivo.size,
+            duration: dur,
+            type: tipo,
+            name: nome
+          });
+          reject(erroValidacaoLocal(TXT_VIDEO_GRANDE));
           return;
         }
         resolve(arquivo);
       };
       v.onerror = function () {
+        if (finalizado) return;
+        finalizado = true;
+        clearTimeout(timer);
         URL.revokeObjectURL(url);
-        reject(new Error(TXT_VIDEO_GRANDE));
+        // Se não foi possível ler os metadados no navegador, segue pelo tamanho.
+        resolve(arquivo);
       };
       v.src = url;
     });
@@ -145,7 +193,7 @@
           .then(function (resDb) {
             if (resDb.error) throw resDb.error;
             if (antiga && antiga !== novoPath) {
-              EL.supabase.storage.from('site').remove([antiga]).catch(function () {});
+              EL.supabase.storage.from('site').remove([antiga]).catch(function () { });
             }
             estado.foto_path = novoPath;
             estado.enviando = false;
@@ -226,7 +274,7 @@
           .then(function (resDb) {
             if (resDb && resDb.error) throw resDb.error;
             if (antigo && antigo !== novoPath) {
-              EL.supabase.storage.from('site').remove([antigo]).catch(function () {});
+              EL.supabase.storage.from('site').remove([antigo]).catch(function () { });
             }
             estado.video_path = novoPath;
             estado.enviando = false;
@@ -236,7 +284,7 @@
           .catch(function (err) {
             estado.enviando = false;
             console.error('destaque video:', err);
-            estado.erro = (err && err.message === TXT_VIDEO_GRANDE) ? TXT_VIDEO_GRANDE : TXT_FALHA;
+            estado.erro = (err && err.validacaoLocal) ? TXT_VIDEO_GRANDE : TXT_FALHA;
             pintar();
           });
       });
@@ -262,7 +310,7 @@
             .then(function (res) {
               if (res.error) throw res.error;
               if (antigo) {
-                EL.supabase.storage.from('site').remove([antigo]).catch(function () {});
+                EL.supabase.storage.from('site').remove([antigo]).catch(function () { });
               }
               estado.video_path = '';
               estado.enviando = false;
@@ -408,6 +456,6 @@
       if (!st || !st.permitido || !EL.supabase) return;
       atualizarResumoComentarios(document.getElementById('el-admin-resumo-comentarios'));
       renderizarDestaque(document.getElementById('el-admin-destaque'));
-    }).catch(function () {});
+    }).catch(function () { });
   });
 })();

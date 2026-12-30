@@ -1,5 +1,15 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.5.3] - 2026-12-30
+
+### Corrigido
+- **Validação de vídeo do destaque no painel** (Parte 3.20, item 1, revisões 42 e 43):
+  - A mensagem *"Esse vídeo é grande demais. Escolha um de até 10 segundos e 1 MB."* agora é exibida **exclusivamente** na checagem local de tamanho/duração (`err.validacaoLocal`), nunca em erro de envio ao Storage ou tipo inválido (que exibem *"Não deu para salvar agora. Tente de novo em instantes."* e registram o erro no Console).
+  - Aceita o arquivo se `file.type === 'video/mp4'` **ou** se o nome terminar em `.mp4` (sem diferença de maiúsculas, para o caso de `file.type` vir vazio no Windows), enviando sempre com `contentType: 'video/mp4'`.
+  - Conferência de tamanho mantida em bytes exatos (`file.size <= 1048576`).
+  - Duração lida após `loadedmetadata` aceitando até `10.5` segundos; se `duration` vier `NaN`, `Infinity`, `<= 0`, ocorrer erro de leitura de metadados ou o evento não disparar em 5 segundos, não recusa por duração e segue pelo tamanho.
+  - Cada recusa local registra no Console o motivo e os valores lidos (`motivo`, `size`, `duration`, `type`, `name`).
+
 ## [1.5.2] - 2026-12-30
 
 ### Corrigido
