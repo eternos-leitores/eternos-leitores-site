@@ -161,9 +161,7 @@
           boxSemSelo.appendChild(pSemSelo);
           if (linkAssinatura) {
             var aAssinar = document.createElement('a');
-            aAssinar.href = linkAssinatura;
-            aAssinar.target = '_blank';
-            aAssinar.rel = 'noopener';
+            aAssinar.href = '/assinar';
             aAssinar.className = 'inline-flex items-center justify-center min-h-[44px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors';
             aAssinar.textContent = 'Quero ser Eterno Leitor';
             boxSemSelo.appendChild(aAssinar);

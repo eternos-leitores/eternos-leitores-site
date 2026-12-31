@@ -5,7 +5,7 @@ import { acervoLink, acervoArquivo, acervoArquivos } from './api/acervo.js';
 import { miniatura } from './api/miniatura.js';
 import { json } from './api/resposta.js';
 
-const VERSAO = '1.11.1';
+const VERSAO = '1.12.0';
 
 async function diagnostico(request, env) {
   const ehAdmin = await verificarAdmin(request, env);

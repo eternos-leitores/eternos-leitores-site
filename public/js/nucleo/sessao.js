@@ -58,6 +58,26 @@
     return limpa;
   }
 
+  // Intenção de assinar guardada por 24h durante login/boas-vindas (revisão 65).
+  function gravarDepoisAssinar() {
+    try {
+      localStorage.setItem('el_depois', JSON.stringify({ acao: 'assinar', em: Date.now() }));
+    } catch (e) {}
+  }
+
+  function consumirDepoisAssinar() {
+    try {
+      var raw = localStorage.getItem('el_depois');
+      if (!raw) return false;
+      var obj = JSON.parse(raw);
+      localStorage.removeItem('el_depois');
+      if (obj && obj.acao === 'assinar' && Number(obj.em) && (Date.now() - Number(obj.em)) <= 24 * 60 * 60 * 1000) {
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
   function caminhoAtualComQuery() {
     return window.location.pathname + window.location.search;
   }
@@ -278,11 +298,17 @@
         init: function () {
           var params = new URLSearchParams(window.location.search);
           this.volta = sanitizarVolta(params.get('volta'));
+          if (params.get('depois') === 'assinar') {
+            gravarDepoisAssinar();
+            this.aviso = 'Primeiro, faça sua inscrição. Em seguida, você vai para o pagamento no Mercado Pago.';
+          }
           var self = this;
           inicializar().then(function () {
             if (estado.logado) {
               if (precisaBoasVindas()) {
                 window.location.replace('/boas-vindas.html?volta=' + encodeURIComponent(self.volta));
+              } else if (consumirDepoisAssinar()) {
+                window.location.replace('/assinar');
               } else {
                 window.location.replace(self.volta);
               }
@@ -382,6 +408,8 @@
             return inicializar(true).then(function () {
               if (precisaBoasVindas()) {
                 window.location.replace('/boas-vindas.html?volta=' + encodeURIComponent(self.volta));
+              } else if (consumirDepoisAssinar()) {
+                window.location.replace('/assinar');
               } else {
                 window.location.replace(self.volta);
               }
@@ -445,6 +473,10 @@
             self.mostrarAvisoEmail = EL.modulos.ligado('aviso_email');
 
             if (!precisaBoasVindas()) {
+              if (consumirDepoisAssinar()) {
+                window.location.replace('/assinar');
+                return;
+              }
               return self.carregarDadosPosConclusao().then(function () {
                 self.concluido = true;
                 self.carregando = false;
@@ -567,6 +599,10 @@
             })
             .then(function () {
               self.salvando = false;
+              if (consumirDepoisAssinar()) {
+                window.location.replace('/assinar');
+                return;
+              }
               self.concluido = true;
             })
             .catch(function (err) {
@@ -586,7 +622,11 @@
               return inicializar(true);
             })
             .then(function () {
-              window.location.replace(self.volta || '/index.html');
+              if (consumirDepoisAssinar()) {
+                window.location.replace('/assinar');
+              } else {
+                window.location.replace(self.volta || '/index.html');
+              }
             })
             .catch(function (err) {
               self.salvando = false;

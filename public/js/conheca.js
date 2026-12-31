@@ -162,7 +162,7 @@
       }
 
       if (lote > 0 && v.link && btnAssinar) {
-        btnAssinar.href = v.link;
+        btnAssinar.href = '/assinar';
         btnAssinar.hidden = false;
         var avisoDev = document.getElementById('conheca-aviso-devolucao');
         if (avisoDev) avisoDev.hidden = false;
@@ -215,6 +215,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     preencherLista('conheca-lista-gratis', ITENS_GRATIS);
+    preencherLista('conheca-lista-pago-base', ITENS_GRATIS);
     preencherLista('conheca-lista-pago', ITENS_PAGO);
     configurarBarraFixa();
     carregarProximasLeituras();

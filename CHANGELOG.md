@@ -1,5 +1,16 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.12.0] - 2026-12-31
+
+### Adicionado
+- **Página `/assinar` — inscrição antes do pagamento** (`public/assinar.html`, `public/js/assinar.js`, Parte 3.25, revisão 65): `noindex`, sem menu inferior, sem linha em `_redirects` e sem rota no Worker. Quem não entrou vai para `entrar.html?depois=assinar` (grava `localStorage.el_depois` por 24 h e exibe o aviso *"Primeiro, faça sua inscrição. Em seguida, você vai para o pagamento no Mercado Pago."*). Após login/boas-vindas, volta automaticamente para `/assinar`, que mostra o e-mail da conta em negrito e o botão *"Ir para o pagamento"* (abrindo o link do lote atual na mesma aba) ou *"Entrar na lista de espera"* no lote 0.
+
+### Alterado
+- Todos os botões *"Quero ser Eterno Leitor"* do site (`/conheca`, perfil, Acervo e página do livro) agora levam a `/assinar`. Nenhum outro botão abre o Mercado Pago direto.
+
+### Corrigido
+- Cartão pago (*Eterno Leitor*) na `/conheca` volta a exibir os seis itens do plano gratuito antes de *"E só para quem assina:"* (Parte 3.22, item 5, revisão 65).
+
 ## [1.11.1] - 2026-12-31
 
 ### Corrigido

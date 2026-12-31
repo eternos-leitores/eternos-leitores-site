@@ -12,13 +12,13 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Eternos Leitores">
-  <link rel="stylesheet" href="/css/estilo.css?v=1.11.1">
-  <script src="/js/config.js?v=1.11.1" defer></script>
-  <script src="/vendor/supabase.js?v=1.11.1" defer></script>
-  <script src="/js/nucleo/cliente.js?v=1.11.1" defer></script>
-  <script src="/js/nucleo/formato.js?v=1.11.1" defer></script>
-  <script src="/js/nucleo/instalar.js?v=1.11.1" defer></script>
-  <script src="/js/conheca.js?v=1.11.1" defer></script>
+  <link rel="stylesheet" href="/css/estilo.css?v=1.12.0">
+  <script src="/js/config.js?v=1.12.0" defer></script>
+  <script src="/vendor/supabase.js?v=1.12.0" defer></script>
+  <script src="/js/nucleo/cliente.js?v=1.12.0" defer></script>
+  <script src="/js/nucleo/formato.js?v=1.12.0" defer></script>
+  <script src="/js/nucleo/instalar.js?v=1.12.0" defer></script>
+  <script src="/js/conheca.js?v=1.12.0" defer></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col">
 
@@ -162,12 +162,14 @@
           <p>Quando as 30 vagas acabarem, abre a lista de espera da próxima turma.</p>
         </div>
 
+        <ul id="conheca-lista-pago-base" class="flex flex-col gap-2 font-body text-body-md text-light-on-surface"></ul>
+
         <div class="flex flex-col gap-2">
           <p class="font-label text-label-md text-light-primary">E só para quem assina:</p>
           <ul id="conheca-lista-pago" class="flex flex-col gap-2 font-body text-body-md text-light-on-surface"></ul>
         </div>
 
-        <a id="conheca-btn-assinar" hidden target="_blank" rel="noopener" class="w-full inline-flex items-center justify-center min-h-[52px] px-6 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
+        <a id="conheca-btn-assinar" href="/assinar" hidden class="w-full inline-flex items-center justify-center min-h-[52px] px-6 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
           Quero ser Eterno Leitor
         </a>
 
