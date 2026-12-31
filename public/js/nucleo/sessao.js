@@ -49,11 +49,62 @@
     };
   }
 
+  // Páginas abertas sem login (Parte 3.26, revisão 66).
+  var PAGINAS_ABERTAS = {
+    '/conheca': true,
+    '/conheca.html': true,
+    '/entrar': true,
+    '/entrar.html': true,
+    '/boas-vindas': true,
+    '/boas-vindas.html': true,
+    '/termo': true,
+    '/termo.html': true,
+    '/privacidade.html': true,
+    '/termos.html': true,
+    '/assinatura-obrigado': true,
+    '/assinatura-obrigado.html': true,
+    '/descadastrar': true,
+    '/descadastrar.html': true,
+    '/assinar': true,
+    '/assinar.html': true,
+    '/offline.html': true
+  };
+
+  function ehPaginaAberta() {
+    var p = window.location.pathname || '/';
+    return Boolean(PAGINAS_ABERTAS[p]);
+  }
+
+  function ehPaginaInicial() {
+    var p = window.location.pathname || '/';
+    return p === '/' || p === '/index.html';
+  }
+
+  // Esconde imediatamente o corpo nas páginas fechadas até confirmar a sessão.
+  if (!ehPaginaAberta() && document.documentElement) {
+    document.documentElement.style.visibility = 'hidden';
+    document.addEventListener('DOMContentLoaded', function () {
+      inicializar().then(function () {
+        if (!estado.logado) {
+          if (ehPaginaInicial()) {
+            window.location.replace('/conheca');
+          } else {
+            window.location.replace('/entrar.html?volta=' + encodeURIComponent(caminhoAtualComQuery()));
+          }
+          return;
+        }
+        document.documentElement.style.visibility = '';
+      }).catch(function () {
+        window.location.replace(ehPaginaInicial() ? '/conheca' : ('/entrar.html?volta=' + encodeURIComponent(caminhoAtualComQuery())));
+      });
+    });
+  }
+
   function sanitizarVolta(url) {
-    if (typeof url !== 'string') return '/biblioteca.html';
+    if (typeof url !== 'string') return '/index.html';
     var limpa = url.trim();
     if (!limpa || limpa.charAt(0) !== '/' || limpa.indexOf('//') === 0) {
-      return '/biblioteca.html';
+      return '/index.html';
     }
     return limpa;
   }

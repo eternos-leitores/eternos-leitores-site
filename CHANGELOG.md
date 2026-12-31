@@ -1,5 +1,16 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.13.0] - 2026-12-31
+
+### Adicionado
+- **Migração `0026_fechar_para_visitantes.sql`** e teste `teste_fechar_visitantes_local.sql` (Parte 3.26, revisão 66): remove leitura direta de `livros`, `encontros`, `calendario_leitura`, `posts`, `incorporacoes`, `livros_mes` e `destaque_inicio` (e execução de `media_do_livro` / `medias_dos_livros`) para `anon`, e cria `rpc('proximas_leituras_publicas')` retornando só os 3 próximos livros publicados.
+
+### Alterado
+- **Clube fechado para quem não entrou** (`sessao.js`, Parte 3.26, revisão 66): páginas fechadas ficam ocultas até confirmar a sessão; sem login, `/` leva a `/conheca` e qualquer outra página fechada leva a `/entrar.html?volta=<caminho>`. Fallback de `sanitizarVolta` atualizado para `/index.html`.
+- **`/conheca` usa `rpc('proximas_leituras_publicas')`** (`public/js/conheca.js`, revisão 66): exibe os 3 próximos livros publicados sem depender da leitura direta de `livros`.
+- **Topo da tela de entrada** (`layout.js`, revisão 66): botão *"Voltar ao início"* substituído por *"Conhecer o clube"* levando a `/conheca`.
+- **Rodapé** (`layout.js`, revisão 66): link *"Novidades"* oculto para visitantes sem login.
+
 ## [1.12.0] - 2026-12-31
 
 ### Adicionado

@@ -44,9 +44,9 @@
     if (variante === 'voltar-inicio') {
       return (
         '<div class="max-w-[1160px] mx-auto px-page-margin lg:px-gutter-lg h-16 flex items-center justify-between">' +
-          '<a href="/index.html" class="inline-flex items-center gap-gutter-xs min-h-[48px] text-light-on-primary hover:text-light-secondary-container transition-colors">' +
+          '<a href="/conheca" class="inline-flex items-center gap-gutter-xs min-h-[48px] text-light-on-primary hover:text-light-secondary-container transition-colors">' +
             iconeSvg('arrow_back', 'text-[22px]') +
-            '<span class="font-label text-label-lg">Voltar ao início</span>' +
+            '<span class="font-label text-label-lg">Conhecer o clube</span>' +
           '</a>' +
           '<img src="/img/logo.png" alt="Brasão Eternos Leitores" class="w-10 h-10 rounded-full object-cover border border-gold-accent">' +
         '</div>'
@@ -254,7 +254,7 @@
 
   function montarRodape(est) {
     var versao = cfg.VERSAO || '1.0.0';
-    var linkBlog = EL.modulos.ligado('blog')
+    var linkBlog = (est.logado && EL.modulos.ligado('blog'))
       ? '<a href="/blog.html" class="font-body text-body-sm underline underline-offset-4 hover:text-light-primary">Novidades</a>'
       : '';
     var botaoInstalar = (paginaAtual().indexOf('/admin') !== 0)

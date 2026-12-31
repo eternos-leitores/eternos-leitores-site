@@ -85,14 +85,8 @@
 
   function carregarProximasLeituras() {
     if (!EL.supabase) return;
-    var mesAtualBr = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }).slice(0, 7) + '-01';
     EL.supabase
-      .from('livros')
-      .select('id, slug, titulo, autor, capa_url, mes_leitura')
-      .eq('publicado', true)
-      .gte('mes_leitura', mesAtualBr)
-      .order('mes_leitura', { ascending: true })
-      .limit(3)
+      .rpc('proximas_leituras_publicas')
       .then(function (res) {
         if (res.error || !Array.isArray(res.data) || res.data.length === 0) return;
         var sec = document.getElementById('conheca-leituras');
@@ -103,31 +97,30 @@
         if (titulo && ano) titulo.textContent = 'Leituras de ' + ano;
         grid.innerHTML = '';
         res.data.forEach(function (l) {
-          var a = document.createElement('a');
-          a.href = '/livro.html?l=' + encodeURIComponent(l.slug);
-          a.className = 'flex flex-col gap-1.5 group';
+          var card = document.createElement('div');
+          card.className = 'flex flex-col gap-1.5';
           if (l.capa_url) {
             var img = document.createElement('img');
             img.src = l.capa_url;
             img.alt = l.titulo || '';
             img.loading = 'lazy';
-            img.className = 'w-full aspect-[2/3] object-cover rounded-sm border border-light-outline-variant group-hover:border-light-primary';
-            a.appendChild(img);
+            img.className = 'w-full aspect-[2/3] object-cover rounded-sm border border-light-outline-variant';
+            card.appendChild(img);
           } else {
             var blk = document.createElement('div');
             blk.className = 'w-full aspect-[2/3] rounded-sm bg-light-primary text-light-on-primary p-2 flex items-end font-title text-[12px]';
             blk.textContent = l.titulo || '';
-            a.appendChild(blk);
+            card.appendChild(blk);
           }
           var selo = document.createElement('span');
           selo.className = 'font-label text-[11px] leading-tight text-light-primary';
           selo.textContent = rotuloMes(l.mes_leitura);
-          a.appendChild(selo);
+          card.appendChild(selo);
           var nm = document.createElement('span');
           nm.className = 'font-body text-[13px] leading-tight text-light-on-surface font-medium';
           nm.textContent = l.titulo || '';
-          a.appendChild(nm);
-          grid.appendChild(a);
+          card.appendChild(nm);
+          grid.appendChild(card);
         });
         sec.hidden = false;
       })
