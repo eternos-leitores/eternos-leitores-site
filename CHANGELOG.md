@@ -1,5 +1,12 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.18.2] - 2026-12-31
+
+### Alterado
+- **Limpeza de campos de redes antes de gravar** (`public/js/modulos/painel/redes.js`, `public/admin/redes.html`, Parte 3.30, revisão 74): o ID da playlist extrai `list=` se vier URL completa e corta a partir de `&`, `?` ou `#`; o ID do canal extrai `UC...` se vier `/channel/UC...`; perfis e WhatsApp cortam a partir de `?` ou `#`. Cada campo é salvo e conferido separadamente (exibindo o valor limpo depois de gravar e o erro ao lado apenas do campo que falhar).
+- **Frase de erro de formato para admin** (`public/js/nucleo/admin.js`, Parte 3.10, revisão 74): quando a conta é admin e uma regra de formato (`with check` / `42501`) recusa o valor, exibe *"Confira este campo: o formato não está certo."* em vez da frase de falta de permissão.
+- **Capa de ISBN na Open Library e abertura automática da grade** (`src/api/isbn.js`, `public/js/modulos/biblioteca_pessoal.js`, Parte 3.28, item 4, revisão 74): quando BrasilAPI e Google Books não trazem capa, consulta `https://covers.openlibrary.org/b/isbn/<isbn>-L.jpg?default=false` (`HEAD`, salvando com `capa_fonte = 'open_library'` se retornar 200). Se ainda assim não houver capa, preenche título, autor e páginas e abre sozinha a grade de **"Buscar capa"**.
+
 ## [1.18.1] - 2026-12-31
 
 ### Alterado

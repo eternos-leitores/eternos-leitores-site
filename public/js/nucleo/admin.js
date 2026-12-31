@@ -40,7 +40,11 @@
     var lower = msg.toLowerCase();
 
     if (code === '42501' || lower.indexOf('row-level security') !== -1 || lower.indexOf('permission denied') !== -1) {
-      return msg && /só a administração|master|próprio papel/i.test(msg) ? msg : 'Só a administração pode fazer isso.';
+      if (msg && /só a administração|master|próprio papel/i.test(msg)) return msg;
+      if (EL.sessao && EL.sessao.ehAdmin && EL.sessao.ehAdmin()) {
+        return 'Confira este campo: o formato não está certo.';
+      }
+      return 'Só a administração pode fazer isso.';
     }
     if (code === '23505' || lower.indexOf('duplicate key') !== -1) {
       return 'Já existe um registro com esse endereço ou essa data.';

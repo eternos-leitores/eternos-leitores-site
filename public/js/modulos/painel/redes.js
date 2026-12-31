@@ -61,6 +61,39 @@
     });
   }
 
+  function limparPlaylistId(valor) {
+    var v = String(valor || '').trim();
+    if (!v) return '';
+    var m = v.match(/[?&]list=([^&#]+)/i) || v.match(/^list=([^&#]+)/i);
+    if (m && m[1]) return m[1].trim();
+    return v.split(/[&?#]/)[0].trim();
+  }
+
+  function limparCanalId(valor) {
+    var v = String(valor || '').trim();
+    if (!v) return '';
+    var m = v.match(/\/channel\/(UC[^/?&#]+)/i);
+    if (m && m[1]) return m[1].trim();
+    return v.split(/[&?#/]/)[0].trim();
+  }
+
+  function limparUrlPerfil(valor) {
+    var v = String(valor || '').trim();
+    if (!v) return '';
+    return v.split(/[?#]/)[0].trim();
+  }
+
+  function errosCamposVazio() {
+    return {
+      rede_instagram: '',
+      rede_tiktok: '',
+      rede_youtube: '',
+      youtube_playlist_inicio: '',
+      youtube_canal_id: '',
+      whatsapp_grupo: ''
+    };
+  }
+
   document.addEventListener('alpine:init', function () {
     Alpine.data('paginaAdminRedes', function () {
       return {
@@ -75,6 +108,7 @@
           youtube_canal_id: ''
         },
         whatsappGrupo: '',
+        errosCampos: errosCamposVazio(),
         livros: [],
         incorporacoes: [],
         incForm: formIncVazio(),
@@ -140,25 +174,50 @@
         salvarRedes: function () {
           this.mensagem = '';
           this.erro = '';
+          this.errosCampos = errosCamposVazio();
           this.salvandoRedes = true;
           var self = this;
-          var chaves = ['rede_instagram', 'rede_tiktok', 'rede_youtube', 'youtube_playlist_inicio', 'youtube_canal_id'];
 
-          var promessas = chaves.map(function (k) {
-            return EL.supabase.from('config').update({ valor: (self.cfg[k] || '').trim() }).eq('chave', k);
+          self.cfg.rede_instagram = limparUrlPerfil(self.cfg.rede_instagram);
+          self.cfg.rede_tiktok = limparUrlPerfil(self.cfg.rede_tiktok);
+          self.cfg.rede_youtube = limparUrlPerfil(self.cfg.rede_youtube);
+          self.cfg.youtube_playlist_inicio = limparPlaylistId(self.cfg.youtube_playlist_inicio);
+          self.cfg.youtube_canal_id = limparCanalId(self.cfg.youtube_canal_id);
+          self.whatsappGrupo = limparUrlPerfil(self.whatsappGrupo);
+
+          var campos = [
+            { chave: 'rede_instagram', tabela: 'config', valor: self.cfg.rede_instagram },
+            { chave: 'rede_tiktok', tabela: 'config', valor: self.cfg.rede_tiktok },
+            { chave: 'rede_youtube', tabela: 'config', valor: self.cfg.rede_youtube },
+            { chave: 'youtube_playlist_inicio', tabela: 'config', valor: self.cfg.youtube_playlist_inicio },
+            { chave: 'youtube_canal_id', tabela: 'config', valor: self.cfg.youtube_canal_id },
+            { chave: 'whatsapp_grupo', tabela: 'links_membros', valor: self.whatsappGrupo }
+          ];
+
+          var promessas = campos.map(function (c) {
+            return EL.supabase
+              .from(c.tabela)
+              .update({ valor: c.valor })
+              .eq('chave', c.chave)
+              .then(function (r) { return { chave: c.chave, error: r && r.error ? r.error : null }; })
+              .catch(function (err) { return { chave: c.chave, error: err }; });
           });
-          promessas.push(
-            EL.supabase.from('links_membros').update({ valor: (self.whatsappGrupo || '').trim() }).eq('chave', 'whatsapp_grupo')
-          );
 
           Promise.all(promessas).then(function (resultados) {
             self.salvandoRedes = false;
-            var falha = resultados.find(function (r) { return r.error; });
-            if (falha) {
-              self.erro = EL.admin.traduzirErroBanco(falha.error);
+            var falhas = [];
+            resultados.forEach(function (r) {
+              if (r.error) {
+                var frase = EL.admin.traduzirErroBanco(r.error);
+                self.errosCampos[r.chave] = frase;
+                falhas.push(r.chave);
+              }
+            });
+            if (falhas.length > 0) {
+              self.erro = 'Confira este campo: o formato não está certo.';
               return;
             }
-            self.mensagem = 'Redes salvas.';
+            self.mensagem = 'Salvo';
           }).catch(function (err) {
             self.salvandoRedes = false;
             self.erro = EL.admin.traduzirErroBanco(err);

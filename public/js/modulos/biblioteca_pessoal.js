@@ -479,6 +479,10 @@
             }
             self.digitandoIsbn = false;
             self.avisoIsbn = 'Encontramos o livro! Confira os dados e toque em Salvar.';
+            // Revisão 74: sem capa em nenhuma fonte do ISBN, abre sozinha a grade de "Buscar capa".
+            if ((!livro.capa_url || !/^https:\/\//i.test(livro.capa_url)) && self.form.titulo) {
+              self.buscarCapas();
+            }
           }).catch(function () {
             self.buscandoIsbn = false;
             self.erroIsbn = 'Não deu para salvar agora. Tente de novo em instantes.';

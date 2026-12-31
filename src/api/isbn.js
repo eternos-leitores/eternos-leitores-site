@@ -76,6 +76,19 @@ async function buscarGooglePorIsbn(isbn, apiKey) {
   };
 }
 
+async function buscarCapaOpenLibraryPorIsbn(isbn) {
+  const url = `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-L.jpg?default=false`;
+  try {
+    const resp = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (resp.ok && resp.status === 200) {
+      return url;
+    }
+  } catch (_) {
+    // Sem capa ou timeout na Open Library
+  }
+  return '';
+}
+
 export async function isbn(request, env, ctx) {
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) {
@@ -137,6 +150,16 @@ export async function isbn(request, env, ctx) {
 
   if (!encontrado) {
     return json({ livro: null, itens: [], teto: googlePulado }, 200, { 'X-EL-Cache': 'MISS' });
+  }
+
+  // Revisão 74: se BrasilAPI e Google Books não trouxeram capa, tenta a capa direta da Open Library pelo ISBN.
+  if (!encontrado.capa_url) {
+    const capaOl = await buscarCapaOpenLibraryPorIsbn(isbnLimpo);
+    if (capaOl) {
+      encontrado.capa_url = capaOl;
+      encontrado.url = capaOl;
+      encontrado.capa_fonte = 'open_library';
+    }
   }
 
   // 5. Guarda o resultado por 90 dias
