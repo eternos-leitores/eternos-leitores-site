@@ -27,7 +27,6 @@
         seloValidoAte: '',
         salvandoSelo: false,
         fundadoresResumo: null,
-        listaEspera: [],
         mensagem: '',
         erro: '',
 
@@ -63,7 +62,6 @@
             EL.supabase.rpc('situacao_gravacoes'),
             EL.supabase.from('selos').select('membro_id, valido_ate, fundador'),
             EL.supabase.rpc('fundadores_resumo'),
-            EL.supabase.rpc('lista_espera_admin'),
             EL.supabase.rpc('contagem_bibliotecas')
           ]).then(function (res) {
             if (res[0].error) throw res[0].error;
@@ -90,23 +88,9 @@
             } else {
               self.fundadoresResumo = null;
             }
-            if (res[5] && !res[5].error && Array.isArray(res[5].data)) {
-              self.listaEspera = res[5].data.map(function (e, idx) {
-                var nomeBase = e.nome || 'Sem nome';
-                var nomeEx = e.apelido ? (nomeBase + ' (' + e.apelido + ')') : nomeBase;
-                return {
-                  chave: idx + '-' + (e.email || ''),
-                  nomeExibicao: nomeEx,
-                  email: e.email || '',
-                  dataTexto: e.criado_em ? EL.formato.dataCurta(e.criado_em) : ''
-                };
-              });
-            } else {
-              self.listaEspera = [];
-            }
             var mapaBib = {};
-            if (res[6] && !res[6].error && Array.isArray(res[6].data)) {
-              res[6].data.forEach(function (b) {
+            if (res[5] && !res[5].error && Array.isArray(res[5].data)) {
+              res[5].data.forEach(function (b) {
                 mapaBib[b.membro_id] = Number(b.livros) || 0;
               });
             }
@@ -283,7 +267,6 @@
         },
 
         temContadorFundadores: function () { return Boolean(this.fundadoresResumo); },
-        temListaEspera: function () { return this.listaEspera.length > 0; },
         contadorFundadoresTexto: function () {
           if (!this.fundadoresResumo) return '';
           return 'Fundadores: ' + this.fundadoresResumo.fundadores + ' de ' + this.fundadoresResumo.limite;

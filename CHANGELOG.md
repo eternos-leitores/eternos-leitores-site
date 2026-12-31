@@ -1,5 +1,17 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.17.0] - 2026-12-31
+
+### Adicionado
+- **Migração `0030_cinquenta_vagas.sql`** e teste `teste_cinquenta_vagas_local.sql` (revisão 70): eleva `limite_fundadores` para `50` (mantendo `limite_lote1` em `10`) e remove permissão de execução de `entrar_lista_espera()` e `sair_lista_espera()` para `public`, `anon` e `authenticated` (a tabela e os registros já existentes ficam preservados).
+
+### Alterado
+- **50 vagas e preços novos na `/conheca`** (`public/conheca.html`, `public/js/conheca.js`, revisão 70): lote 1 passa a exibir **R$ 9,90 por mês** (10 primeiros com brinde) e lote 2 passa a exibir **R$ 19,90 por mês** (do 11º ao 50º); passo 4 de *"Como funciona"* passa a citar a biblioteca pessoal; quando as 50 vagas acabarem (`lote === 0`), exibe *"As vagas de Eterno Leitor estão esgotadas."* sem botão, sem contador e sem aviso de 7 dias.
+- **Página `/assinar`** (`public/assinar.html`, `public/js/assinar.js`, revisão 70): no lote 0 exibe *"As vagas de Eterno Leitor estão esgotadas."* sem botão.
+
+### Removido
+- **Lista de espera removida do site e do painel** (`conheca.html`, `conheca.js`, `assinar.html`, `assinar.js`, `admin/inscritos.html`, `painel/inscritos.js`, revisão 70): removidos os botões *"Entrar na lista de espera"*, as chamadas a `entrar_lista_espera` / `lista_espera_admin` e a seção *"Lista de espera"* no painel.
+
 ## [1.16.0] - 2026-12-31
 
 ### Adicionado

@@ -12,13 +12,13 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Eternos Leitores">
-  <link rel="stylesheet" href="/css/estilo.css?v=1.16.0">
-  <script src="/js/config.js?v=1.16.0" defer></script>
-  <script src="/vendor/supabase.js?v=1.16.0" defer></script>
-  <script src="/js/nucleo/cliente.js?v=1.16.0" defer></script>
-  <script src="/js/nucleo/formato.js?v=1.16.0" defer></script>
-  <script src="/js/nucleo/instalar.js?v=1.16.0" defer></script>
-  <script src="/js/conheca.js?v=1.16.0" defer></script>
+  <link rel="stylesheet" href="/css/estilo.css?v=1.17.0">
+  <script src="/js/config.js?v=1.17.0" defer></script>
+  <script src="/vendor/supabase.js?v=1.17.0" defer></script>
+  <script src="/js/nucleo/cliente.js?v=1.17.0" defer></script>
+  <script src="/js/nucleo/formato.js?v=1.17.0" defer></script>
+  <script src="/js/nucleo/instalar.js?v=1.17.0" defer></script>
+  <script src="/js/conheca.js?v=1.17.0" defer></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col">
 
@@ -115,7 +115,7 @@
         </li>
         <li class="flex items-start gap-3">
           <span class="w-7 h-7 rounded-full border border-gold-accent text-gold-accent font-label text-label-md inline-flex items-center justify-center shrink-0 tabular-nums">4</span>
-          <p class="font-body text-body-md text-light-on-primary-container">Assine como Eterno Leitor e tenha o Acervo e os conteúdos exclusivos.</p>
+          <p class="font-body text-body-md text-light-on-primary-container">Assine como Eterno Leitor e tenha sua biblioteca pessoal, o Acervo e os conteúdos exclusivos.</p>
         </li>
       </ol>
     </section>
@@ -148,18 +148,17 @@
 
         <div class="flex flex-col gap-1">
           <p class="flex items-baseline gap-1.5">
-            <span id="conheca-preco-valor" class="font-display text-display-lg-mobile text-light-primary tabular-nums">R$ 19,90</span>
+            <span id="conheca-preco-valor" class="font-display text-display-lg-mobile text-light-primary tabular-nums">R$ 9,90</span>
             <span class="font-body text-body-md text-light-on-surface-variant">por mês</span>
           </p>
           <p id="conheca-contador-vagas" hidden class="font-label text-label-md text-light-primary tabular-nums"></p>
         </div>
 
         <div class="p-3 rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1 font-body text-body-sm text-light-on-surface">
-          <p class="font-medium">Turma de fundadores, só 30 vagas:</p>
-          <p>Os 10 primeiros: R$ 19,90 por mês, com um brinde especial.</p>
-          <p>Do 11º ao 30º: R$ 29,90 por mês.</p>
+          <p class="font-medium">Turma de fundadores, só 50 vagas:</p>
+          <p>Os 10 primeiros: R$ 9,90 por mês, com um brinde especial.</p>
+          <p>Do 11º ao 50º: R$ 19,90 por mês.</p>
           <p>Seu preço de fundador fica travado enquanto você assinar.</p>
-          <p>Quando as 30 vagas acabarem, abre a lista de espera da próxima turma.</p>
         </div>
 
         <ul id="conheca-lista-pago-base" class="flex flex-col gap-2 font-body text-body-md text-light-on-surface"></ul>
@@ -177,9 +176,9 @@
           Mudou de ideia? Até 7 dias depois do pagamento, a gente devolve o valor.
         </p>
 
-        <button id="conheca-btn-espera" type="button" hidden class="w-full inline-flex items-center justify-center min-h-[52px] px-6 rounded-full bg-light-surface-container-low text-light-primary border border-light-primary font-label text-label-lg hover:bg-light-surface-container transition-colors">
-          Entrar na lista de espera
-        </button>
+        <p id="conheca-vagas-esgotadas" hidden class="font-body text-body-md font-medium text-light-primary text-center py-2">
+          As vagas de Eterno Leitor estão esgotadas.
+        </p>
 
         <p class="font-body text-body-sm text-light-on-surface-variant text-center">
           Inscreva-se primeiro e assine com o mesmo e-mail, para liberarmos seu selo.

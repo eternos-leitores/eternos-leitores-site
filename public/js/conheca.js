@@ -131,7 +131,7 @@
     var elPreco = document.getElementById('conheca-preco-valor');
     var elCont = document.getElementById('conheca-contador-vagas');
     var btnAssinar = document.getElementById('conheca-btn-assinar');
-    var btnEspera = document.getElementById('conheca-btn-espera');
+    var elEsgotadas = document.getElementById('conheca-vagas-esgotadas');
 
     EL.supabase.rpc('vagas_publicas').then(function (res) {
       if (res.error || !Array.isArray(res.data) || res.data.length === 0) return;
@@ -139,10 +139,10 @@
       var lote = Number(v.lote);
       var ocupadas = Number(v.ocupadas) || 0;
       var lim1 = Number(v.limite_lote1) || 10;
-      var lim = Number(v.limite) || 30;
+      var lim = Number(v.limite) || 50;
 
       if (elPreco) {
-        elPreco.textContent = lote === 1 ? 'R$ 19,90' : 'R$ 29,90';
+        elPreco.textContent = lote === 1 ? 'R$ 9,90' : 'R$ 19,90';
       }
       if (elCont && ocupadas >= 6 && lote > 0) {
         if (lote === 1) {
@@ -158,51 +158,10 @@
         btnAssinar.hidden = false;
         var avisoDev = document.getElementById('conheca-aviso-devolucao');
         if (avisoDev) avisoDev.hidden = false;
-      } else if (lote === 0 && btnEspera) {
-        configurarBotaoEspera(btnEspera);
+      } else if (lote === 0 && elEsgotadas) {
+        elEsgotadas.hidden = false;
       }
     }).catch(function () {});
-  }
-
-  function configurarBotaoEspera(btn) {
-    if (!EL.supabase || !EL.supabase.auth) {
-      btn.hidden = false;
-      btn.addEventListener('click', function () {
-        window.location.href = '/entrar.html?volta=' + encodeURIComponent('/conheca#planos');
-      });
-      return;
-    }
-    EL.supabase.auth.getSession().then(function (res) {
-      var user = res && res.data && res.data.session ? res.data.session.user : null;
-      if (!user) {
-        btn.hidden = false;
-        btn.addEventListener('click', function () {
-          window.location.href = '/entrar.html?volta=' + encodeURIComponent('/conheca#planos');
-        });
-        return;
-      }
-      return EL.supabase.from('lista_espera').select('membro_id').eq('membro_id', user.id).maybeSingle().then(function (r) {
-        if (!r.error && r.data) {
-          btn.hidden = true;
-          return;
-        }
-        btn.hidden = false;
-        btn.addEventListener('click', function () {
-          btn.disabled = true;
-          EL.supabase.rpc('entrar_lista_espera').then(function (resE) {
-            if (!resE.error) {
-              btn.hidden = true;
-            } else {
-              btn.disabled = false;
-            }
-          }).catch(function () {
-            btn.disabled = false;
-          });
-        });
-      });
-    }).catch(function () {
-      btn.hidden = false;
-    });
   }
 
   document.addEventListener('DOMContentLoaded', function () {

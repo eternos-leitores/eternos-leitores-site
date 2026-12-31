@@ -19,7 +19,7 @@
       var card = document.getElementById('assinar-card');
       var texto = document.getElementById('assinar-texto');
       var btnPagar = document.getElementById('assinar-btn-pagar');
-      var btnEspera = document.getElementById('assinar-btn-espera');
+      var elEsgotadas = document.getElementById('assinar-vagas-esgotadas');
       var email = (est.membro && est.membro.email) || est.usuario.email || '';
 
       if (texto) {
@@ -39,25 +39,8 @@
         if (lote > 0 && v.link && btnPagar) {
           btnPagar.href = v.link;
           btnPagar.hidden = false;
-        } else if (lote === 0 && btnEspera) {
-          EL.supabase.from('lista_espera').select('membro_id').eq('membro_id', est.usuario.id).maybeSingle().then(function (r) {
-            if (!r.error && r.data) {
-              btnEspera.hidden = true;
-              return;
-            }
-            btnEspera.hidden = false;
-            btnEspera.addEventListener('click', function () {
-              btnEspera.disabled = true;
-              EL.supabase.rpc('entrar_lista_espera').then(function (resE) {
-                if (!resE.error) btnEspera.hidden = true;
-                else btnEspera.disabled = false;
-              }).catch(function () {
-                btnEspera.disabled = false;
-              });
-            });
-          }).catch(function () {
-            btnEspera.hidden = false;
-          });
+        } else if (lote === 0 && elEsgotadas) {
+          elEsgotadas.hidden = false;
         }
       }).catch(function () {});
     }).catch(function () {
