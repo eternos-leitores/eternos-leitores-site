@@ -5,5 +5,4 @@ Nenhum texto da **1.1.0** está pendente (todos os textos das Partes 3.17 e 3.18
 Itens pendentes / condicionais:
 - **Painel — guia de compressão de vídeo (`admin/ajuda-video.html`, r40):** título, texto do link abaixo do campo de vídeo e os passos do HandBrake aguardam aprovação do Cleison antes de publicar.
 - **iPhone (app instalado):** frase sobre entrar com o código por e-mail, apenas se o teste 25 mostrar que o login com Google não volta logado ao app.
-- **Menu inferior no celular (revisão 71):** *"Leituras do Clube"* e *"Minha biblioteca"* são longos para a barra de 5 itens no celular. Os rótulos atuais (`Biblioteca` e `Leituras`) foram mantidos até o Cleison decidir se quer nomes curtos ou manter como está.
 - **`/assinatura-obrigado` (revisão 56):** `<title>` definitivo da aba (atualmente `"Clube Eternos Leitores"`).

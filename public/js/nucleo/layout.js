@@ -207,16 +207,17 @@
     }
     var itens = [
       { href: '/index.html', rotulo: 'Início', icone: 'home', visivel: true },
-      { href: '/biblioteca.html', rotulo: 'Biblioteca', icone: 'auto_stories', visivel: EL.modulos.ligado('biblioteca') },
+      { href: '/biblioteca.html', rotulo: 'Clube', icone: 'auto_stories', visivel: EL.modulos.ligado('biblioteca') },
       { href: '/calendario.html', rotulo: 'Calendário', icone: 'calendar_month', visivel: EL.modulos.ligado('calendario') },
-      { href: destinoProtegido('/minha-leitura.html', logado), chave: '/minha-leitura.html', rotulo: 'Leituras', icone: 'bookmark', visivel: EL.modulos.ligado('leitura') },
+      { href: destinoProtegido('/minha-leitura.html', logado), chave: '/minha-leitura.html', ativoTambem: '/minha-biblioteca.html', rotulo: 'Leituras', icone: 'bookmark', visivel: EL.modulos.ligado('leitura') },
       { href: destinoProtegido('/perfil.html', logado), chave: '/perfil.html', rotulo: 'Perfil', icone: 'person', visivel: true }
     ].filter(function (i) { return i.visivel; });
 
     var gridCols = itens.length === 5 ? 'grid-cols-5' : (itens.length === 4 ? 'grid-cols-4' : 'grid-cols-3');
 
+    var atualPagina = paginaAtual();
     var links = itens.map(function (i) {
-      var ativo = linkAtivo(i.chave || i.href);
+      var ativo = linkAtivo(i.chave || i.href) || (i.ativoTambem && atualPagina === i.ativoTambem);
       var cls = ativo
         ? 'flex flex-col items-center justify-center min-h-[56px] py-gutter-xs text-light-primary'
         : 'flex flex-col items-center justify-center min-h-[56px] py-gutter-xs text-light-on-surface-variant';

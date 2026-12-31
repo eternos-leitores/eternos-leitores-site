@@ -1,5 +1,11 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.18.1] - 2026-12-31
+
+### Alterado
+- **Menu inferior no celular e abas em *Leituras*** (`public/js/nucleo/layout.js`, `public/minha-leitura.html`, `public/minha-biblioteca.html`, Parte 3.29, item 9, revisão 72): o ícone *"Biblioteca"* passa a se chamar **"Clube"** (mantendo o destino `/biblioteca.html`); o ícone **"Leituras"** abre `/minha-leitura.html` e também fica ativo em `/minha-biblioteca.html`. Nas duas páginas, apenas no celular (`lg:hidden`), aparecem as abas lado a lado **"Minha leitura"** e **"Minha biblioteca"** (`aria-current="page"` na atual). No computador, nada muda.
+- **Chamada abaixo das 3 capas na `/conheca`** (`public/conheca.html`, Parte 3.22, item 4, revisão 72): adicionada a frase *"Inscreva-se grátis para ver as próximas leituras do ano!"* e o botão **"Inscrever-se grátis"** levando a `/entrar.html`.
+
 ## [1.18.0] - 2026-12-31
 
 ### Adicionado

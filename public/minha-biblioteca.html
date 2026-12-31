@@ -9,24 +9,33 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Eternos Leitores">
-  <link rel="stylesheet" href="/css/estilo.css?v=1.18.0">
-  <script src="/js/config.js?v=1.18.0" defer></script>
-  <script src="/vendor/supabase.js?v=1.18.0" defer></script>
-  <script src="/js/nucleo/cliente.js?v=1.18.0" defer></script>
-  <script src="/js/nucleo/formato.js?v=1.18.0" defer></script>
-  <script src="/js/nucleo/modulos.js?v=1.18.0" defer></script>
-  <script src="/js/nucleo/sessao.js?v=1.18.0" defer></script>
-  <script src="/js/nucleo/selo.js?v=1.18.0" defer></script>
-  <script src="/js/nucleo/layout.js?v=1.18.0" defer></script>
-  <script src="/js/nucleo/instalar.js?v=1.18.0" defer></script>
-  <script src="/js/modulos/biblioteca_pessoal.js?v=1.18.0" defer></script>
-  <script src="/vendor/alpine.min.js?v=1.18.0" defer></script>
+  <link rel="stylesheet" href="/css/estilo.css?v=1.18.1">
+  <script src="/js/config.js?v=1.18.1" defer></script>
+  <script src="/vendor/supabase.js?v=1.18.1" defer></script>
+  <script src="/js/nucleo/cliente.js?v=1.18.1" defer></script>
+  <script src="/js/nucleo/formato.js?v=1.18.1" defer></script>
+  <script src="/js/nucleo/modulos.js?v=1.18.1" defer></script>
+  <script src="/js/nucleo/sessao.js?v=1.18.1" defer></script>
+  <script src="/js/nucleo/selo.js?v=1.18.1" defer></script>
+  <script src="/js/nucleo/layout.js?v=1.18.1" defer></script>
+  <script src="/js/nucleo/instalar.js?v=1.18.1" defer></script>
+  <script src="/js/modulos/biblioteca_pessoal.js?v=1.18.1" defer></script>
+  <script src="/vendor/alpine.min.js?v=1.18.1" defer></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="padrao">
 
   <header id="el-topo" class="sticky top-0 z-30 bg-light-primary text-light-on-primary border-b border-gold-accent/30"></header>
 
   <main x-data="secaoBibliotecaPessoal" x-cloak class="flex-1 w-full max-w-[1160px] mx-auto px-page-margin lg:px-gutter-lg py-gutter-lg pb-28 lg:pb-section flex flex-col gap-gutter-lg">
+
+    <nav aria-label="Leituras" class="lg:hidden grid grid-cols-2 gap-gutter-sm">
+      <a href="/minha-leitura.html" class="inline-flex items-center justify-center min-h-[44px] px-gutter-md rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant font-label text-label-md text-center">
+        Minha leitura
+      </a>
+      <a href="/minha-biblioteca.html" aria-current="page" class="inline-flex items-center justify-center min-h-[44px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md text-center">
+        Minha biblioteca
+      </a>
+    </nav>
 
     <section class="flex flex-wrap items-start justify-between gap-gutter-md">
       <div class="flex flex-col gap-gutter-xs">
