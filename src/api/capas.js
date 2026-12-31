@@ -3,7 +3,7 @@
 // e tratamento da resposta real do Google Books (sem artigo inicial, sobrenome, zoom=1, dedup por id e ISBN-13).
 import { json } from './resposta.js';
 
-const VERSAO_CACHE = '1.11.0';
+const VERSAO_CACHE = '1.11.1';
 const TIMEOUT_MS = 8000;
 const CAMPOS_OL = 'key,title,author_name,cover_i,number_of_pages_median,first_publish_year,edition_count';
 

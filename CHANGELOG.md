@@ -1,5 +1,10 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.11.1] - 2026-12-31
+
+### Corrigido
+- **Laço de redirecionamento (`ERR_TOO_MANY_REDIRECTS`) em `/conheca` e `/assinatura-obrigado`** (revisão 64): removidas de `public/_redirects` as linhas `/conheca /conheca.html 200` e `/assinatura-obrigado /assinatura-obrigado.html 200`, deixando o `html_handling` padrão dos assets do Cloudflare Worker servir as duas páginas sem laço. Conferido que `src/worker.js` não trata essas rotas.
+
 ## [1.11.0] - 2026-12-31
 
 ### Alterado
