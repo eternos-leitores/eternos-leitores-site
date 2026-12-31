@@ -1,5 +1,17 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.16.0] - 2026-12-31
+
+### Adicionado
+- **Leitor de código de barras (ISBN) na biblioteca pessoal** (`public/minha-leitura.html`, `public/js/modulos/biblioteca_pessoal.js`, Parte 3.28, revisão 69): botão *"Ler código de barras"* no formulário de livro pessoal, tela de câmera traseira com moldura e botões *"Digitar o ISBN"* / *"Cancelar"*, validação EAN-13 (`978`/`979` + dígito verificador) e ISBN-10 (convertido para 13), encerramento automático da câmera ao achar/cancelar/sair, uso nativo de `BarcodeDetector` (com importação tardia de `/js/vendor/barcode-detector.js` quando não suportado) e preenchimento sem salvar automaticamente.
+- **Rota `GET /api/isbn`** (`src/api/isbn.js`, `src/api/buscas.js`, Parte 3.28, revisão 69): consulta primeiro as buscas guardadas por 90 dias, depois a cota por pessoa (50/dia), depois a BrasilAPI (`https://brasilapi.com.br/api/isbn/v1/<isbn>`) e, se necessário, o Google Books (`q=isbn:<isbn>` com teto de 800/dia). Campos confirmados na resposta real da BrasilAPI (`9788535914849`): `title`, `authors` (array de strings), `publisher`, `year`, `page_count`, `cover_url` (`null` quando ausente; aceita só `https://`) e `provider`.
+- **Migração `0029_buscas_guardadas.sql`** e teste `teste_buscas_guardadas_local.sql` (revisão 69): tabelas `segredos_worker`, `buscas_guardadas` (90 dias) e `cota_google` (800 chamadas/dia no horário de Brasília), funções `chave_busca`, `pegar_busca_guardada`, `guardar_busca` e `usar_cota_google`, e limite por pessoa de `usar_busca_capa()` elevado de 15 para 50.
+
+### Alterado
+- **Busca de capas com cache no banco e teto do site** (`src/api/capas.js`, `src/api/buscas.js`, Parte 3.11, revisão 69): segue a ordem busca guardada → cota por pessoa (50/dia, HTTP 429 `motivo: "pessoa"`) → teto do Google Books (800/dia via `BUSCAS_SEGREDO`; sem ele ou no teto, segue só com Open Library e sinaliza `teto: true` se vier vazio) → grava resultado válido por 90 dias.
+- **Diagnóstico** (`src/worker.js`, revisão 69): `/api/diagnostico` agora informa `buscas_segredo: "presente"` ou `"ausente"` (nunca expõe o valor).
+- **Mensagens na biblioteca pessoal** (`public/js/modulos/biblioteca_pessoal.js`, revisão 69): frase de limite atualizada de 15 para 50 buscas/dia e adicionada a frase de teto do site.
+
 ## [1.15.0] - 2026-12-31
 
 ### Adicionado

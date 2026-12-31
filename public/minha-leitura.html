@@ -9,19 +9,19 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Eternos Leitores">
-  <link rel="stylesheet" href="/css/estilo.css?v=1.15.0">
-  <script src="/js/config.js?v=1.15.0" defer></script>
-  <script src="/vendor/supabase.js?v=1.15.0" defer></script>
-  <script src="/js/nucleo/cliente.js?v=1.15.0" defer></script>
-  <script src="/js/nucleo/formato.js?v=1.15.0" defer></script>
-  <script src="/js/nucleo/modulos.js?v=1.15.0" defer></script>
-  <script src="/js/nucleo/sessao.js?v=1.15.0" defer></script>
-  <script src="/js/nucleo/selo.js?v=1.15.0" defer></script>
-  <script src="/js/nucleo/layout.js?v=1.15.0" defer></script>
-  <script src="/js/nucleo/instalar.js?v=1.15.0" defer></script>
-  <script src="/js/modulos/leitura.js?v=1.15.0" defer></script>
-  <script src="/js/modulos/biblioteca_pessoal.js?v=1.15.0" defer></script>
-  <script src="/vendor/alpine.min.js?v=1.15.0" defer></script>
+  <link rel="stylesheet" href="/css/estilo.css?v=1.16.0">
+  <script src="/js/config.js?v=1.16.0" defer></script>
+  <script src="/vendor/supabase.js?v=1.16.0" defer></script>
+  <script src="/js/nucleo/cliente.js?v=1.16.0" defer></script>
+  <script src="/js/nucleo/formato.js?v=1.16.0" defer></script>
+  <script src="/js/nucleo/modulos.js?v=1.16.0" defer></script>
+  <script src="/js/nucleo/sessao.js?v=1.16.0" defer></script>
+  <script src="/js/nucleo/selo.js?v=1.16.0" defer></script>
+  <script src="/js/nucleo/layout.js?v=1.16.0" defer></script>
+  <script src="/js/nucleo/instalar.js?v=1.16.0" defer></script>
+  <script src="/js/modulos/leitura.js?v=1.16.0" defer></script>
+  <script src="/js/modulos/biblioteca_pessoal.js?v=1.16.0" defer></script>
+  <script src="/vendor/alpine.min.js?v=1.16.0" defer></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="padrao">
 
@@ -190,8 +190,46 @@
               <input type="number" min="1" max="20000" x-model="form.paginas" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
             </label>
             <div class="flex flex-wrap items-center gap-gutter-sm">
+              <button type="button" @click="abrirLeitor" :disabled="buscandoIsbn" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md disabled:opacity-60">
+                Ler código de barras
+              </button>
               <button type="button" @click="buscarCapas" :disabled="buscandoCapas" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-low text-light-primary border border-light-primary font-label text-label-md disabled:opacity-60">
                 <span x-text="buscandoCapas ? 'Buscando...' : 'Buscar capa'"></span>
+              </button>
+            </div>
+          </div>
+
+          <p x-show="avisoIsbn" class="font-body text-body-sm text-success font-medium" x-text="avisoIsbn"></p>
+          <p x-show="erroIsbn" role="alert" class="font-body text-body-sm text-light-error" x-text="erroIsbn"></p>
+
+          <!-- Campo manual de ISBN -->
+          <div x-show="digitandoIsbn" class="p-gutter-md rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col sm:flex-row sm:items-end gap-gutter-sm">
+            <label class="flex-1 flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md">ISBN (13 números, atrás do livro)</span>
+              <input type="text" inputmode="numeric" x-model="isbnDigitado" placeholder="9788535914849" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
+            </label>
+            <button type="button" @click="buscarIsbnDigitado" :disabled="buscandoIsbn" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md disabled:opacity-60">
+              <span x-text="buscandoIsbn ? 'Buscando...' : 'Buscar'"></span>
+            </button>
+          </div>
+
+          <!-- Sobreposição da câmera para leitura de código de barras -->
+          <div x-show="leitorAberto" role="dialog" aria-modal="true" aria-label="Ler código de barras" class="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-gutter-md gap-gutter-md">
+            <div class="relative w-full max-w-md aspect-[3/4] rounded-xl overflow-hidden bg-black border-2 border-gold-accent">
+              <video id="el-isbn-video" playsinline muted class="w-full h-full object-cover"></video>
+              <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <div class="w-4/5 h-28 border-2 border-gold-accent rounded-md"></div>
+              </div>
+            </div>
+            <p class="font-body text-body-md text-white text-center max-w-sm">
+              Aponte a câmera para o código de barras atrás do livro.
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-gutter-sm">
+              <button type="button" @click="abrirDigitacaoIsbn" class="min-h-[48px] px-gutter-lg rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">
+                Digitar o ISBN
+              </button>
+              <button type="button" @click="fecharLeitor" class="min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-lowest text-light-primary font-label text-label-md">
+                Cancelar
               </button>
             </div>
           </div>

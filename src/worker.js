@@ -1,11 +1,12 @@
 import { capas, verificarAdmin } from './api/capas.js';
+import { isbn } from './api/isbn.js';
 import { videos } from './api/videos.js';
 import { feed } from './api/feed.js';
 import { acervoLink, acervoArquivo, acervoArquivos } from './api/acervo.js';
 import { miniatura } from './api/miniatura.js';
 import { json } from './api/resposta.js';
 
-const VERSAO = '1.15.0';
+const VERSAO = '1.16.0';
 
 async function diagnostico(request, env) {
   const ehAdmin = await verificarAdmin(request, env);
@@ -14,12 +15,14 @@ async function diagnostico(request, env) {
     versao: VERSAO,
     google_books_key: Boolean(env.GOOGLE_BOOKS_KEY),
     tamanho_chave: (env.GOOGLE_BOOKS_KEY || '').length,
+    buscas_segredo: (env.BUSCAS_SEGREDO && String(env.BUSCAS_SEGREDO).length >= 32) ? 'presente' : 'ausente',
     nomes_no_env: Object.keys(env).sort(),
   });
 }
 
 const ROTAS = {
   '/api/capas': capas,
+  '/api/isbn': isbn,
   '/api/videos': videos,
   '/api/feed': feed,
   '/api/miniatura': miniatura,

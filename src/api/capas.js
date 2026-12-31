@@ -2,8 +2,15 @@
 // Revisões 20–23: cascata Open Library, cache separado do navegador (no-store), fontes independentes com log,
 // e tratamento da resposta real do Google Books (sem artigo inicial, sobrenome, zoom=1, dedup por id e ISBN-13).
 import { json } from './resposta.js';
+import {
+  chaveCapa,
+  pegarBuscaGuardada,
+  usarBuscaPessoa,
+  usarCotaGoogle,
+  guardarBusca
+} from './buscas.js';
 
-const VERSAO_CACHE = '1.15.0';
+const VERSAO_CACHE = '1.16.0';
 const TIMEOUT_MS = 8000;
 const CAMPOS_OL = 'key,title,author_name,cover_i,number_of_pages_median,first_publish_year,edition_count';
 
@@ -302,7 +309,7 @@ async function consultarGoogleVolumes(q, apiKey, langPt, falhas) {
   return { ok: true, itens: filtrados };
 }
 
-async function buscarGoogleBooks(titulo, autor, apiKey) {
+async function buscarGoogleBooks(titulo, autor, apiKey, auth, env) {
   const falhas = [];
   const tituloBusca = semArtigoInicial(titulo) || titulo;
   const sobrenome = ultimoNome(autor);
@@ -311,15 +318,27 @@ async function buscarGoogleBooks(titulo, autor, apiKey) {
     : `intitle:${tituloBusca}`;
 
   let ok = false;
+  let pulado = false;
   let brutos = [];
   try {
+    const podePt = await usarCotaGoogle(auth, env);
+    if (!podePt) {
+      pulado = true;
+      falhas.push({ fonte: 'google', etapa: 'cota', status: 'teto' });
+      return { ok: false, itens: [], falhas, pulado: true };
+    }
     const rPt = await consultarGoogleVolumes(q, apiKey, true, falhas);
     if (rPt.ok) ok = true;
     brutos = brutos.concat(rPt.itens);
     if (rPt.itens.length < 4) {
-      const rAll = await consultarGoogleVolumes(q, apiKey, false, falhas);
-      if (rAll.ok) ok = true;
-      brutos = brutos.concat(rAll.itens);
+      const podeAll = await usarCotaGoogle(auth, env);
+      if (podeAll) {
+        const rAll = await consultarGoogleVolumes(q, apiKey, false, falhas);
+        if (rAll.ok) ok = true;
+        brutos = brutos.concat(rAll.itens);
+      } else {
+        pulado = true;
+      }
     }
   } catch (e) {
     registrarFalha(falhas, 'google', 'volumes', 'https://www.googleapis.com/books/v1/volumes', (e && e.name) || 'erro', e && e.message);
@@ -333,15 +352,12 @@ async function buscarGoogleBooks(titulo, autor, apiKey) {
     if (it.googleId) vistosId.add(it.googleId);
     itens.push(it);
   }
-  return { ok, itens, falhas };
+  return { ok, itens, falhas, pulado };
 }
 
 export async function capas(request, env, ctx) {
-  const acesso = await verificarAcessoCapas(request, env);
-  if (!acesso.permitido) {
-    if (acesso.status === 429) {
-      return json({ erro: 'Você já buscou capas 15 vezes hoje. Tente amanhã ou salve o livro sem capa.' }, 429);
-    }
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) {
     return json({ erro: 'A busca de capas é para quem tem o selo Eterno Leitor ou administração.' }, 403);
   }
 
@@ -352,25 +368,35 @@ export async function capas(request, env, ctx) {
     return json({ erro: 'Informe o título para buscar capas.' }, 400);
   }
 
-  const temChaveGoogle = Boolean(env.GOOGLE_BOOKS_KEY);
-  const cache = caches.default;
-  const cacheKey = new Request(
-    `https://cache.eternos-leitores.local/capas?titulo=${encodeURIComponent(titulo)}&autor=${encodeURIComponent(autor)}&g=${temChaveGoogle ? '1' : '0'}&v=${encodeURIComponent(VERSAO_CACHE)}`
-  );
+  const chave = chaveCapa(titulo, autor);
 
-  const cached = await cache.match(cacheKey);
-  if (cached) {
-    const dadosCache = await cached.json().catch(() => null);
-    if (dadosCache && Array.isArray(dadosCache.capas) && dadosCache.capas.length > 0) {
-      return json(dadosCache, 200, { 'X-EL-Cache': 'HIT' });
-    }
+  // 1-2. Busca guardada no banco (90 dias), sem contar no limite
+  const guardada = await pegarBuscaGuardada(auth, env, chave);
+  if (guardada.status === 403) {
+    return json({ erro: 'A busca de capas é para quem tem o selo Eterno Leitor ou administração.' }, 403);
+  }
+  if (guardada.dados) {
+    const capasNorm = guardada.dados.map((c) => Object.assign({}, c, { url: c.url || c.capa_url || '' }));
+    return json({ capas: capasNorm, falhas: [] }, 200, { 'X-EL-Cache': 'HIT-DB' });
   }
 
+  // 3. Limite por pessoa (50/dia; admin não conta)
+  const liberado = await usarBuscaPessoa(auth, env);
+  if (!liberado) {
+    return json({
+      motivo: 'pessoa',
+      erro: 'Você já fez 50 buscas hoje. Tente amanhã ou preencha os dados à mão.'
+    }, 429);
+  }
+
+  const temChaveGoogle = Boolean(env.GOOGLE_BOOKS_KEY);
   const falhas = [];
   const tarefas = [];
+  let googlePulado = false;
   if (temChaveGoogle) {
-    tarefas.push(buscarGoogleBooks(titulo, autor, env.GOOGLE_BOOKS_KEY));
+    tarefas.push(buscarGoogleBooks(titulo, autor, env.GOOGLE_BOOKS_KEY, auth, env));
   } else {
+    googlePulado = true;
     falhas.push({ fonte: 'google', etapa: 'chave', status: 'ausente' });
   }
   tarefas.push(buscarOpenLibrary(titulo, autor, env.SITE_URL));
@@ -382,6 +408,7 @@ export async function capas(request, env, ctx) {
   for (const res of liquidas) {
     if (res.status === 'fulfilled' && res.value) {
       if (res.value.ok) algumaFonteOk = true;
+      if (res.value.pulado) googlePulado = true;
       if (Array.isArray(res.value.itens)) resultados = resultados.concat(res.value.itens);
       if (Array.isArray(res.value.falhas)) {
         for (const f of res.value.falhas) falhas.push(f);
@@ -406,7 +433,9 @@ export async function capas(request, env, ctx) {
     if (isbnLimpo.length === 13) vistosIsbn.add(isbnLimpo);
     listaCapas.push({
       fonte: item.fonte,
+      capa_fonte: item.fonte,
       url: item.url,
+      capa_url: item.url,
       titulo: item.titulo || '',
       autor: item.autor || '',
       editora: item.editora || '',
@@ -417,19 +446,17 @@ export async function capas(request, env, ctx) {
     if (listaCapas.length >= 16) break;
   }
 
-  const corpo = { capas: listaCapas, falhas };
+  const teto = listaCapas.length === 0 && googlePulado;
+  const corpo = { capas: listaCapas, falhas, teto };
 
-  // Só guarda no cache do Worker quando há ao menos uma capa e nenhuma falha.
-  if (listaCapas.length > 0 && falhas.length === 0) {
-    const copiaCache = new Response(JSON.stringify(corpo), {
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'public, max-age=86400'
-      }
-    });
-    ctx.waitUntil(cache.put(cacheKey, copiaCache));
+  if (listaCapas.length > 0) {
+    if (ctx && ctx.waitUntil) {
+      ctx.waitUntil(guardarBusca(auth, env, chave, listaCapas));
+    } else {
+      await guardarBusca(auth, env, chave, listaCapas);
+    }
   }
 
-  const statusHttp = algumaFonteOk ? 200 : 502;
+  const statusHttp = (algumaFonteOk || teto) ? 200 : 502;
   return json(corpo, statusHttp, { 'X-EL-Cache': 'MISS' });
 }

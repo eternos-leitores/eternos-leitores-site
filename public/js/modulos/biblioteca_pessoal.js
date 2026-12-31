@@ -42,6 +42,14 @@
         capasEncontradas: [],
         avisoCapas: '',
         erroForm: '',
+        avisoIsbn: '',
+        erroIsbn: '',
+        leitorAberto: false,
+        digitandoIsbn: false,
+        isbnDigitado: '',
+        buscandoIsbn: false,
+        _streamCamera: null,
+        _intervaloScan: null,
         erro: '',
         mensagem: '',
         confirmandoTirarId: null,
@@ -153,15 +161,24 @@
           this.capasEncontradas = [];
           this.avisoCapas = '';
           this.erroForm = '';
+          this.avisoIsbn = '';
+          this.erroIsbn = '';
+          this.digitandoIsbn = false;
+          this.isbnDigitado = '';
           this.mensagem = '';
           this.abertoForm = true;
         },
 
         fecharForm: function () {
+          this.fecharLeitor();
           this.abertoForm = false;
           this.editandoId = null;
           this.capasEncontradas = [];
           this.avisoCapas = '';
+          this.avisoIsbn = '';
+          this.erroIsbn = '';
+          this.digitandoIsbn = false;
+          this.isbnDigitado = '';
           this.erroForm = '';
         },
 
@@ -192,7 +209,7 @@
           }).then(function (r) {
             self.buscandoCapas = false;
             if (r.status === 429) {
-              self.avisoCapas = 'Você já buscou capas 15 vezes hoje. Tente amanhã ou salve o livro sem capa.';
+              self.avisoCapas = 'Você já fez 50 buscas hoje. Tente amanhã ou preencha os dados à mão.';
               return;
             }
             if (!r.ok) {
@@ -202,7 +219,9 @@
             var lista = Array.isArray(r.data && r.data.capas) ? r.data.capas : [];
             self.capasEncontradas = lista;
             if (lista.length === 0) {
-              self.avisoCapas = 'Nenhuma capa encontrada. Você pode salvar o livro sem capa.';
+              self.avisoCapas = (r.data && r.data.teto === true)
+                ? 'Hoje o site já usou todas as buscas disponíveis. Preencha os dados à mão ou tente amanhã.'
+                : 'Nenhuma capa encontrada. Você pode salvar o livro sem capa.';
             }
           }).catch(function () {
             self.buscandoCapas = false;
@@ -222,6 +241,211 @@
         removerCapa: function () {
           this.form.capa_url = '';
           this.form.capa_fonte = '';
+        },
+
+        calcularDvEan13: function (d12) {
+          var soma = 0;
+          for (var i = 0; i < 12; i++) {
+            soma += parseInt(d12[i], 10) * (i % 2 === 0 ? 1 : 3);
+          }
+          return String((10 - (soma % 10)) % 10);
+        },
+
+        validarEConverterIsbn: function (raw, vindoDaCamera) {
+          var limpo = String(raw || '').toUpperCase().replace(/[^0-9X]/g, '');
+          if (limpo.length === 13 && /^[0-9]{13}$/.test(limpo)) {
+            if (this.calcularDvEan13(limpo.slice(0, 12)) !== limpo[12]) {
+              return { ok: false, motivo: vindoDaCamera ? 'formato' : 'digito' };
+            }
+            if (limpo.slice(0, 3) !== '978' && limpo.slice(0, 3) !== '979') {
+              return { ok: false, motivo: 'nao_livro' };
+            }
+            return { ok: true, isbn: limpo };
+          }
+          if (!vindoDaCamera && limpo.length === 10 && /^[0-9]{9}[0-9X]$/.test(limpo)) {
+            var soma10 = 0;
+            for (var j = 0; j < 9; j++) soma10 += parseInt(limpo[j], 10) * (10 - j);
+            soma10 += (limpo[9] === 'X' ? 10 : parseInt(limpo[9], 10));
+            if (soma10 % 11 !== 0) return { ok: false, motivo: 'digito' };
+            var base12 = '978' + limpo.slice(0, 9);
+            return { ok: true, isbn: base12 + this.calcularDvEan13(base12) };
+          }
+          return { ok: false, motivo: 'digito' };
+        },
+
+        pararCamera: function () {
+          if (this._intervaloScan) {
+            clearInterval(this._intervaloScan);
+            this._intervaloScan = null;
+          }
+          if (this._streamCamera) {
+            try {
+              this._streamCamera.getTracks().forEach(function (t) { t.stop(); });
+            } catch (_) {}
+            this._streamCamera = null;
+          }
+          var video = document.getElementById('el-isbn-video');
+          if (video) video.srcObject = null;
+        },
+
+        fecharLeitor: function () {
+          this.pararCamera();
+          this.leitorAberto = false;
+        },
+
+        abrirDigitacaoIsbn: function () {
+          this.pararCamera();
+          this.leitorAberto = false;
+          this.digitandoIsbn = true;
+          this.erroIsbn = '';
+        },
+
+        criarDetectorEan13: function () {
+          if (typeof window.BarcodeDetector === 'function' && typeof window.BarcodeDetector.getSupportedFormats === 'function') {
+            return window.BarcodeDetector.getSupportedFormats().then(function (formatos) {
+              if (Array.isArray(formatos) && formatos.indexOf('ean_13') !== -1) {
+                return new window.BarcodeDetector({ formats: ['ean_13'] });
+              }
+              return null;
+            }).catch(function () { return null; });
+          }
+          return Promise.resolve(null);
+        },
+
+        abrirLeitor: function () {
+          var self = this;
+          self.erroIsbn = '';
+          self.avisoIsbn = '';
+          self.digitandoIsbn = false;
+
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            self.erroIsbn = 'Não conseguimos abrir a câmera. Digite o ISBN.';
+            self.digitandoIsbn = true;
+            return;
+          }
+
+          self.criarDetectorEan13().then(function (detectorNativo) {
+            if (detectorNativo) return detectorNativo;
+            return import('/js/vendor/barcode-detector.js').then(function (mod) {
+              if (mod && mod.BarcodeDetector) {
+                return new mod.BarcodeDetector({ formats: ['ean_13'] });
+              }
+              return null;
+            }).catch(function () { return null; });
+          }).then(function (detector) {
+            if (!detector) {
+              self.erroIsbn = 'Não conseguimos abrir a câmera. Digite o ISBN.';
+              self.digitandoIsbn = true;
+              return;
+            }
+            self.leitorAberto = true;
+            return navigator.mediaDevices.getUserMedia({
+              video: { facingMode: { ideal: 'environment' } },
+              audio: false
+            }).then(function (stream) {
+              self._streamCamera = stream;
+              var video = document.getElementById('el-isbn-video');
+              if (!video) {
+                self.fecharLeitor();
+                return;
+              }
+              video.srcObject = stream;
+              return video.play().then(function () {
+                var processando = false;
+                self._intervaloScan = setInterval(function () {
+                  if (processando || !self.leitorAberto || video.readyState < 2) return;
+                  processando = true;
+                  detector.detect(video).then(function (codigos) {
+                    processando = false;
+                    if (!Array.isArray(codigos) || codigos.length === 0) return;
+                    var raw = codigos[0].rawValue || '';
+                    var val = self.validarEConverterIsbn(raw, true);
+                    if (!val.ok) {
+                      if (val.motivo === 'nao_livro') {
+                        self.fecharLeitor();
+                        self.erroIsbn = 'Esse código não é de livro. Procure o que começa com 978 ou 979.';
+                        self.digitandoIsbn = true;
+                      }
+                      return;
+                    }
+                    self.fecharLeitor();
+                    self.isbnDigitado = val.isbn;
+                    self.consultarIsbnApi(val.isbn);
+                  }).catch(function () {
+                    processando = false;
+                  });
+                }, 200);
+              });
+            });
+          }).catch(function (err) {
+            self.fecharLeitor();
+            self.digitandoIsbn = true;
+            if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+              self.erroIsbn = 'Sem acesso à câmera. Libere a câmera nas configurações do navegador ou digite o ISBN.';
+            } else {
+              self.erroIsbn = 'Não conseguimos abrir a câmera. Digite o ISBN.';
+            }
+          });
+        },
+
+        buscarIsbnDigitado: function () {
+          var self = this;
+          self.erroIsbn = '';
+          self.avisoIsbn = '';
+          var val = self.validarEConverterIsbn(self.isbnDigitado, false);
+          if (!val.ok) {
+            self.erroIsbn = val.motivo === 'nao_livro'
+              ? 'Esse código não é de livro. Procure o que começa com 978 ou 979.'
+              : 'Esse ISBN não parece certo. Confira os 13 números atrás do livro.';
+            return;
+          }
+          self.consultarIsbnApi(val.isbn);
+        },
+
+        consultarIsbnApi: function (isbn13) {
+          var self = this;
+          self.buscandoIsbn = true;
+          self.erroIsbn = '';
+          self.avisoIsbn = '';
+          EL.supabase.auth.getSession().then(function (sessRes) {
+            var token = sessRes && sessRes.data && sessRes.data.session ? sessRes.data.session.access_token : '';
+            return fetch('/api/isbn?isbn=' + encodeURIComponent(isbn13), {
+              headers: token ? { Authorization: 'Bearer ' + token } : {}
+            });
+          }).then(function (resp) {
+            return resp.json().catch(function () { return {}; }).then(function (data) {
+              return { status: resp.status, ok: resp.ok, data: data };
+            });
+          }).then(function (r) {
+            self.buscandoIsbn = false;
+            if (r.status === 429) {
+              self.erroIsbn = 'Você já fez 50 buscas hoje. Tente amanhã ou preencha os dados à mão.';
+              return;
+            }
+            if (!r.ok) {
+              self.erroIsbn = (r.data && r.data.erro) || 'Não deu para salvar agora. Tente de novo em instantes.';
+              return;
+            }
+            var livro = r.data && r.data.livro;
+            if (!livro) {
+              self.erroIsbn = (r.data && r.data.teto === true)
+                ? 'Hoje o site já usou todas as buscas disponíveis. Preencha os dados à mão ou tente amanhã.'
+                : 'Não encontramos esse ISBN. Preencha os dados à mão ou busque a capa pelo título.';
+              return;
+            }
+            if (livro.titulo) self.form.titulo = livro.titulo;
+            if (livro.autor) self.form.autor = livro.autor;
+            if (livro.paginas) self.form.paginas = String(livro.paginas);
+            if (livro.capa_url && /^https:\/\//i.test(livro.capa_url)) {
+              self.form.capa_url = livro.capa_url;
+              self.form.capa_fonte = livro.capa_fonte || 'google_books';
+            }
+            self.digitandoIsbn = false;
+            self.avisoIsbn = 'Encontramos o livro! Confira os dados e toque em Salvar.';
+          }).catch(function () {
+            self.buscandoIsbn = false;
+            self.erroIsbn = 'Não deu para salvar agora. Tente de novo em instantes.';
+          });
         },
 
         salvarLivro: function () {
