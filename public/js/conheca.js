@@ -6,7 +6,7 @@
   // Listas dos cartões (revisão 67 — sem etiqueta "Em breve").
   var ITENS_GRATIS = [
     'Participar do encontro mensal ao vivo',
-    'Biblioteca com sinopses e calendário de leitura',
+    'Leituras do Clube com sinopses e calendário de leitura',
     'Registro das suas páginas e do seu progresso',
     'Ver as avaliações e a média de cada livro',
     'Blog do clube e grupo no WhatsApp',

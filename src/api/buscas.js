@@ -31,48 +31,60 @@ export async function pegarBuscaGuardada(auth, env, chave) {
     return { status: 403, dados: null };
   }
   const base = env.SUPABASE_URL.replace(/\/$/, '');
-  const resp = await fetch(`${base}/rest/v1/rpc/pegar_busca_guardada`, {
-    method: 'POST',
-    headers: baseHeaders(env, auth),
-    body: JSON.stringify({ p_chave: chave }),
-    signal: AbortSignal.timeout(TIMEOUT_MS)
-  });
-  if (!resp.ok) {
-    const corpo = await resp.json().catch(() => ({}));
-    if (resp.status === 403 || corpo.code === '42501') {
-      return { status: 403, dados: null };
+  try {
+    const resp = await fetch(`${base}/rest/v1/rpc/pegar_busca_guardada`, {
+      method: 'POST',
+      headers: baseHeaders(env, auth),
+      body: JSON.stringify({ p_chave: chave }),
+      signal: AbortSignal.timeout(TIMEOUT_MS)
+    });
+    if (!resp.ok) {
+      const corpo = await resp.json().catch(() => ({}));
+      if (corpo.code === '42501') {
+        return { status: 403, dados: null };
+      }
+      return { status: 200, dados: null };
     }
+    const dados = await resp.json().catch(() => null);
+    return { status: 200, dados: Array.isArray(dados) && dados.length > 0 ? dados : null };
+  } catch (_) {
     return { status: 200, dados: null };
   }
-  const dados = await resp.json().catch(() => null);
-  return { status: 200, dados: Array.isArray(dados) && dados.length > 0 ? dados : null };
 }
 
 export async function usarBuscaPessoa(auth, env) {
   const base = env.SUPABASE_URL.replace(/\/$/, '');
-  const resp = await fetch(`${base}/rest/v1/rpc/usar_busca_capa`, {
-    method: 'POST',
-    headers: baseHeaders(env, auth),
-    body: '{}',
-    signal: AbortSignal.timeout(TIMEOUT_MS)
-  });
-  if (!resp.ok) return false;
-  const ok = await resp.json().catch(() => false);
-  return ok === true;
+  try {
+    const resp = await fetch(`${base}/rest/v1/rpc/usar_busca_capa`, {
+      method: 'POST',
+      headers: baseHeaders(env, auth),
+      body: '{}',
+      signal: AbortSignal.timeout(TIMEOUT_MS)
+    });
+    if (!resp.ok) return false;
+    const ok = await resp.json().catch(() => false);
+    return ok === true;
+  } catch (_) {
+    return false;
+  }
 }
 
 export async function usarCotaGoogle(auth, env) {
   if (!validarSegredoPresente(env)) return false;
   const base = env.SUPABASE_URL.replace(/\/$/, '');
-  const resp = await fetch(`${base}/rest/v1/rpc/usar_cota_google`, {
-    method: 'POST',
-    headers: baseHeaders(env, auth),
-    body: JSON.stringify({ p_segredo: env.BUSCAS_SEGREDO }),
-    signal: AbortSignal.timeout(TIMEOUT_MS)
-  });
-  if (!resp.ok) return false;
-  const ok = await resp.json().catch(() => false);
-  return ok === true;
+  try {
+    const resp = await fetch(`${base}/rest/v1/rpc/usar_cota_google`, {
+      method: 'POST',
+      headers: baseHeaders(env, auth),
+      body: JSON.stringify({ p_segredo: env.BUSCAS_SEGREDO }),
+      signal: AbortSignal.timeout(TIMEOUT_MS)
+    });
+    if (!resp.ok) return false;
+    const ok = await resp.json().catch(() => false);
+    return ok === true;
+  } catch (_) {
+    return false;
+  }
 }
 
 export async function guardarBusca(auth, env, chave, itens) {

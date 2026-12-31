@@ -4,6 +4,7 @@
   var EL = window.EL = window.EL || {};
 
   var ROTULOS_SITUACAO = {
+    quero_ler: 'Quero ler',
     lendo: 'Lendo',
     concluido: 'Concluído',
     abandonado: 'Abandonado'
@@ -24,6 +25,19 @@
     if (!paginas || paginas <= 0) return 0;
     var p = Math.round((Math.min(paginaAtual, paginas) / paginas) * 100);
     return Math.max(0, Math.min(100, p));
+  }
+
+  function montarEstrelas(livroId, notaAtual) {
+    var lista = [];
+    for (var n = 1; n <= 5; n++) {
+      lista.push({
+        livroId: livroId,
+        valor: n,
+        ariaLabel: n + (n === 1 ? ' estrela' : ' estrelas'),
+        classe: n <= notaAtual ? 'text-gold-accent' : 'text-light-on-surface-variant'
+      });
+    }
+    return lista;
   }
 
   document.addEventListener('alpine:init', function () {
@@ -51,11 +65,6 @@
         _streamCamera: null,
         _intervaloScan: null,
         erro: '',
-        mensagem: '',
-        confirmandoTirarId: null,
-        tirandoId: null,
-        paginasInputs: {},
-        historicoAbertoId: null,
 
         init: function () {
           var self = this;
@@ -98,20 +107,16 @@
                 mapaReg[r.livro_pessoal_id].push({
                   id: r.id,
                   pagina: r.pagina,
+                  paginaTexto: 'pág. ' + r.pagina,
                   dataTexto: r.registrado_em ? EL.formato.dataCurta(r.registrado_em) : ''
                 });
               });
             }
             self.registrosPorLivro = mapaReg;
 
-            var novosInputs = Object.assign({}, self.paginasInputs);
             self.livros = (res[1].data || []).map(function (l) {
-              if (novosInputs[l.id] === undefined) {
-                novosInputs[l.id] = String(l.pagina_atual || 0);
-              }
               return self.decorarLivro(l);
             });
-            self.paginasInputs = novosInputs;
           });
         },
 
@@ -123,18 +128,33 @@
             ? ('pág. ' + atual + ' de ' + paginas + ' · ' + pct + '%')
             : ('pág. ' + atual);
           var registros = this.registrosPorLivro[l.id] || [];
+          var situacao = l.situacao || 'quero_ler';
+          var concluido = situacao === 'concluido';
+          var notaAtual = l.nota ? Number(l.nota) : 0;
           return Object.assign({}, l, {
+            situacao: situacao,
             temCapa: Boolean(l.capa_url),
             semCapa: !l.capa_url,
             temPaginas: Boolean(paginas),
+            maxPagina: paginas || 20000,
+            paginaInput: String(atual),
             porcentagem: pct,
             resumoTexto: resumo,
-            situacaoTexto: ROTULOS_SITUACAO[l.situacao] || l.situacao,
-            concluido: l.situacao === 'concluido',
-            notaAtual: l.nota ? Number(l.nota) : 0,
-            classeProgresso: l.situacao === 'concluido' ? 'el-progresso el-progresso-concluido w-full' : 'el-progresso w-full',
+            situacaoTexto: ROTULOS_SITUACAO[situacao] || situacao,
+            concluido: concluido,
+            notaAtual: notaAtual,
+            estrelas: montarEstrelas(l.id, notaAtual),
+            mostrarNotaLeitura: Boolean(!this.temSelo && concluido && notaAtual > 0),
+            notaLeituraTexto: notaAtual + '/5',
+            classeProgresso: concluido ? 'el-progresso el-progresso-concluido w-full' : 'el-progresso w-full',
             registros: registros,
-            temRegistros: registros.length > 0
+            temRegistros: registros.length > 0,
+            historicoAberto: false,
+            rotuloHistorico: 'Ver histórico',
+            confirmandoTirar: false,
+            naoConfirmandoTirar: true,
+            tirando: false,
+            textoConfirmarTirar: 'Tirar ' + (l.titulo || '') + ' da sua biblioteca? O registro de leitura dele também some.'
           });
         },
 
@@ -144,11 +164,16 @@
           this.capasEncontradas = [];
           this.avisoCapas = '';
           this.erroForm = '';
-          this.mensagem = '';
+          this.avisoIsbn = '';
+          this.erroIsbn = '';
+          this.digitandoIsbn = false;
+          this.isbnDigitado = '';
           this.abertoForm = true;
         },
 
-        abrirEditar: function (l) {
+        abrirEditar: function () {
+          var l = this.livro;
+          if (!l) return;
           this.form = {
             id: l.id,
             titulo: l.titulo || '',
@@ -165,8 +190,8 @@
           this.erroIsbn = '';
           this.digitandoIsbn = false;
           this.isbnDigitado = '';
-          this.mensagem = '';
           this.abertoForm = true;
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         },
 
         fecharForm: function () {
@@ -217,7 +242,17 @@
               return;
             }
             var lista = Array.isArray(r.data && r.data.capas) ? r.data.capas : [];
-            self.capasEncontradas = lista;
+            self.capasEncontradas = lista.map(function (c) {
+              var info = c.editora || c.ano || '';
+              if (c.editora && c.ano) info = c.editora + ' · ' + c.ano;
+              return Object.assign({}, c, {
+                url: c.url || c.capa_url || '',
+                altTexto: c.titulo || 'Capa',
+                infoLinha: info,
+                temPaginas: Boolean(c.paginas),
+                paginasTexto: c.paginas ? (c.paginas + ' p.') : ''
+              });
+            });
             if (lista.length === 0) {
               self.avisoCapas = (r.data && r.data.teto === true)
                 ? 'Hoje o site já usou todas as buscas disponíveis. Preencha os dados à mão ou tente amanhã.'
@@ -229,9 +264,11 @@
           });
         },
 
-        escolherCapa: function (capa) {
-          this.form.capa_url = capa.url || '';
-          this.form.capa_fonte = capa.fonte || 'google_books';
+        escolherCapa: function () {
+          var capa = this.capa;
+          if (!capa) return;
+          this.form.capa_url = capa.url || capa.capa_url || '';
+          this.form.capa_fonte = capa.fonte || capa.capa_fonte || 'google_books';
           if (!this.form.paginas && capa.paginas) {
             this.form.paginas = String(capa.paginas);
           }
@@ -438,7 +475,7 @@
             if (livro.paginas) self.form.paginas = String(livro.paginas);
             if (livro.capa_url && /^https:\/\//i.test(livro.capa_url)) {
               self.form.capa_url = livro.capa_url;
-              self.form.capa_fonte = livro.capa_fonte || 'google_books';
+              self.form.capa_fonte = livro.capa_fonte || 'brasilapi';
             }
             self.digitandoIsbn = false;
             self.avisoIsbn = 'Encontramos o livro! Confira os dados e toque em Salvar.';
@@ -464,7 +501,6 @@
 
           self.salvandoForm = true;
           self.erroForm = '';
-          self.mensagem = '';
 
           var args = {
             p_titulo: titulo,
@@ -497,19 +533,15 @@
           });
         },
 
-        registrarPagina: function (l, situacao) {
+        _registrar: function (l, situacao) {
           var self = this;
+          if (!l) return;
           self.erro = '';
-          var raw = self.paginasInputs[l.id];
           var pag = (situacao === 'concluido' && l.paginas)
             ? Number(l.paginas)
-            : parseInt(raw, 10);
-          if (isNaN(pag) || pag < 0) {
-            pag = Number(l.pagina_atual) || 0;
-          }
-          if (l.paginas && pag > Number(l.paginas)) {
-            pag = Number(l.paginas);
-          }
+            : parseInt(l.paginaInput, 10);
+          if (isNaN(pag) || pag < 0) pag = Number(l.pagina_atual) || 0;
+          if (l.paginas && pag > Number(l.paginas)) pag = Number(l.paginas);
 
           EL.supabase.rpc('registrar_leitura_pessoal', {
             p_id: l.id,
@@ -520,19 +552,24 @@
               self.erro = res.error.message || 'Não deu para salvar agora. Tente de novo em instantes.';
               return;
             }
-            self.paginasInputs[l.id] = String(res.data.pagina_atual || 0);
             return self.carregarTudo();
           }).catch(function () {
             self.erro = 'Não deu para salvar agora. Tente de novo em instantes.';
           });
         },
 
-        darNota: function (l, nota) {
+        registrarPagina: function () { this._registrar(this.livro, null); },
+        marcarConcluido: function () { this._registrar(this.livro, 'concluido'); },
+        marcarAbandonado: function () { this._registrar(this.livro, 'abandonado'); },
+
+        darNota: function () {
+          var est = this.est;
+          if (!est) return;
           var self = this;
           self.erro = '';
           EL.supabase.rpc('avaliar_livro_pessoal', {
-            p_id: l.id,
-            p_nota: nota
+            p_id: est.livroId,
+            p_nota: est.valor
           }).then(function (res) {
             if (res.error) {
               self.erro = res.error.message || 'Não deu para salvar agora. Tente de novo em instantes.';
@@ -544,37 +581,59 @@
           });
         },
 
-        alternarHistorico: function (id) {
-          this.historicoAbertoId = this.historicoAbertoId === id ? null : id;
+        alternarHistorico: function () {
+          var l = this.livro;
+          if (!l) return;
+          l.historicoAberto = !l.historicoAberto;
+          l.rotuloHistorico = l.historicoAberto ? 'Esconder histórico' : 'Ver histórico';
         },
 
-        pedirTirar: function (id) {
-          this.confirmandoTirarId = id;
+        pedirTirar: function () {
+          var alvo = this.livro;
+          if (!alvo) return;
+          this.livros.forEach(function (x) {
+            x.confirmandoTirar = (x.id === alvo.id);
+            x.naoConfirmandoTirar = (x.id !== alvo.id);
+          });
           this.erro = '';
         },
 
         cancelarTirar: function () {
-          this.confirmandoTirarId = null;
+          this.livros.forEach(function (x) {
+            x.confirmandoTirar = false;
+            x.naoConfirmandoTirar = true;
+          });
         },
 
-        confirmarTirar: function (l) {
+        confirmarTirar: function () {
+          var l = this.livro;
+          if (!l) return;
           var self = this;
-          self.tirandoId = l.id;
+          l.tirando = true;
           self.erro = '';
           EL.supabase.rpc('tirar_livro_pessoal', { p_id: l.id }).then(function (res) {
-            self.tirandoId = null;
+            l.tirando = false;
             if (res.error) {
-              self.erro = res.error.message || 'Não deu para salvar agora. Tente de novo em instantes.';
+              self.erro = 'Não deu para salvar agora. Tente de novo em instantes.';
               return;
             }
-            self.confirmandoTirarId = null;
             return self.carregarTudo();
           }).catch(function () {
-            self.tirandoId = null;
+            l.tirando = false;
             self.erro = 'Não deu para salvar agora. Tente de novo em instantes.';
           });
         },
 
+        tituloForm: function () { return this.editandoId ? 'Editar' : 'Adicionar livro'; },
+        rotuloBuscarCapa: function () { return this.buscandoCapas ? 'Buscando...' : 'Buscar capa'; },
+        rotuloBuscarIsbn: function () { return this.buscandoIsbn ? 'Buscando...' : 'Buscar'; },
+        temErro: function () { return Boolean(this.erro); },
+        temErroForm: function () { return Boolean(this.erroForm); },
+        temAvisoCapas: function () { return Boolean(this.avisoCapas); },
+        temAvisoIsbn: function () { return Boolean(this.avisoIsbn); },
+        temErroIsbn: function () { return Boolean(this.erroIsbn); },
+        temCapaForm: function () { return Boolean(this.form.capa_url); },
+        temCapasEncontradas: function () { return this.capasEncontradas.length > 0; },
         mostrarConviteSemSelo: function () { return !this.carregando && this.logado && !this.temSelo && this.livros.length === 0; },
         mostrarSeloVencido: function () { return !this.carregando && this.logado && !this.temSelo && this.livros.length > 0; },
         mostrarVazioComSelo: function () { return !this.carregando && this.logado && this.temSelo && this.livros.length === 0 && !this.abertoForm; },

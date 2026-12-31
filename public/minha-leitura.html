@@ -3,25 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Leituras | Clube Eternos Leitores</title>
-  <meta property="og:title" content="Leituras | Clube Eternos Leitores">
+  <title>Minha leitura | Clube Eternos Leitores</title>
+  <meta property="og:title" content="Minha leitura | Clube Eternos Leitores">
   <meta name="theme-color" content="#4A0007">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Eternos Leitores">
-  <link rel="stylesheet" href="/css/estilo.css?v=1.17.0">
-  <script src="/js/config.js?v=1.17.0" defer></script>
-  <script src="/vendor/supabase.js?v=1.17.0" defer></script>
-  <script src="/js/nucleo/cliente.js?v=1.17.0" defer></script>
-  <script src="/js/nucleo/formato.js?v=1.17.0" defer></script>
-  <script src="/js/nucleo/modulos.js?v=1.17.0" defer></script>
-  <script src="/js/nucleo/sessao.js?v=1.17.0" defer></script>
-  <script src="/js/nucleo/selo.js?v=1.17.0" defer></script>
-  <script src="/js/nucleo/layout.js?v=1.17.0" defer></script>
-  <script src="/js/nucleo/instalar.js?v=1.17.0" defer></script>
-  <script src="/js/modulos/leitura.js?v=1.17.0" defer></script>
-  <script src="/js/modulos/biblioteca_pessoal.js?v=1.17.0" defer></script>
-  <script src="/vendor/alpine.min.js?v=1.17.0" defer></script>
+  <link rel="stylesheet" href="/css/estilo.css?v=1.18.0">
+  <script src="/js/config.js?v=1.18.0" defer></script>
+  <script src="/vendor/supabase.js?v=1.18.0" defer></script>
+  <script src="/js/nucleo/cliente.js?v=1.18.0" defer></script>
+  <script src="/js/nucleo/formato.js?v=1.18.0" defer></script>
+  <script src="/js/nucleo/modulos.js?v=1.18.0" defer></script>
+  <script src="/js/nucleo/sessao.js?v=1.18.0" defer></script>
+  <script src="/js/nucleo/selo.js?v=1.18.0" defer></script>
+  <script src="/js/nucleo/layout.js?v=1.18.0" defer></script>
+  <script src="/js/nucleo/instalar.js?v=1.18.0" defer></script>
+  <script src="/js/modulos/leitura.js?v=1.18.0" defer></script>
+  <script src="/vendor/alpine.min.js?v=1.18.0" defer></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="padrao">
 
@@ -31,7 +30,7 @@
 
     <section class="flex flex-col gap-gutter-xs">
       <h1 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-primary">
-        Leituras do clube
+        Minha leitura
       </h1>
       <p class="font-body text-body-md text-light-on-surface-variant">
         Acompanhe os livros que você marcou e o histórico das suas páginas registradas.
@@ -119,243 +118,6 @@
           </li>
         </template>
       </ul>
-    </section>
-
-    <section x-data="secaoBibliotecaPessoal" x-cloak aria-labelledby="titulo-minha-biblioteca" class="border-t border-light-outline-variant pt-gutter-xl flex flex-col gap-gutter-md">
-      <div class="flex flex-wrap items-start justify-between gap-gutter-md">
-        <div class="flex flex-col gap-gutter-xs">
-          <h2 id="titulo-minha-biblioteca" class="font-headline text-headline-lg-mobile lg:text-headline-md text-light-primary">
-            Minha biblioteca
-          </h2>
-          <p class="font-body text-body-md text-light-on-surface-variant">Só você vê sua biblioteca.</p>
-        </div>
-        <button x-show="mostrarBotaoAdicionar" type="button" @click="abrirNovo" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
-          Adicionar livro
-        </button>
-      </div>
-
-      <div x-show="erro" role="alert" class="p-gutter-md rounded-md bg-light-error-container text-light-on-error-container font-body text-body-sm" x-text="erro"></div>
-
-      <!-- Sem selo e sem livros -->
-      <div x-show="mostrarConviteSemSelo" class="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col items-start gap-gutter-md">
-        <p class="font-body text-body-md text-light-on-surface max-w-prose">
-          Com o selo Eterno Leitor, você cadastra seus próprios livros e acompanha cada leitura aqui!
-        </p>
-        <a href="/assinar" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
-          Quero ser Eterno Leitor
-        </a>
-      </div>
-
-      <!-- Selo vencido (com livros guardados) -->
-      <div x-show="mostrarSeloVencido" class="bg-light-surface-container-low rounded-lg p-gutter-md border border-gold-accent/60 flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
-        <p class="font-body text-body-md text-light-on-surface">
-          Seus livros continuam guardados. Renove o selo Eterno Leitor para voltar a registrar suas leituras.
-        </p>
-        <a href="/assinar" class="inline-flex items-center justify-center min-h-[44px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md shrink-0 hover:bg-light-primary-container transition-colors">
-          Quero ser Eterno Leitor
-        </a>
-      </div>
-
-      <!-- Vazio com selo -->
-      <div x-show="mostrarVazioComSelo" class="bg-light-surface-container-lowest rounded-lg p-gutter-xl border border-light-outline-variant shadow-sm flex flex-col items-start gap-gutter-md">
-        <p class="font-body text-body-md text-light-on-surface-variant max-w-prose">
-          Sua biblioteca ainda está vazia. Adicione os livros que você lê por conta própria e acompanhe cada leitura aqui!
-        </p>
-      </div>
-
-      <!-- Formulário Adicionar / Editar -->
-      <div x-show="abertoForm" class="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
-        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
-          <h3 class="font-headline text-headline-sm text-light-primary" x-text="editandoId ? 'Editar' : 'Adicionar livro'"></h3>
-          <button type="button" @click="fecharForm" class="font-label text-label-md text-light-on-surface-variant underline underline-offset-4">Cancelar</button>
-        </div>
-
-        <div x-show="erroForm" role="alert" class="p-gutter-sm rounded-md bg-light-error-container text-light-on-error-container font-body text-body-sm" x-text="erroForm"></div>
-
-        <form @submit.prevent="salvarLivro" class="flex flex-col gap-gutter-md">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-            <label class="flex flex-col gap-gutter-xs">
-              <span class="font-label text-label-md">Título</span>
-              <input type="text" x-model="form.titulo" required maxlength="200" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
-            </label>
-            <label class="flex flex-col gap-gutter-xs">
-              <span class="font-label text-label-md">Autor</span>
-              <input type="text" x-model="form.autor" required maxlength="160" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
-            </label>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md items-end">
-            <label class="flex flex-col gap-gutter-xs">
-              <span class="font-label text-label-md">Número de páginas (opcional)</span>
-              <input type="number" min="1" max="20000" x-model="form.paginas" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
-            </label>
-            <div class="flex flex-wrap items-center gap-gutter-sm">
-              <button type="button" @click="abrirLeitor" :disabled="buscandoIsbn" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md disabled:opacity-60">
-                Ler código de barras
-              </button>
-              <button type="button" @click="buscarCapas" :disabled="buscandoCapas" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-low text-light-primary border border-light-primary font-label text-label-md disabled:opacity-60">
-                <span x-text="buscandoCapas ? 'Buscando...' : 'Buscar capa'"></span>
-              </button>
-            </div>
-          </div>
-
-          <p x-show="avisoIsbn" class="font-body text-body-sm text-success font-medium" x-text="avisoIsbn"></p>
-          <p x-show="erroIsbn" role="alert" class="font-body text-body-sm text-light-error" x-text="erroIsbn"></p>
-
-          <!-- Campo manual de ISBN -->
-          <div x-show="digitandoIsbn" class="p-gutter-md rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col sm:flex-row sm:items-end gap-gutter-sm">
-            <label class="flex-1 flex flex-col gap-gutter-xs">
-              <span class="font-label text-label-md">ISBN (13 números, atrás do livro)</span>
-              <input type="text" inputmode="numeric" x-model="isbnDigitado" placeholder="9788535914849" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
-            </label>
-            <button type="button" @click="buscarIsbnDigitado" :disabled="buscandoIsbn" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md disabled:opacity-60">
-              <span x-text="buscandoIsbn ? 'Buscando...' : 'Buscar'"></span>
-            </button>
-          </div>
-
-          <!-- Sobreposição da câmera para leitura de código de barras -->
-          <div x-show="leitorAberto" role="dialog" aria-modal="true" aria-label="Ler código de barras" class="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-gutter-md gap-gutter-md">
-            <div class="relative w-full max-w-md aspect-[3/4] rounded-xl overflow-hidden bg-black border-2 border-gold-accent">
-              <video id="el-isbn-video" playsinline muted class="w-full h-full object-cover"></video>
-              <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <div class="w-4/5 h-28 border-2 border-gold-accent rounded-md"></div>
-              </div>
-            </div>
-            <p class="font-body text-body-md text-white text-center max-w-sm">
-              Aponte a câmera para o código de barras atrás do livro.
-            </p>
-            <div class="flex flex-wrap items-center justify-center gap-gutter-sm">
-              <button type="button" @click="abrirDigitacaoIsbn" class="min-h-[48px] px-gutter-lg rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">
-                Digitar o ISBN
-              </button>
-              <button type="button" @click="fecharLeitor" class="min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-lowest text-light-primary font-label text-label-md">
-                Cancelar
-              </button>
-            </div>
-          </div>
-
-          <p x-show="avisoCapas" class="font-body text-body-sm text-light-on-surface-variant" x-text="avisoCapas"></p>
-
-          <!-- Prévia da capa selecionada -->
-          <div x-show="form.capa_url" class="flex items-center gap-gutter-md">
-            <img :src="form.capa_url" alt="Capa selecionada" class="w-16 aspect-[2/3] object-cover rounded-sm border border-light-outline-variant">
-            <button type="button" @click="removerCapa" class="font-label text-label-sm text-light-error underline underline-offset-4">Remover capa</button>
-          </div>
-
-          <!-- Grade de capas -->
-          <div x-show="capasEncontradas.length > 0" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-gutter-sm">
-            <template x-for="capa in capasEncontradas" :key="capa.url">
-              <button type="button" @click="escolherCapa(capa)" class="text-left flex flex-col gap-1 p-1 rounded-md border border-light-outline-variant hover:border-light-primary transition-colors bg-light-surface-container-lowest">
-                <img :src="capa.url" :alt="capa.titulo || 'Capa'" loading="lazy" class="w-full aspect-[2/3] object-cover rounded-sm">
-                <span class="font-body text-[11px] leading-tight text-light-on-surface-variant truncate" x-text="capa.editora || capa.ano || ''"></span>
-                <span x-show="capa.paginas" class="font-mono text-[10px] text-light-on-surface-variant tabular-nums" x-text="capa.paginas + ' p.'"></span>
-              </button>
-            </template>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-gutter-sm">
-            <button type="submit" :disabled="salvandoForm" class="inline-flex items-center justify-center min-h-[48px] px-gutter-xl rounded-full bg-light-primary text-light-on-primary font-label text-label-lg disabled:opacity-60">
-              Salvar
-            </button>
-            <button type="button" @click="fecharForm" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container text-light-on-surface font-label text-label-md">
-              Cancelar
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <!-- Lista de livros pessoais -->
-      <div x-show="mostrarLista" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md items-stretch">
-        <template x-for="livro in livros" :key="livro.id">
-          <article class="h-full bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
-            <div class="flex gap-gutter-md items-start">
-              <template x-if="livro.temCapa">
-                <img :src="livro.capa_url" :alt="livro.titulo" loading="lazy" class="w-20 aspect-[2/3] object-cover rounded-sm border border-light-outline-variant shrink-0">
-              </template>
-              <template x-if="livro.semCapa">
-                <div class="w-20 aspect-[2/3] rounded-sm border border-light-outline-variant bg-light-primary text-light-on-primary p-2 flex items-end shrink-0">
-                  <span class="font-title text-[12px] leading-tight text-light-on-primary" x-text="livro.titulo"></span>
-                </div>
-              </template>
-
-              <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="min-w-0">
-                    <h3 class="font-title text-title-lg text-light-on-surface" x-text="livro.titulo"></h3>
-                    <p class="font-body text-body-sm text-light-on-surface-variant" x-text="livro.autor"></p>
-                  </div>
-                  <span class="px-2 py-0.5 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-on-surface-variant shrink-0" x-text="livro.situacaoTexto"></span>
-                </div>
-
-                <progress x-show="livro.temPaginas" :class="livro.classeProgresso" :value="livro.porcentagem" max="100" aria-label="Progresso de leitura"></progress>
-                <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums" x-text="livro.resumoTexto"></p>
-              </div>
-            </div>
-
-            <!-- Controles de leitura (só com selo válido) -->
-            <template x-if="temSelo">
-              <div class="flex flex-col gap-gutter-sm border-t border-light-outline-variant pt-gutter-sm">
-                <div class="flex flex-wrap items-center gap-gutter-xs">
-                  <input type="number" min="0" :max="livro.paginas || 20000" x-model="paginasInputs[livro.id]" aria-label="Página atual" class="w-24 min-h-[40px] px-2 rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm tabular-nums">
-                  <button type="button" @click="registrarPagina(livro, null)" class="min-h-[40px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">
-                    Registrar
-                  </button>
-                  <button type="button" @click="registrarPagina(livro, 'concluido')" class="min-h-[40px] px-gutter-md rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
-                    Concluí
-                  </button>
-                  <button type="button" @click="registrarPagina(livro, 'abandonado')" class="min-h-[40px] px-gutter-md rounded-full bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant font-label text-label-sm">
-                    Abandonei
-                  </button>
-                </div>
-
-                <!-- Avaliação pessoal depois de concluir -->
-                <div x-show="livro.concluido" class="flex flex-col gap-1">
-                  <p class="font-body text-body-sm text-light-on-surface">Você terminou este livro! Que nota você dá?</p>
-                  <div class="flex items-center gap-1" role="group" aria-label="Sua nota">
-                    <template x-for="n in [1,2,3,4,5]" :key="n">
-                      <button type="button" @click="darNota(livro, n)" class="w-9 h-9 inline-flex items-center justify-center rounded-full border border-light-outline-variant hover:border-gold-accent transition-colors" :aria-label="n + ' estrelas'">
-                        <span class="text-lg leading-none" :class="n <= livro.notaAtual ? 'text-gold-accent' : 'text-light-outline'">&#9733;</span>
-                      </button>
-                    </template>
-                  </div>
-                </div>
-              </div>
-            </template>
-
-            <!-- Nota somente leitura quando selo vencido -->
-            <p x-show="!temSelo && livro.concluido && livro.notaAtual > 0" class="font-body text-body-sm text-light-on-surface-variant">
-              Sua nota: <span class="text-gold-accent font-medium tabular-nums" x-text="livro.notaAtual + '/5'"></span>
-            </p>
-
-            <!-- Histórico -->
-            <div x-show="livro.temRegistros" class="flex flex-col gap-1">
-              <button type="button" @click="alternarHistorico(livro.id)" class="self-start font-label text-label-sm text-light-primary underline underline-offset-4">
-                <span x-text="historicoAbertoId === livro.id ? 'Esconder histórico' : 'Ver histórico'"></span>
-              </button>
-              <ul x-show="historicoAbertoId === livro.id" class="mt-1 divide-y divide-light-outline-variant border border-light-outline-variant rounded-md bg-light-surface-container-low">
-                <template x-for="r in livro.registros" :key="r.id">
-                  <li class="px-3 py-1.5 flex items-center justify-between text-body-sm">
-                    <span class="text-light-on-surface tabular-nums" x-text="'pág. ' + r.pagina"></span>
-                    <span class="text-light-on-surface-variant" x-text="r.dataTexto"></span>
-                  </li>
-                </template>
-              </ul>
-            </div>
-
-            <!-- Ações: Editar / Tirar -->
-            <div class="mt-auto flex flex-wrap items-center gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant">
-              <button x-show="temSelo" type="button" @click="abrirEditar(livro)" class="font-label text-label-sm text-light-primary underline underline-offset-4">Editar</button>
-              <button x-show="confirmandoTirarId !== livro.id" type="button" @click="pedirTirar(livro.id)" class="font-label text-label-sm text-light-error underline underline-offset-4">Tirar</button>
-
-              <div x-show="confirmandoTirarId === livro.id" class="flex flex-wrap items-center gap-gutter-xs w-full">
-                <span class="font-body text-body-sm text-light-on-surface" x-text="'Tirar ' + livro.titulo + ' da sua biblioteca? O registro de leitura dele também some.'"></span>
-                <button type="button" @click="confirmarTirar(livro)" :disabled="tirandoId === livro.id" class="min-h-[36px] px-3 rounded-full bg-light-error text-light-on-error font-label text-label-sm">Tirar</button>
-                <button type="button" @click="cancelarTirar" class="min-h-[36px] px-3 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm">Cancelar</button>
-              </div>
-            </div>
-          </article>
-        </template>
-      </div>
     </section>
 
     <footer id="el-rodape" class="border-t border-light-outline-variant pt-gutter-lg"></footer>

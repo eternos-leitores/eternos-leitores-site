@@ -12,13 +12,13 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Eternos Leitores">
-  <link rel="stylesheet" href="/css/estilo.css?v=1.17.0">
-  <script src="/js/config.js?v=1.17.0" defer></script>
-  <script src="/vendor/supabase.js?v=1.17.0" defer></script>
-  <script src="/js/nucleo/cliente.js?v=1.17.0" defer></script>
-  <script src="/js/nucleo/formato.js?v=1.17.0" defer></script>
-  <script src="/js/nucleo/instalar.js?v=1.17.0" defer></script>
-  <script src="/js/conheca.js?v=1.17.0" defer></script>
+  <link rel="stylesheet" href="/css/estilo.css?v=1.18.0">
+  <script src="/js/config.js?v=1.18.0" defer></script>
+  <script src="/vendor/supabase.js?v=1.18.0" defer></script>
+  <script src="/js/nucleo/cliente.js?v=1.18.0" defer></script>
+  <script src="/js/nucleo/formato.js?v=1.18.0" defer></script>
+  <script src="/js/nucleo/instalar.js?v=1.18.0" defer></script>
+  <script src="/js/conheca.js?v=1.18.0" defer></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col">
 
@@ -136,51 +136,52 @@
         </a>
       </article>
 
-      <!-- Cartão Pago -->
-      <article class="bg-light-surface-container-lowest rounded-xl p-5 border-2 border-gold-accent shadow-sm flex flex-col gap-4">
+      <!-- Cartão Pago (fundo vinho, borda e destaque dourados — revisão 71) -->
+      <article class="bg-light-primary text-light-on-primary rounded-xl p-5 border-2 border-gold-accent shadow-sm flex flex-col gap-4">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <svg class="el-icone w-5 h-5 text-gold-accent" aria-hidden="true"><use href="/img/icones.svg#workspace_premium"></use></svg>
-            <h3 class="font-headline text-headline-md text-light-primary">Eterno Leitor</h3>
+            <h3 class="font-headline text-headline-md text-light-secondary-container">Eterno Leitor</h3>
           </div>
           <span class="px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Assinatura</span>
         </div>
 
-        <div class="flex flex-col gap-1">
-          <p class="flex items-baseline gap-1.5">
-            <span id="conheca-preco-valor" class="font-display text-display-lg-mobile text-light-primary tabular-nums">R$ 9,90</span>
-            <span class="font-body text-body-md text-light-on-surface-variant">por mês</span>
-          </p>
-          <p id="conheca-contador-vagas" hidden class="font-label text-label-md text-light-primary tabular-nums"></p>
+        <div class="p-3.5 rounded-lg bg-light-surface-container-lowest/10 border border-gold-accent/40 flex flex-col gap-2">
+          <div class="flex flex-col gap-1">
+            <p class="flex items-baseline gap-1.5">
+              <span id="conheca-preco-valor" class="font-display text-display-lg-mobile text-light-secondary-container tabular-nums">R$ 9,90</span>
+              <span class="font-body text-body-md text-light-on-primary-container">por mês</span>
+            </p>
+            <p id="conheca-contador-vagas" hidden class="font-label text-label-md text-light-secondary-container tabular-nums"></p>
+          </div>
+          <div class="flex flex-col gap-1 font-body text-body-sm text-light-on-primary-container">
+            <p class="font-medium text-light-on-primary">Turma de fundadores, só 50 vagas:</p>
+            <p>Os 10 primeiros: R$ 9,90 por mês, com um brinde especial.</p>
+            <p>Do 11º ao 50º: R$ 19,90 por mês.</p>
+            <p>Seu preço de fundador fica travado enquanto você assinar.</p>
+          </div>
         </div>
 
-        <div class="p-3 rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1 font-body text-body-sm text-light-on-surface">
-          <p class="font-medium">Turma de fundadores, só 50 vagas:</p>
-          <p>Os 10 primeiros: R$ 9,90 por mês, com um brinde especial.</p>
-          <p>Do 11º ao 50º: R$ 19,90 por mês.</p>
-          <p>Seu preço de fundador fica travado enquanto você assinar.</p>
-        </div>
-
-        <ul id="conheca-lista-pago-base" class="flex flex-col gap-2 font-body text-body-md text-light-on-surface"></ul>
+        <ul id="conheca-lista-pago-base" class="flex flex-col gap-2 font-body text-body-md text-light-on-primary"></ul>
 
         <div class="flex flex-col gap-2">
-          <p class="font-label text-label-md text-light-primary">E só para quem assina:</p>
-          <ul id="conheca-lista-pago" class="flex flex-col gap-2 font-body text-body-md text-light-on-surface"></ul>
+          <p class="font-label text-label-md text-light-secondary-container">E só para quem assina:</p>
+          <ul id="conheca-lista-pago" class="flex flex-col gap-2 font-body text-body-md text-light-on-primary"></ul>
         </div>
 
-        <a id="conheca-btn-assinar" href="/assinar" hidden class="w-full inline-flex items-center justify-center min-h-[52px] px-6 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
+        <a id="conheca-btn-assinar" href="/assinar" hidden class="w-full inline-flex items-center justify-center min-h-[52px] px-6 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg hover:opacity-90 transition-opacity">
           Quero ser Eterno Leitor
         </a>
 
-        <p id="conheca-aviso-devolucao" hidden class="font-body text-body-sm text-light-on-surface-variant text-center">
+        <p id="conheca-aviso-devolucao" hidden class="font-body text-body-sm text-light-on-primary-container text-center">
           Mudou de ideia? Até 7 dias depois do pagamento, a gente devolve o valor.
         </p>
 
-        <p id="conheca-vagas-esgotadas" hidden class="font-body text-body-md font-medium text-light-primary text-center py-2">
+        <p id="conheca-vagas-esgotadas" hidden class="font-body text-body-md font-medium text-light-secondary-container text-center py-2">
           As vagas de Eterno Leitor estão esgotadas.
         </p>
 
-        <p class="font-body text-body-sm text-light-on-surface-variant text-center">
+        <p class="font-body text-body-sm text-light-on-primary-container text-center">
           Inscreva-se primeiro e assine com o mesmo e-mail, para liberarmos seu selo.
         </p>
       </article>
@@ -198,7 +199,7 @@
         </p>
       </div>
       <div class="grid grid-cols-3 gap-2.5">
-        <img src="/img/conheca/print-biblioteca.webp" alt="Tela da biblioteca do clube no app" width="360" height="780" loading="lazy" class="w-full h-auto rounded-lg border border-light-outline-variant shadow-sm">
+        <img src="/img/conheca/print-biblioteca.webp" alt="Tela das Leituras do Clube no app" width="360" height="780" loading="lazy" class="w-full h-auto rounded-lg border border-light-outline-variant shadow-sm">
         <img src="/img/conheca/print-calendario.webp" alt="Tela do calendário de encontros e leitura no app" width="360" height="780" loading="lazy" class="w-full h-auto rounded-lg border border-light-outline-variant shadow-sm">
         <img src="/img/conheca/print-leitura.webp" alt="Tela de Minha leitura, com o progresso do livro, no app" width="360" height="780" loading="lazy" class="w-full h-auto rounded-lg border border-light-outline-variant shadow-sm">
       </div>

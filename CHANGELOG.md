@@ -1,5 +1,23 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.18.0] - 2026-12-31
+
+### Adicionado
+- **Página própria `minha-biblioteca.html`** (Parte 3.29, revisão 71): `Minha biblioteca` sai de `minha-leitura.html` e ganha página e item de menu próprios (logo após *"Minha leitura"* no menu de cima, visível para todos os inscritos).
+- **Migração `0031_quero_ler.sql`** e teste `teste_quero_ler_local.sql` (revisão 71): livro pessoal novo começa com `situacao = 'quero_ler'` (etiqueta **"Quero ler"**) até o primeiro registro acima da página 0; livros existentes em `"Lendo"` na página 0 viram `"Quero ler"`; aceita `'brasilapi'` em `capa_fonte`; cria `rpc('segredo_worker_confere')` (somente admin) para diagnóstico.
+- **Diagnóstico de segredo em `/api/diagnostico`** (`src/worker.js`, revisão 71): adiciona `buscas_segredo_confere: "sim" | "não"`, comparando o `BUSCAS_SEGREDO` do Worker com `segredos_worker` no banco sem nunca expor o valor.
+
+### Alterado
+- **Nomes "Leituras do Clube" e "Minha leitura"** (`layout.js`, `biblioteca.html`, `minha-leitura.html`, `assinatura-obrigado.html`, `conheca.html`, `conheca.js`, revisão 71): *"Biblioteca"* vira **"Leituras do Clube"** (sempre com C maiúsculo) no menu de cima, título, `<title>`, botão da `/assinatura-obrigado`, cartão grátis e `alt` do primeiro print da `/conheca`; `minha-leitura.html` volta a se chamar **"Minha leitura"** e fica só com os livros do clube e histórico.
+- **Cartão pago da `/conheca` com fundo vinho** (`public/conheca.html`, revisão 71): volta o fundo bordô (`#4A0007`), borda dourada, quadro de preço translúcido sobre o bordô, valor e destaques em dourado e textos em marfim (combinado com as 50 vagas, R\$ 9,90 / R\$ 19,90 e sem lista de espera da revisão 70).
+- **Resiliência da busca de capas e ISBN** (`src/api/buscas.js`, `src/api/isbn.js`, revisão 71): erros de rede/banco em `pegar_busca_guardada` (exceto `42501`) valem como *"nada guardado"*; erros em `usar_cota_google` valem como `false` (pula o Google e segue com Open Library/BrasilAPI); capa da BrasilAPI agora é salva com `capa_fonte = 'brasilapi'`.
+
+### Corrigido
+- **Botões *"Editar"*, *"Tirar"*, *"Buscar capa"* e avaliação na biblioteca pessoal** (`minha-biblioteca.html`, `biblioteca_pessoal.js`, revisão 71): **causa raiz:** o site usa a compilação CSP-safe do Alpine (`alpine.min.js`), que não executa expressões inline (`x-show="a !== b"`, `x-text="x ? 'a' : 'b'"`) nem chamadas com argumentos (`@click="abrirEditar(livro)"`). Reescrito integralmente com propriedades e métodos sem argumentos (padrão do restante do site): confirmação de *"Tirar"* só abre ao tocar em *"Tirar"*, *"Editar"* abre o formulário preenchido, *"Buscar capa"* aparece e funciona em *"Adicionar livro"* e *"Editar"*, e todas as classes CSS usadas existem no `estilo.css` compilado.
+
+### Conferido (revisão 70, incluída no mesmo pacote)
+- `0030_cinquenta_vagas.sql`, 50 vagas, preços **R\$ 9,90 / R\$ 19,90**, *"As vagas de Eterno Leitor estão esgotadas."*, passo 4 citando a biblioteca pessoal e remoção completa da lista de espera (já commitados em `fcfead4` e publicados junto com esta versão).
+
 ## [1.17.0] - 2026-12-31
 
 ### Adicionado

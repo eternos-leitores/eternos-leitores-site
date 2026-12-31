@@ -32,7 +32,7 @@ async function buscarBrasilApi(isbn) {
   if (!d || !d.title || !String(d.title).trim()) return null;
   const capa = limparUrlHttps(d.cover_url);
   const autor = Array.isArray(d.authors) && d.authors.length > 0 ? String(d.authors[0] || '') : '';
-  const fonteCapa = capa ? (capa.includes('openlibrary.org') ? 'open_library' : 'google_books') : '';
+  const fonteCapa = capa ? 'brasilapi' : '';
   return {
     titulo: String(d.title).trim(),
     autor: autor.trim(),

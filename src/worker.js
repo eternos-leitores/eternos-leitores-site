@@ -6,16 +6,42 @@ import { acervoLink, acervoArquivo, acervoArquivos } from './api/acervo.js';
 import { miniatura } from './api/miniatura.js';
 import { json } from './api/resposta.js';
 
-const VERSAO = '1.17.0';
+const VERSAO = '1.18.0';
+
+async function verificarSegredoBuscas(request, env) {
+  if (!env.BUSCAS_SEGREDO || !env.SUPABASE_URL || !env.SUPABASE_CHAVE_PUBLICA) return 'não';
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) return 'não';
+  try {
+    const base = env.SUPABASE_URL.replace(/\/$/, '');
+    const resp = await fetch(`${base}/rest/v1/rpc/segredo_worker_confere`, {
+      method: 'POST',
+      headers: {
+        apikey: env.SUPABASE_CHAVE_PUBLICA,
+        Authorization: auth,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ p_segredo: env.BUSCAS_SEGREDO }),
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!resp.ok) return 'não';
+    const ok = await resp.json().catch(() => false);
+    return ok === true ? 'sim' : 'não';
+  } catch (_) {
+    return 'não';
+  }
+}
 
 async function diagnostico(request, env) {
   const ehAdmin = await verificarAdmin(request, env);
   if (!ehAdmin) return json({ erro: 'Só a administração acessa o diagnóstico.' }, 403);
+  const confere = await verificarSegredoBuscas(request, env);
   return json({
     versao: VERSAO,
     google_books_key: Boolean(env.GOOGLE_BOOKS_KEY),
     tamanho_chave: (env.GOOGLE_BOOKS_KEY || '').length,
     buscas_segredo: (env.BUSCAS_SEGREDO && String(env.BUSCAS_SEGREDO).length >= 32) ? 'presente' : 'ausente',
+    buscas_segredo_confere: confere,
     nomes_no_env: Object.keys(env).sort(),
   });
 }

@@ -116,9 +116,10 @@
 
     var itensNav = [
       { href: '/index.html', rotulo: 'Início', visivel: true },
-      { href: '/biblioteca.html', rotulo: 'Biblioteca', visivel: EL.modulos.ligado('biblioteca') },
+      { href: '/biblioteca.html', rotulo: 'Leituras do Clube', visivel: EL.modulos.ligado('biblioteca') },
       { href: '/calendario.html', rotulo: 'Calendário', visivel: EL.modulos.ligado('calendario') },
       { href: destinoProtegido('/minha-leitura.html', logado), rotulo: 'Minha leitura', chave: '/minha-leitura.html', visivel: EL.modulos.ligado('leitura') },
+      { href: destinoProtegido('/minha-biblioteca.html', logado), rotulo: 'Minha biblioteca', chave: '/minha-biblioteca.html', visivel: Boolean(logado && EL.modulos.ligado('leitura')) },
       { href: '/blog.html', rotulo: 'Novidades', ponto: pontoBlog, visivel: EL.modulos.ligado('blog') },
       { href: '/acervo.html', rotulo: 'Acervo', visivel: Boolean(logado && EL.modulos.ligado('acervo')) },
       { href: destinoProtegido('/perfil.html', logado), rotulo: 'Perfil', chave: '/perfil.html', visivel: true },
