@@ -1,5 +1,17 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.14.0] - 2026-12-31
+
+### Adicionado
+- **Migração `0027_meet_para_todos.sql`** e teste `teste_meet_para_todos_local.sql` (revisão 67): `links_dos_encontros()` passa a entregar o link do Meet a todos os inscritos (e a live do YouTube apenas se não houver Meet cadastrado); eleva `versao_termos` e `versao_consentimento` para `6`. A regra de `extra_pagantes` permanece no banco, mas o painel não oferece mais esse tipo.
+
+### Alterado
+- **Meet para todos os inscritos** (`calendario.html`, `calendario.js`, revisão 67): todos os encontros com link exibem apenas o botão *"Entrar na reunião"*, sem botão de YouTube, sem convite ao selo abaixo dele e sem etiqueta *"Extra"*. Texto abaixo do título do Calendário atualizado.
+- **Painel de encontros** (`admin/encontros.html`, `painel/encontros.js`, revisão 67): removido o seletor de tipo (novos encontros são sempre `mensal_aberto`) e o campo de link do YouTube (preservando eventual valor já salvo no banco); *"Link do Meet"* agora é obrigatório e validado com `https://`.
+- **Página `/conheca`** (`conheca.html`, `js/conheca.js`, revisão 67): atualizados os passos 3 e 4 de *"Como funciona"*, os itens dos cartões de planos (removidos *"câmera e microfone"* e *"Encontros extras"*) e a resposta da primeira pergunta.
+- **Cartão do selo no perfil** (`perfil.html`, revisão 67): texto sem selo atualizado para destacar o Acervo completo e a avaliação dos livros concluídos.
+- **Termo do clube versão 6** (`termo.html`, revisão 67): frase do encontro mensal atualizada na parte 1 (*"Todos os inscritos participam do encontro mensal ao vivo."*).
+
 ## [1.13.0] - 2026-12-31
 
 ### Adicionado

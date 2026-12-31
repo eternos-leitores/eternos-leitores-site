@@ -154,11 +154,16 @@
             this.erro = 'Informe a data e hora do encontro (horário de Brasília).';
             return;
           }
+          var linkMeet = this.form.link_reuniao.trim();
+          if (!linkMeet || !/^https:\/\//i.test(linkMeet)) {
+            this.erro = 'Informe um Link do Meet válido começando com https://.';
+            return;
+          }
           var payload = {
             livro_id: this.form.livro_id ? parseInt(this.form.livro_id, 10) : null,
             inicio: inicioUtc,
             duracao_min: parseInt(this.form.duracao_min, 10) || 90,
-            tipo: this.form.tipo || 'mensal_aberto',
+            tipo: this.form.id ? (this.form.tipo || 'mensal_aberto') : 'mensal_aberto',
             titulo: this.form.titulo.trim() || null,
             trecho: this.form.trecho.trim() || null,
             publicado: Boolean(this.form.publicado)
@@ -173,32 +178,18 @@
           req.then(function (res) {
             if (res.error) throw res.error;
             var encId = res.data.id;
-            var linkMeet = self.form.link_reuniao.trim();
-            var linkYt = self.form.link_youtube.trim();
-            if (linkMeet || linkYt) {
-              return EL.supabase
-                .from('encontros_link')
-                .upsert({
-                  encontro_id: encId,
-                  link_reuniao: linkMeet || null,
-                  link_youtube: linkYt || null
-                }, { onConflict: 'encontro_id' })
-                .then(function (resLk) {
-                  if (resLk.error) throw resLk.error;
-                  return encId;
-                });
-            }
-            if (self.linksMap[encId]) {
-              return EL.supabase
-                .from('encontros_link')
-                .delete()
-                .eq('encontro_id', encId)
-                .then(function (resDel) {
-                  if (resDel.error) throw resDel.error;
-                  return encId;
-                });
-            }
-            return encId;
+            var linkYtExistente = (self.linksMap[encId] && self.linksMap[encId].link_youtube) || self.form.link_youtube || '';
+            return EL.supabase
+              .from('encontros_link')
+              .upsert({
+                encontro_id: encId,
+                link_reuniao: linkMeet,
+                link_youtube: linkYtExistente || null
+              }, { onConflict: 'encontro_id' })
+              .then(function (resLk) {
+                if (resLk.error) throw resLk.error;
+                return encId;
+              });
           }).then(function (encId) {
             return self.carregarLista().then(function () {
               var atualizado = self.encontros.find(function (x) { return x.id === encId; });

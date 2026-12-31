@@ -3,9 +3,9 @@
 
   var EL = window.EL = window.EL || {};
 
-  // Listas dos cartões (revisão 63 — sem etiqueta "Em breve").
+  // Listas dos cartões (revisão 67 — sem etiqueta "Em breve").
   var ITENS_GRATIS = [
-    'Assistir ao encontro mensal ao vivo pelo YouTube',
+    'Participar do encontro mensal ao vivo',
     'Biblioteca com sinopses e calendário de leitura',
     'Registro das suas páginas e do seu progresso',
     'Ver as avaliações e a média de cada livro',
@@ -14,13 +14,11 @@
   ];
 
   var ITENS_PAGO = [
-    'Participar da conversa no encontro, com câmera e microfone',
     'Avaliar e comentar os livros que você terminou',
     'Acervo com as gravações e transcrições dos encontros',
     'Conteúdos exclusivos na página de cada livro',
     'Painel de perguntas de cada livro',
     'Brindes exclusivos para os leitores que mais pontuam no trimestre',
-    'Encontros extras e bate-papos exclusivos',
     'Selo Eterno Leitor ao lado do seu nome'
   ];
 

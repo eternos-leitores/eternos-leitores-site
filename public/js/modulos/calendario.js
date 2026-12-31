@@ -40,19 +40,16 @@
 
             if (self.logado) {
               consultas.push(EL.supabase.rpc('links_dos_encontros'));
-              consultas.push(EL.supabase.rpc('tem_acesso_extras'));
             }
 
             return Promise.all(consultas).then(function (res) {
               var resEnc = res[0];
               var resCal = res[1];
               var resLinks = res[2] || null;
-              var resSelo = res[3] || null;
 
               if (resEnc.error) throw resEnc.error;
               if (resCal.error) throw resCal.error;
 
-              var temSelo = Boolean(resSelo && !resSelo.error && resSelo.data === true);
               var mapaLinks = {};
               if (resLinks && !resLinks.error && Array.isArray(resLinks.data)) {
                 resLinks.data.forEach(function (item) {
@@ -67,7 +64,6 @@
                 var livroSlug = e.livros && e.livros.slug ? e.livros.slug : '';
                 var infoLink = mapaLinks[e.id] || null;
                 var linkReuniao = infoLink ? infoLink.link : '';
-                var tipoLink = infoLink ? infoLink.tipo : '';
                 var d = EL.formato.paraDate(e.inicio);
                 eventos.push({
                   chaveUnica: 'enc-' + e.id,
@@ -76,16 +72,13 @@
                   mesChave: EL.formato.chaveMes(e.inicio),
                   mesTitulo: EL.formato.mesAno(e.inicio),
                   ehEncontro: true,
-                  ehExtra: e.tipo === 'extra_pagantes',
                   dataTexto: EL.formato.dataEncontroCompleta(e.inicio),
                   titulo: (e.titulo && e.titulo.trim()) ? e.titulo.trim() : ('Encontro' + (livroTitulo ? ' — ' + livroTitulo : '')),
                   subtitulo: e.trecho ? ('Trecho combinado: ' + e.trecho) : 'Encontro ao vivo do clube',
                   livroTitulo: livroTitulo,
                   livroHref: livroSlug ? ('/livro.html?l=' + encodeURIComponent(livroSlug)) : '',
                   temLivroHref: Boolean(livroSlug),
-                  mostrarBotaoMeet: Boolean(self.logado && tipoLink === 'meet' && linkReuniao),
-                  mostrarBotaoYoutube: Boolean(self.logado && tipoLink === 'youtube' && linkReuniao),
-                  mostrarConviteSelo: Boolean(self.logado && tipoLink === 'youtube' && !temSelo),
+                  mostrarBotaoMeet: Boolean(self.logado && linkReuniao),
                   linkReuniao: linkReuniao,
                   googleAgendaHref: EL.formato.urlGoogleAgenda(e),
                   mostrarAvisoLogin: !self.logado,
@@ -104,7 +97,6 @@
                   mesChave: EL.formato.chaveMes(c.data_limite),
                   mesTitulo: EL.formato.mesAno(c.data_limite),
                   ehEncontro: false,
-                  ehExtra: false,
                   dataTexto: EL.formato.dataSomenteDia(c.data_limite),
                   titulo: 'Prazo de leitura' + (livroTitulo ? ' — ' + livroTitulo : ''),
                   subtitulo: c.ate + (c.ate_pagina ? (' (até pág. ' + c.ate_pagina + ')') : ''),
@@ -112,8 +104,6 @@
                   livroHref: livroSlug ? ('/livro.html?l=' + encodeURIComponent(livroSlug)) : '',
                   temLivroHref: Boolean(livroSlug),
                   mostrarBotaoMeet: false,
-                  mostrarBotaoYoutube: false,
-                  mostrarConviteSelo: false,
                   linkReuniao: '',
                   googleAgendaHref: '',
                   mostrarAvisoLogin: false,

@@ -10,19 +10,19 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Eternos Leitores">
-  <link rel="stylesheet" href="/css/estilo.css?v=1.13.0">
-  <script src="/js/config.js?v=1.13.0" defer></script>
-  <script src="/vendor/supabase.js?v=1.13.0" defer></script>
-  <script src="/js/nucleo/cliente.js?v=1.13.0" defer></script>
-  <script src="/js/nucleo/formato.js?v=1.13.0" defer></script>
-  <script src="/js/nucleo/modulos.js?v=1.13.0" defer></script>
-  <script src="/js/nucleo/sessao.js?v=1.13.0" defer></script>
-  <script src="/js/nucleo/selo.js?v=1.13.0" defer></script>
-  <script src="/js/nucleo/layout.js?v=1.13.0" defer></script>
-  <script src="/js/nucleo/instalar.js?v=1.13.0" defer></script>
-  <script src="/js/nucleo/admin.js?v=1.13.0" defer></script>
-  <script src="/js/modulos/painel/encontros.js?v=1.13.0" defer></script>
-  <script src="/vendor/alpine.min.js?v=1.13.0" defer></script>
+  <link rel="stylesheet" href="/css/estilo.css?v=1.14.0">
+  <script src="/js/config.js?v=1.14.0" defer></script>
+  <script src="/vendor/supabase.js?v=1.14.0" defer></script>
+  <script src="/js/nucleo/cliente.js?v=1.14.0" defer></script>
+  <script src="/js/nucleo/formato.js?v=1.14.0" defer></script>
+  <script src="/js/nucleo/modulos.js?v=1.14.0" defer></script>
+  <script src="/js/nucleo/sessao.js?v=1.14.0" defer></script>
+  <script src="/js/nucleo/selo.js?v=1.14.0" defer></script>
+  <script src="/js/nucleo/layout.js?v=1.14.0" defer></script>
+  <script src="/js/nucleo/instalar.js?v=1.14.0" defer></script>
+  <script src="/js/nucleo/admin.js?v=1.14.0" defer></script>
+  <script src="/js/modulos/painel/encontros.js?v=1.14.0" defer></script>
+  <script src="/vendor/alpine.min.js?v=1.14.0" defer></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="admin">
 
@@ -86,24 +86,15 @@
               </label>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-              <label class="flex flex-col gap-gutter-xs">
-                <span class="font-label text-label-md">Tipo</span>
-                <select x-model="form.tipo" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
-                  <option value="mensal_aberto">Mensal aberto</option>
-                  <option value="extra_pagantes">Extra (assinantes)</option>
-                </select>
-              </label>
-              <label class="flex flex-col gap-gutter-xs">
-                <span class="font-label text-label-md">Livro (opcional)</span>
-                <select x-model="form.livro_id" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
-                  <option value="">Sem livro vinculado</option>
-                  <template x-for="l in livros" :key="l.id">
-                    <option :value="l.id" x-text="l.titulo"></option>
-                  </template>
-                </select>
-              </label>
-            </div>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md">Livro (opcional)</span>
+              <select x-model="form.livro_id" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+                <option value="">Sem livro vinculado</option>
+                <template x-for="l in livros" :key="l.id">
+                  <option :value="l.id" x-text="l.titulo"></option>
+                </template>
+              </select>
+            </label>
 
             <label class="flex flex-col gap-gutter-xs">
               <span class="font-label text-label-md">Título</span>
@@ -116,13 +107,8 @@
             </label>
 
             <label class="flex flex-col gap-gutter-xs">
-              <span class="font-label text-label-md">Link do Meet (quem tem o selo)</span>
-              <input type="url" x-model="form.link_reuniao" placeholder="https://meet.google.com/..." class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
-            </label>
-
-            <label class="flex flex-col gap-gutter-xs">
-              <span class="font-label text-label-md">Link da live no YouTube (todos os inscritos)</span>
-              <input type="url" x-model="form.link_youtube" placeholder="https://www.youtube.com/live/..." class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
+              <span class="font-label text-label-md">Link do Meet</span>
+              <input type="url" x-model="form.link_reuniao" required placeholder="https://meet.google.com/..." class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest font-mono text-mono-sm">
             </label>
 
             <label class="flex items-center gap-gutter-sm min-h-[48px] cursor-pointer">
