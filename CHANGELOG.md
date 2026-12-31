@@ -1,5 +1,17 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.15.0] - 2026-12-31
+
+### Adicionado
+- **Biblioteca pessoal de quem assina** (`public/minha-leitura.html`, `public/js/modulos/biblioteca_pessoal.js`, Parte 3.27, revisão 68): seção *"Minha biblioteca"* abaixo de *"Leituras do clube"* (com *"Só você vê sua biblioteca."*), formulário *"Adicionar livro"* / *"Editar"*, busca de capa pelo `/api/capas`, retângulo bordô sem capa, acompanhamento com registro de página, porcentagem, histórico, *"Concluí"*, *"Abandonei"*, avaliação pessoal de 1 a 5 estrelas, confirmação de *"Tirar"*, limite de 200 livros e aviso de selo vencido (somente leitura, podendo tirar).
+- **Migração `0028_biblioteca_pessoal.sql`** e teste `teste_biblioteca_pessoal_local.sql` (revisão 68): tabelas `livros_pessoais`, `registros_pessoais` e `buscas_capa`, funções `adicionar_livro_pessoal`, `editar_livro_pessoal`, `registrar_leitura_pessoal`, `avaliar_livro_pessoal`, `tirar_livro_pessoal`, `contagem_bibliotecas` e `usar_busca_capa`, e elevação de `versao_termos` e `versao_consentimento` para `7`.
+- **Contagem de livros pessoais no painel** (`admin/inscritos.html`, `painel/inscritos.js`, revisão 68): coluna *"Livros pessoais"* usando `rpc('contagem_bibliotecas')` (só o número, nunca os livros).
+
+### Alterado
+- **Busca de capas aberta a quem tem selo** (`src/api/capas.js`, Parte 3.11, revisão 68): usa `rpc('usar_busca_capa')` (admin sem limite; assinante até 15 buscas/dia no horário de Brasília, retornando HTTP 429 com a frase de limite).
+- **Cartão pago da `/conheca`** (`public/js/conheca.js`, revisão 68): adicionado o item *"Biblioteca pessoal, com o mesmo acompanhamento das leituras do clube"*.
+- **Termo do clube versão 7** (`public/termo.html`, revisão 68): adicionada a biblioteca pessoal em *"O que o site guarda"* e a frase de privacidade correspondente em *"Quem vê o quê"*.
+
 ## [1.14.0] - 2026-12-31
 
 ### Adicionado

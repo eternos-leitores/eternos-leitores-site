@@ -63,7 +63,8 @@
             EL.supabase.rpc('situacao_gravacoes'),
             EL.supabase.from('selos').select('membro_id, valido_ate, fundador'),
             EL.supabase.rpc('fundadores_resumo'),
-            EL.supabase.rpc('lista_espera_admin')
+            EL.supabase.rpc('lista_espera_admin'),
+            EL.supabase.rpc('contagem_bibliotecas')
           ]).then(function (res) {
             if (res[0].error) throw res[0].error;
             var masters = {};
@@ -103,6 +104,12 @@
             } else {
               self.listaEspera = [];
             }
+            var mapaBib = {};
+            if (res[6] && !res[6].error && Array.isArray(res[6].data)) {
+              res[6].data.forEach(function (b) {
+                mapaBib[b.membro_id] = Number(b.livros) || 0;
+              });
+            }
             self.mastersSet = masters;
             self.inscritos = (res[0].data || []).map(function (m) {
               var ehMaster = Boolean(masters[String(m.email || '').toLowerCase()]);
@@ -136,6 +143,7 @@
                 gravacoesTexto: mapaGrav[m.id] === true ? 'Autoriza' : 'Não autoriza',
                 seloValido: seloValido,
                 seloTexto: seloTexto,
+                livrosPessoais: mapaBib[m.id] || 0,
                 editandoSelo: false,
                 confirmandoTirarSelo: false,
                 mostrarBotaoLiberarSelo: true,

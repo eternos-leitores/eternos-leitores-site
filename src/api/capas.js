@@ -3,7 +3,7 @@
 // e tratamento da resposta real do Google Books (sem artigo inicial, sobrenome, zoom=1, dedup por id e ISBN-13).
 import { json } from './resposta.js';
 
-const VERSAO_CACHE = '1.14.0';
+const VERSAO_CACHE = '1.15.0';
 const TIMEOUT_MS = 8000;
 const CAMPOS_OL = 'key,title,author_name,cover_i,number_of_pages_median,first_publish_year,edition_count';
 
@@ -26,6 +26,38 @@ export async function verificarAdmin(request, env) {
   if (!resp.ok) return false;
   const ok = await resp.json().catch(() => false);
   return ok === true;
+}
+
+async function verificarAcessoCapas(request, env) {
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) return { permitido: false, status: 403 };
+  if (!env.SUPABASE_URL || !env.SUPABASE_CHAVE_PUBLICA) return { permitido: false, status: 403 };
+
+  const base = env.SUPABASE_URL.replace(/\/$/, '');
+  const headers = {
+    apikey: env.SUPABASE_CHAVE_PUBLICA,
+    Authorization: auth,
+    'Content-Type': 'application/json'
+  };
+
+  const resp = await fetch(`${base}/rest/v1/rpc/usar_busca_capa`, {
+    method: 'POST',
+    headers,
+    body: '{}',
+    signal: AbortSignal.timeout(TIMEOUT_MS)
+  });
+  if (!resp.ok) return { permitido: false, status: 403 };
+  const liberado = await resp.json().catch(() => false);
+  if (liberado === true) return { permitido: true, status: 200 };
+
+  const respSelo = await fetch(`${base}/rest/v1/rpc/tem_acesso_extras`, {
+    method: 'POST',
+    headers,
+    body: '{}',
+    signal: AbortSignal.timeout(TIMEOUT_MS)
+  });
+  const temSelo = respSelo.ok && (await respSelo.json().catch(() => false)) === true;
+  return { permitido: false, status: temSelo ? 429 : 403 };
 }
 
 function sanitizarUrlParaLog(urlStr) {
@@ -305,9 +337,12 @@ async function buscarGoogleBooks(titulo, autor, apiKey) {
 }
 
 export async function capas(request, env, ctx) {
-  const ehAdmin = await verificarAdmin(request, env);
-  if (!ehAdmin) {
-    return json({ erro: 'Só a administração busca capas.' }, 403);
+  const acesso = await verificarAcessoCapas(request, env);
+  if (!acesso.permitido) {
+    if (acesso.status === 429) {
+      return json({ erro: 'Você já buscou capas 15 vezes hoje. Tente amanhã ou salve o livro sem capa.' }, 429);
+    }
+    return json({ erro: 'A busca de capas é para quem tem o selo Eterno Leitor ou administração.' }, 403);
   }
 
   const reqUrl = new URL(request.url);

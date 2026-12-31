@@ -19,6 +19,7 @@
     'Conteúdos exclusivos na página de cada livro',
     'Painel de perguntas de cada livro',
     'Brindes exclusivos para os leitores que mais pontuam no trimestre',
+    'Biblioteca pessoal, com o mesmo acompanhamento das leituras do clube',
     'Selo Eterno Leitor ao lado do seu nome'
   ];
 
