@@ -77,10 +77,13 @@
               self.carregando = false;
               return;
             }
-            var cfg = EL.sessao.estado.configBanco || {};
-            self.linkAssinatura = (cfg.link_assinatura || '').trim();
-
-            return EL.supabase.rpc('tem_acesso_extras').then(function (resAcesso) {
+            return Promise.all([
+              EL.supabase.rpc('tem_acesso_extras'),
+              (EL.selo && EL.selo.carregarVagasPublicas) ? EL.selo.carregarVagasPublicas() : Promise.resolve(null)
+            ]).then(function (resPar) {
+              var resAcesso = resPar[0];
+              var vagas = resPar[1];
+              self.linkAssinatura = (vagas && vagas.link) ? String(vagas.link).trim() : '';
               self.temAcesso = Boolean(!resAcesso.error && resAcesso.data === true);
               if (!self.temAcesso) {
                 self.carregando = false;

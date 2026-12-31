@@ -1,5 +1,19 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.10.0] - 2026-12-30
+
+### Adicionado
+- **Página de apresentação `/conheca`** (`public/conheca.html`, `public/js/conheca.js`, imagens em `public/img/conheca/`, Parte 3.22, revisões 55, 56, 58 e 59): mobile-first (até 560 px), barra fixa *"Quero participar"*, 3 próximas leituras publicadas (sem *"Ver todos"*), dois cartões de plano gerados em JS com etiquetas *"Em breve"*, preço e contador por lote via `rpc('vagas_publicas')` (visível a partir da 6ª vaga), aviso de devolução em até 7 dias abaixo do botão de assinar (r59), botão *"Entrar na lista de espera"* no lote 0 e seção *"Quem conduz"* / pergunta de cancelamento (com devolução em até 7 dias) atrás de `KAROL_APROVOU = false`.
+- **Página de retorno da assinatura `/assinatura-obrigado`** (`public/assinatura-obrigado.html`, Parte 3.24, revisão 56): pública, `noindex`, sem menu inferior, sem ler parâmetros do Mercado Pago e sem gravar no banco.
+- **Lista de espera no painel** (`admin/inscritos.html` e `painel/inscritos.js`, revisão 56): seção *"Lista de espera"* lendo `rpc('lista_espera_admin')` (nome, apelido, e-mail e data, só para admin).
+- **Migração `0024_avaliar_selo_lotes_espera.sql`** e teste `teste_lotes_espera_local.sql` adicionados ao repositório.
+- Rotas `/conheca /conheca.html 200` e `/assinatura-obrigado /assinatura-obrigado.html 200` em `public/_redirects`.
+
+### Alterado
+- **Avaliar e comentar livros só com selo válido** (`avaliacoes.js`, Parte 3.23, revisão 55 e 56): quem concluiu e não tem selo vê o texto aprovado e o botão *"Quero ser Eterno Leitor"* (com link do lote atual via `vagas_publicas()`). Avaliações antigas continuam podendo ser apagadas.
+- **Links de assinatura por lote** (`selo.js`, `perfil.js`, `acervo.js`, `avaliacoes.js`, `conheca.js`): substituem `config.link_assinatura` por `rpc('vagas_publicas').link`.
+- **Topo do Calendário** (`calendario.html`, Parte 3.5, revisão 55): texto substituído pela versão aprovada *"Todo mês tem encontro ao vivo…"*.
+
 ## [1.9.0] - 2026-12-30
 
 ### Adicionado

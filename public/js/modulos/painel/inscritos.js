@@ -27,6 +27,7 @@
         seloValidoAte: '',
         salvandoSelo: false,
         fundadoresResumo: null,
+        listaEspera: [],
         mensagem: '',
         erro: '',
 
@@ -61,7 +62,8 @@
             EL.supabase.from('admins_master').select('email'),
             EL.supabase.rpc('situacao_gravacoes'),
             EL.supabase.from('selos').select('membro_id, valido_ate, fundador'),
-            EL.supabase.rpc('fundadores_resumo')
+            EL.supabase.rpc('fundadores_resumo'),
+            EL.supabase.rpc('lista_espera_admin')
           ]).then(function (res) {
             if (res[0].error) throw res[0].error;
             var masters = {};
@@ -86,6 +88,20 @@
               self.fundadoresResumo = res[4].data[0];
             } else {
               self.fundadoresResumo = null;
+            }
+            if (res[5] && !res[5].error && Array.isArray(res[5].data)) {
+              self.listaEspera = res[5].data.map(function (e, idx) {
+                var nomeBase = e.nome || 'Sem nome';
+                var nomeEx = e.apelido ? (nomeBase + ' (' + e.apelido + ')') : nomeBase;
+                return {
+                  chave: idx + '-' + (e.email || ''),
+                  nomeExibicao: nomeEx,
+                  email: e.email || '',
+                  dataTexto: e.criado_em ? EL.formato.dataCurta(e.criado_em) : ''
+                };
+              });
+            } else {
+              self.listaEspera = [];
             }
             self.mastersSet = masters;
             self.inscritos = (res[0].data || []).map(function (m) {
@@ -259,6 +275,7 @@
         },
 
         temContadorFundadores: function () { return Boolean(this.fundadoresResumo); },
+        temListaEspera: function () { return this.listaEspera.length > 0; },
         contadorFundadoresTexto: function () {
           if (!this.fundadoresResumo) return '';
           return 'Fundadores: ' + this.fundadoresResumo.fundadores + ' de ' + this.fundadoresResumo.limite;

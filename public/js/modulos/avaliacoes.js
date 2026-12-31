@@ -69,7 +69,9 @@
           : Promise.resolve({ data: null }),
         ehAdmin
           ? EL.supabase.rpc('comentarios_moderacao', { p_status: 'aprovado' })
-          : Promise.resolve({ data: [] })
+          : Promise.resolve({ data: [] }),
+        boasVindasOk ? EL.supabase.rpc('tem_acesso_extras') : Promise.resolve({ data: false }),
+        (EL.selo && EL.selo.carregarVagasPublicas) ? EL.selo.carregarVagasPublicas() : Promise.resolve(null)
       ];
 
       Promise.all(promessas).then(function (res) {
@@ -80,18 +82,20 @@
         var aprovadosMod = (!res[4].error && Array.isArray(res[4].data))
           ? res[4].data.filter(function (m) { return m.tipo === 'avaliacao' && Number(m.livro_id) === Number(livroId); })
           : [];
+        var temSeloOuAdmin = Boolean((res[5] && !res[5].error && res[5].data === true) || ehAdmin);
+        var linkAssinatura = (res[6] && res[6].link) ? String(res[6].link).trim() : '';
         var concluiu = Boolean(leituraRow && leituraRow.situacao === 'concluido');
 
         var caminhosFotos = lista.map(function (it) { return it.foto_path; }).filter(Boolean);
         return (EL.fotos ? EL.fotos.assinarFotosPerfil(caminhosFotos) : Promise.resolve({})).then(function (mapaFotos) {
-          pintar(mediaRow, lista, mapaFotos, logado, boasVindasOk, concluiu, minhaAv, ehAdmin, aprovadosMod);
+          pintar(mediaRow, lista, mapaFotos, logado, boasVindasOk, concluiu, minhaAv, ehAdmin, aprovadosMod, temSeloOuAdmin, linkAssinatura);
         });
       }).catch(function (err) {
         console.error('avaliacoes carregar:', err);
       });
     }
 
-    function pintar(mediaRow, lista, mapaFotos, logado, boasVindasOk, concluiu, minhaAv, ehAdmin, aprovadosMod) {
+    function pintar(mediaRow, lista, mapaFotos, logado, boasVindasOk, concluiu, minhaAv, ehAdmin, aprovadosMod, temSeloOuAdmin, linkAssinatura) {
       var section = document.createElement('section');
       section.className = 'bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md';
 
@@ -148,7 +152,24 @@
         section.appendChild(wrapEntrar);
       } else {
         // Área do membro logado
-        if (concluiu && (!minhaAv || estado.editando)) {
+        if (concluiu && !temSeloOuAdmin && !minhaAv) {
+          var boxSemSelo = document.createElement('div');
+          boxSemSelo.className = 'p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant flex flex-col items-start gap-gutter-sm';
+          var pSemSelo = document.createElement('p');
+          pSemSelo.className = 'font-body text-body-md text-light-on-surface';
+          pSemSelo.textContent = 'Avaliar e comentar os livros é para quem é Eterno Leitor. Assine e conte o que achou!';
+          boxSemSelo.appendChild(pSemSelo);
+          if (linkAssinatura) {
+            var aAssinar = document.createElement('a');
+            aAssinar.href = linkAssinatura;
+            aAssinar.target = '_blank';
+            aAssinar.rel = 'noopener';
+            aAssinar.className = 'inline-flex items-center justify-center min-h-[44px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors';
+            aAssinar.textContent = 'Quero ser Eterno Leitor';
+            boxSemSelo.appendChild(aAssinar);
+          }
+          section.appendChild(boxSemSelo);
+        } else if (concluiu && temSeloOuAdmin && (!minhaAv || estado.editando)) {
           if (estado.estrelas === 0 && minhaAv) {
             estado.estrelas = minhaAv.estrelas;
             estado.comentario = minhaAv.comentario || '';
@@ -254,7 +275,7 @@
             estado.comentario = minhaAv.comentario || '';
             estado.msg = '';
             estado.erro = '';
-            pintar(mediaRow, lista, mapaFotos, logado, boasVindasOk, concluiu, minhaAv);
+            pintar(mediaRow, lista, mapaFotos, logado, boasVindasOk, concluiu, minhaAv, ehAdmin, aprovadosMod, temSeloOuAdmin, linkAssinatura);
           });
           var bApagar = document.createElement('button');
           bApagar.type = 'button';
@@ -270,7 +291,7 @@
               carregar();
             });
           });
-          acoesM.appendChild(bMudar);
+          if (temSeloOuAdmin) acoesM.appendChild(bMudar);
           acoesM.appendChild(bApagar);
           boxMinha.appendChild(acoesM);
           section.appendChild(boxMinha);

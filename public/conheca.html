@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clube Eternos Leitores</title>
+  <meta name="description" content="Leia com a gente! Um livro por mês, encontros ao vivo e uma comunidade apaixonada por histórias.">
+  <meta property="og:title" content="Clube Eternos Leitores">
+  <meta property="og:description" content="Leia com a gente! Um livro por mês, encontros ao vivo e uma comunidade apaixonada por histórias.">
+  <meta property="og:image" content="/img/conheca/arte2027.webp">
+  <meta name="theme-color" content="#4A0007">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Eternos Leitores">
+  <link rel="stylesheet" href="/css/estilo.css?v=1.10.0">
+  <script src="/js/config.js?v=1.10.0" defer></script>
+  <script src="/vendor/supabase.js?v=1.10.0" defer></script>
+  <script src="/js/nucleo/cliente.js?v=1.10.0" defer></script>
+  <script src="/js/nucleo/formato.js?v=1.10.0" defer></script>
+  <script src="/js/nucleo/instalar.js?v=1.10.0" defer></script>
+  <script src="/js/conheca.js?v=1.10.0" defer></script>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col">
+
+  <!-- Topo -->
+  <header class="sticky top-0 z-30 bg-light-primary text-light-on-primary border-b border-gold-accent/30">
+    <div class="max-w-[560px] mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <a href="/" class="flex items-center gap-2.5 min-h-[44px]">
+        <img src="/img/conheca/logo.webp" alt="Brasão Eternos Leitores" width="38" height="38" class="w-9 h-9 rounded-full object-cover border border-gold-accent">
+        <span class="font-title text-title-md text-light-on-primary">Eternos Leitores</span>
+      </a>
+      <a href="#planos" class="inline-flex items-center min-h-[44px] font-label text-label-sm text-light-secondary-container underline underline-offset-4">
+        Escolha como participar
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full max-w-[560px] mx-auto px-4 py-8 pb-28 flex flex-col gap-12">
+
+    <!-- Herói -->
+    <section class="flex flex-col items-center text-center gap-5">
+      <img src="/img/conheca/arte2027.webp" alt="Arte do Clube do Livro Eternos Leitores 2027" width="960" height="540" loading="eager" class="w-full h-auto rounded-xl border border-light-outline-variant shadow-sm">
+      <h1 class="font-display text-display-lg-mobile text-light-primary text-balance">
+        Um lugar acolhedor para ler e conversar sem pressa.
+      </h1>
+      <p class="font-body text-body-lg text-light-on-surface text-pretty">
+        Um livro por mês, metas de leitura suaves e um encontro ao vivo com a Karoline. Tudo num aplicativo feito para o clube.
+      </p>
+      <a id="conheca-cta-topo" href="#planos" class="w-full inline-flex items-center justify-center min-h-[52px] px-6 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg shadow-sm hover:bg-light-primary-container transition-colors">
+        Quero participar
+      </a>
+    </section>
+
+    <!-- Quem conduz (controlado por KAROL_APROVOU em conheca.js) -->
+    <section id="conheca-quem-conduz" hidden class="bg-light-surface-container-low rounded-xl p-6 border border-light-outline-variant flex flex-col items-center text-center gap-3">
+      <img src="/img/conheca/logo.webp" alt="Brasão Eternos Leitores" width="96" height="96" loading="lazy" class="w-24 h-24 rounded-full object-cover border-2 border-gold-accent">
+      <h2 class="font-headline text-headline-md text-light-primary">Quem conduz</h2>
+      <p id="conheca-quem-conduz-texto" class="font-body text-body-md text-light-on-surface"></p>
+    </section>
+
+    <!-- Por que ler clássicos? -->
+    <section class="flex flex-col gap-5">
+      <div class="flex flex-col gap-2">
+        <h2 class="font-headline text-headline-lg-mobile text-light-primary">Por que ler clássicos?</h2>
+        <p class="font-body text-body-md text-light-on-surface">
+          Clássicos atravessaram gerações porque ainda falam com a gente. No clube, você descobre que eles são mais próximos e mais gostosos de ler do que parecem.
+        </p>
+      </div>
+      <div class="flex flex-col gap-3">
+        <article class="bg-light-surface-container-lowest rounded-lg p-4 border border-light-outline-variant flex flex-col gap-1">
+          <h3 class="font-title text-title-md text-light-primary">Histórias que inspiraram o mundo</h3>
+          <p class="font-body text-body-sm text-light-on-surface-variant">Personagens e ideias que viraram filmes, séries e outros livros. Lendo o original, tudo ganha outro sabor.</p>
+        </article>
+        <article class="bg-light-surface-container-lowest rounded-lg p-4 border border-light-outline-variant flex flex-col gap-1">
+          <h3 class="font-title text-title-md text-light-primary">Sem medo de livro difícil</h3>
+          <p class="font-body text-body-sm text-light-on-surface-variant">Metas suaves, um pedaço por vez, e uma turma para tirar dúvidas e trocar impressões.</p>
+        </article>
+        <article class="bg-light-surface-container-lowest rounded-lg p-4 border border-light-outline-variant flex flex-col gap-1">
+          <h3 class="font-title text-title-md text-light-primary">Leitura que fica</h3>
+          <p class="font-body text-body-sm text-light-on-surface-variant">Um clássico lido em boa companhia vira lembrança para a vida toda.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Leituras de 2027 (3 próximos livros publicados, sem "Ver todos") -->
+    <section id="conheca-leituras" hidden class="flex flex-col gap-4">
+      <h2 id="conheca-leituras-titulo" class="font-headline text-headline-lg-mobile text-light-primary">Leituras de 2027</h2>
+      <div id="conheca-leituras-grid" class="grid grid-cols-3 gap-3 items-start"></div>
+    </section>
+
+    <!-- Como funciona -->
+    <section class="flex flex-col gap-4">
+      <h2 class="font-headline text-headline-lg-mobile text-light-primary">Como funciona</h2>
+      <ol class="flex flex-col gap-3">
+        <li class="bg-light-surface-container-lowest rounded-lg p-4 border border-light-outline-variant flex items-start gap-3">
+          <span class="w-7 h-7 rounded-full bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center justify-center shrink-0">1</span>
+          <p class="font-body text-body-md text-light-on-surface">Inscreva-se grátis com seu e-mail ou conta Google.</p>
+        </li>
+        <li class="bg-light-surface-container-lowest rounded-lg p-4 border border-light-outline-variant flex items-start gap-3">
+          <span class="w-7 h-7 rounded-full bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center justify-center shrink-0">2</span>
+          <p class="font-body text-body-md text-light-on-surface">Leia no seu ritmo, com o calendário de metas e o registro das suas páginas.</p>
+        </li>
+        <li class="bg-light-surface-container-lowest rounded-lg p-4 border border-light-outline-variant flex items-start gap-3">
+          <span class="w-7 h-7 rounded-full bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center justify-center shrink-0">3</span>
+          <p class="font-body text-body-md text-light-on-surface">Encontre a turma no encontro mensal ao vivo.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- Planos -->
+    <section id="planos" class="flex flex-col gap-5 scroll-mt-20">
+      <h2 class="font-headline text-headline-lg-mobile text-light-primary">Escolha como participar</h2>
+
+      <!-- Cartão Grátis -->
+      <article class="bg-light-surface-container-lowest rounded-xl p-5 border border-light-outline-variant shadow-sm flex flex-col gap-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-headline text-headline-md text-light-primary">Leitor</h3>
+          <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">Grátis</span>
+        </div>
+        <ul id="conheca-lista-gratis" class="flex flex-col gap-2 font-body text-body-md text-light-on-surface"></ul>
+        <a href="/entrar.html" class="w-full inline-flex items-center justify-center min-h-[48px] px-6 rounded-full bg-light-surface-container-low text-light-primary border border-light-primary font-label text-label-lg hover:bg-light-surface-container transition-colors">
+          Inscrever-me grátis
+        </a>
+      </article>
+
+      <!-- Cartão Pago -->
+      <article class="bg-light-surface-container-lowest rounded-xl p-5 border-2 border-gold-accent shadow-sm flex flex-col gap-4">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <svg class="el-icone w-5 h-5 text-gold-accent" aria-hidden="true"><use href="/img/icones.svg#workspace_premium"></use></svg>
+            <h3 class="font-headline text-headline-md text-light-primary">Eterno Leitor</h3>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Assinatura</span>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <p class="flex items-baseline gap-1.5">
+            <span id="conheca-preco-valor" class="font-display text-display-lg-mobile text-light-primary tabular-nums">R$ 19,90</span>
+            <span class="font-body text-body-md text-light-on-surface-variant">por mês</span>
+          </p>
+          <p id="conheca-contador-vagas" hidden class="font-label text-label-md text-light-primary tabular-nums"></p>
+        </div>
+
+        <div class="p-3 rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1 font-body text-body-sm text-light-on-surface">
+          <p class="font-medium">Turma de fundadores, só 30 vagas:</p>
+          <p>Os 10 primeiros: R$ 19,90 por mês, com um brinde especial.</p>
+          <p>Do 11º ao 30º: R$ 29,90 por mês.</p>
+          <p>Seu preço de fundador fica travado enquanto você assinar.</p>
+          <p>Quando as 30 vagas acabarem, abre a lista de espera da próxima turma.</p>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <p class="font-label text-label-md text-light-primary">E só para quem assina:</p>
+          <ul id="conheca-lista-pago" class="flex flex-col gap-2 font-body text-body-md text-light-on-surface"></ul>
+        </div>
+
+        <a id="conheca-btn-assinar" hidden target="_blank" rel="noopener" class="w-full inline-flex items-center justify-center min-h-[52px] px-6 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
+          Quero ser Eterno Leitor
+        </a>
+
+        <p class="font-body text-body-sm text-light-on-surface-variant text-center">
+          Mudou de ideia? Até 7 dias depois do pagamento, a gente devolve o valor.
+        </p>
+
+        <button id="conheca-btn-espera" type="button" hidden class="w-full inline-flex items-center justify-center min-h-[52px] px-6 rounded-full bg-light-surface-container-low text-light-primary border border-light-primary font-label text-label-lg hover:bg-light-surface-container transition-colors">
+          Entrar na lista de espera
+        </button>
+
+        <p class="font-body text-body-sm text-light-on-surface-variant text-center">
+          Inscreva-se primeiro e assine com o mesmo e-mail, para liberarmos seu selo.
+        </p>
+      </article>
+    </section>
+
+    <!-- App -->
+    <section class="flex flex-col gap-4">
+      <div class="flex flex-col gap-2">
+        <h2 class="font-headline text-headline-lg-mobile text-light-primary">Leve o Eternos Leitores no bolso!</h2>
+        <p class="font-body text-body-md text-light-on-surface">
+          A Karoline pensou neste aplicativo para facilitar a vida de quem lê: tudo do clube num lugar só, sem link perdido no meio das mensagens do grupo e sem precisar se cadastrar em vários sites.
+        </p>
+        <p class="font-body text-body-md text-light-on-surface">
+          Instale no celular e tenha o clube sempre à mão.
+        </p>
+      </div>
+      <div class="grid grid-cols-3 gap-2.5">
+        <img src="/img/conheca/print-biblioteca.webp" alt="Tela da biblioteca do clube no app" width="360" height="780" loading="lazy" class="w-full h-auto rounded-lg border border-light-outline-variant shadow-sm">
+        <img src="/img/conheca/print-calendario.webp" alt="Tela do calendário de encontros e leitura no app" width="360" height="780" loading="lazy" class="w-full h-auto rounded-lg border border-light-outline-variant shadow-sm">
+        <img src="/img/conheca/print-leitura.webp" alt="Tela de Minha leitura, com o progresso do livro, no app" width="360" height="780" loading="lazy" class="w-full h-auto rounded-lg border border-light-outline-variant shadow-sm">
+      </div>
+      <div data-el-instalar-cartao hidden class="flex justify-center pt-1">
+        <button type="button" data-el-instalar hidden class="inline-flex items-center justify-center min-h-[48px] px-6 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">
+          Instalar app
+        </button>
+      </div>
+    </section>
+
+    <!-- Perguntas -->
+    <section class="flex flex-col gap-4">
+      <h2 class="font-headline text-headline-lg-mobile text-light-primary">Perguntas</h2>
+      <div id="conheca-faq" class="flex flex-col gap-2.5">
+        <details class="bg-light-surface-container-lowest rounded-lg p-4 border border-light-outline-variant">
+          <summary class="font-title text-title-md text-light-primary cursor-pointer">Preciso pagar para participar?</summary>
+          <p class="font-body text-body-sm text-light-on-surface mt-2">Não. A inscrição é grátis, e você assiste ao encontro ao vivo pelo YouTube.</p>
+        </details>
+        <details class="bg-light-surface-container-lowest rounded-lg p-4 border border-light-outline-variant">
+          <summary class="font-title text-title-md text-light-primary cursor-pointer">Preciso morar em Florianópolis?</summary>
+          <p class="font-body text-body-sm text-light-on-surface mt-2">Não. O clube é todo online.</p>
+        </details>
+        <details class="bg-light-surface-container-lowest rounded-lg p-4 border border-light-outline-variant">
+          <summary class="font-title text-title-md text-light-primary cursor-pointer">Os encontros são gravados?</summary>
+          <p class="font-body text-body-sm text-light-on-surface mt-2">Sim, para o Acervo de quem assina. Quem não quiser aparecer pode retirar a autorização no perfil.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- Final -->
+    <section class="bg-light-primary-container text-light-on-primary-container rounded-xl p-6 text-center flex flex-col items-center gap-4">
+      <h2 class="font-headline text-headline-lg-mobile text-light-on-primary">Sua próxima leitura começa aqui.</h2>
+      <a id="conheca-cta-final" href="#planos" class="w-full inline-flex items-center justify-center min-h-[52px] px-6 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg hover:opacity-90 transition-opacity">
+        Quero participar
+      </a>
+    </section>
+
+    <!-- Rodapé -->
+    <footer class="border-t border-light-outline-variant pt-6 text-center text-light-on-surface-variant flex flex-col items-center gap-2 font-body text-body-sm">
+      <p>Desenvolvido por <a href="https://www.instagram.com/o30dsolutions/" target="_blank" rel="noopener" class="underline underline-offset-4 hover:text-light-primary">O30D Solutions</a></p>
+      <a href="/termo.html" class="underline underline-offset-4 hover:text-light-primary">Privacidade e termos</a>
+    </footer>
+  </main>
+
+  <!-- Barra fixa inferior -->
+  <div id="conheca-barra-fixa" hidden class="fixed bottom-0 inset-x-0 z-40 bg-light-surface-container-lowest/95 border-t border-light-outline-variant p-3 shadow-lg">
+    <div class="max-w-[560px] mx-auto">
+      <a href="#planos" class="w-full inline-flex items-center justify-center min-h-[48px] px-6 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">
+        Quero participar
+      </a>
+    </div>
+  </div>
+
+</body>
+</html>

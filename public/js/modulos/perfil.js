@@ -70,11 +70,14 @@
 
         carregarSelo: function () {
           var self = this;
-          var cfg = (EL.sessao && EL.sessao.estado && EL.sessao.estado.configBanco) || {};
-          self.linkAssinatura = (cfg.link_assinatura || '').trim();
+          var pVagas = (EL.selo && EL.selo.carregarVagasPublicas)
+            ? EL.selo.carregarVagasPublicas().then(function (v) {
+                self.linkAssinatura = (v && v.link) ? String(v.link).trim() : '';
+              })
+            : Promise.resolve();
           var meuId = EL.sessao.estado.usuario ? EL.sessao.estado.usuario.id : '';
-          if (!EL.supabase || !meuId) return Promise.resolve();
-          return EL.supabase
+          if (!EL.supabase || !meuId) return pVagas;
+          var pSelo = EL.supabase
             .from('selos')
             .select('valido_ate, fundador')
             .eq('membro_id', meuId)
@@ -92,6 +95,7 @@
               }
             })
             .catch(function () {});
+          return Promise.all([pVagas, pSelo]);
         },
         semSeloValido: function () { return !this.temSeloValido; },
         seloFundadorAtivo: function () { return Boolean(this.temSeloValido && this.seloFundador); },

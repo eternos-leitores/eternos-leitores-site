@@ -10,19 +10,19 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Eternos Leitores">
-  <link rel="stylesheet" href="/css/estilo.css?v=1.9.0">
-  <script src="/js/config.js?v=1.9.0" defer></script>
-  <script src="/vendor/supabase.js?v=1.9.0" defer></script>
-  <script src="/js/nucleo/cliente.js?v=1.9.0" defer></script>
-  <script src="/js/nucleo/formato.js?v=1.9.0" defer></script>
-  <script src="/js/nucleo/modulos.js?v=1.9.0" defer></script>
-  <script src="/js/nucleo/sessao.js?v=1.9.0" defer></script>
-  <script src="/js/nucleo/selo.js?v=1.9.0" defer></script>
-  <script src="/js/nucleo/layout.js?v=1.9.0" defer></script>
-  <script src="/js/nucleo/instalar.js?v=1.9.0" defer></script>
-  <script src="/js/nucleo/admin.js?v=1.9.0" defer></script>
-  <script src="/js/modulos/painel/inscritos.js?v=1.9.0" defer></script>
-  <script src="/vendor/alpine.min.js?v=1.9.0" defer></script>
+  <link rel="stylesheet" href="/css/estilo.css?v=1.10.0">
+  <script src="/js/config.js?v=1.10.0" defer></script>
+  <script src="/vendor/supabase.js?v=1.10.0" defer></script>
+  <script src="/js/nucleo/cliente.js?v=1.10.0" defer></script>
+  <script src="/js/nucleo/formato.js?v=1.10.0" defer></script>
+  <script src="/js/nucleo/modulos.js?v=1.10.0" defer></script>
+  <script src="/js/nucleo/sessao.js?v=1.10.0" defer></script>
+  <script src="/js/nucleo/selo.js?v=1.10.0" defer></script>
+  <script src="/js/nucleo/layout.js?v=1.10.0" defer></script>
+  <script src="/js/nucleo/instalar.js?v=1.10.0" defer></script>
+  <script src="/js/nucleo/admin.js?v=1.10.0" defer></script>
+  <script src="/js/modulos/painel/inscritos.js?v=1.10.0" defer></script>
+  <script src="/vendor/alpine.min.js?v=1.10.0" defer></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="admin">
 
@@ -115,6 +115,21 @@
             </li>
           </template>
         </ul>
+
+        <!-- Lista de espera (revisão 56, 0024) -->
+        <section x-show="temListaEspera" class="border-t border-light-outline-variant pt-gutter-lg flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-headline-md text-light-primary">Lista de espera</h2>
+          <ul class="flex flex-col gap-gutter-sm">
+            <template x-for="esp in listaEspera" :key="esp.chave">
+              <li class="bg-light-surface-container-lowest rounded-lg p-gutter-md border border-light-outline-variant shadow-sm flex flex-col gap-0.5">
+                <span class="font-title text-title-md text-light-on-surface" x-text="esp.nomeExibicao"></span>
+                <p class="font-body text-body-sm text-light-on-surface-variant">
+                  <span x-text="esp.email"></span> · <span x-text="esp.dataTexto"></span>
+                </p>
+              </li>
+            </template>
+          </ul>
+        </section>
       </div>
     </template>
 

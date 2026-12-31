@@ -4,6 +4,8 @@
   var EL = window.EL = window.EL || {};
   var cacheMeuSelo = null;
   var promessaMeuSelo = null;
+  var cacheVagasPublicas = null;
+  var promessaVagasPublicas = null;
 
   var SVG_MARKUP =
     '<svg class="el-icone w-4 h-4 text-gold-accent shrink-0" aria-hidden="true">' +
@@ -96,10 +98,33 @@
     return promessaMeuSelo;
   }
 
+  function carregarVagasPublicas() {
+    if (cacheVagasPublicas !== null) return Promise.resolve(cacheVagasPublicas);
+    if (promessaVagasPublicas) return promessaVagasPublicas;
+    if (!EL.supabase) {
+      return Promise.resolve(null);
+    }
+    promessaVagasPublicas = EL.supabase.rpc('vagas_publicas')
+      .then(function (res) {
+        if (!res.error && Array.isArray(res.data) && res.data.length > 0) {
+          cacheVagasPublicas = res.data[0];
+        } else {
+          cacheVagasPublicas = null;
+        }
+        return cacheVagasPublicas;
+      })
+      .catch(function () {
+        cacheVagasPublicas = null;
+        return null;
+      });
+    return promessaVagasPublicas;
+  }
+
   EL.selo = {
     htmlMarca: htmlMarca,
     criarMarca: criarMarca,
     formatarValidadeExtenso: formatarValidadeExtenso,
-    carregarMeuSelo: carregarMeuSelo
+    carregarMeuSelo: carregarMeuSelo,
+    carregarVagasPublicas: carregarVagasPublicas
   };
 })();
