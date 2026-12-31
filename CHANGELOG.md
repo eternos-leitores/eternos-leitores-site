@@ -1,5 +1,18 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.11.0] - 2026-12-31
+
+### Alterado
+- **`/conheca` finalizada e aprovada** (`public/conheca.html`, `public/js/conheca.js`, `public/img/conheca/karoline.webp`, revisões 60 a 63):
+  - Subtítulo atualizado (*"Um clássico por mês, metas que cabem na rotina e um encontro ao vivo, tudo organizado num aplicativo feito especialmente para o clube."*).
+  - Seção *"Quem conduz"* publicada com a foto real da Karoline (`karoline.webp`, 170 × 170 px circular com borda dourada) e o texto aprovado (constante `KAROL_APROVOU` removida).
+  - *"Por que ler clássicos?"* com fundo vinho, sem texto de abertura, e lista dos 6 benefícios aprovados.
+  - *"Como funciona"* com fundo vinho e 4 passos numerados com círculo dourado.
+  - Cartões de planos sem etiquetas *"(Em breve)"*.
+  - Aviso de devolução em até 7 dias exibido junto com o botão *"Quero ser Eterno Leitor"*.
+  - Quatro perguntas publicadas (a primeira já aberta), com as respostas atualizadas da revisão 63.
+- Verificação pré-commit (Parte 5A) passa a barrar também `mpago.la` e `mercadopago.com` (revisão 60).
+
 ## [1.10.0] - 2026-12-30
 
 ### Adicionado

@@ -3,28 +3,25 @@
 
   var EL = window.EL = window.EL || {};
 
-  // Fica false até a Karoline aprovar o texto "Quem conduz" e a pergunta de cancelamento (Parte 1B).
-  var KAROL_APROVOU = false;
-
-  // Listas dos cartões (revisão 56 — editar aqui para remover "(Em breve)" nas próximas fases).
+  // Listas dos cartões (revisão 63 — sem etiqueta "Em breve").
   var ITENS_GRATIS = [
-    { texto: 'Assistir ao encontro mensal ao vivo pelo YouTube', emBreve: false },
-    { texto: 'Biblioteca com sinopses e calendário de leitura', emBreve: false },
-    { texto: 'Registro das suas páginas e do seu progresso', emBreve: false },
-    { texto: 'Ver as avaliações e a média de cada livro', emBreve: false },
-    { texto: 'Blog do clube e grupo no WhatsApp', emBreve: false },
-    { texto: 'Avisos do clube no celular', emBreve: true }
+    'Assistir ao encontro mensal ao vivo pelo YouTube',
+    'Biblioteca com sinopses e calendário de leitura',
+    'Registro das suas páginas e do seu progresso',
+    'Ver as avaliações e a média de cada livro',
+    'Blog do clube e grupo no WhatsApp',
+    'Avisos do clube no celular'
   ];
 
   var ITENS_PAGO = [
-    { texto: 'Participar da conversa no encontro, com câmera e microfone', emBreve: false },
-    { texto: 'Avaliar e comentar os livros que você terminou', emBreve: false },
-    { texto: 'Acervo com as gravações e transcrições dos encontros', emBreve: false },
-    { texto: 'Conteúdos exclusivos na página de cada livro', emBreve: true },
-    { texto: 'Painel de perguntas de cada livro', emBreve: true },
-    { texto: 'Brindes exclusivos para os leitores que mais pontuam no trimestre', emBreve: true },
-    { texto: 'Encontros extras e bate-papos exclusivos', emBreve: false },
-    { texto: 'Selo Eterno Leitor ao lado do seu nome', emBreve: false }
+    'Participar da conversa no encontro, com câmera e microfone',
+    'Avaliar e comentar os livros que você terminou',
+    'Acervo com as gravações e transcrições dos encontros',
+    'Conteúdos exclusivos na página de cada livro',
+    'Painel de perguntas de cada livro',
+    'Brindes exclusivos para os leitores que mais pontuam no trimestre',
+    'Encontros extras e bate-papos exclusivos',
+    'Selo Eterno Leitor ao lado do seu nome'
   ];
 
   var MESES_MINUSCULOS = [
@@ -54,40 +51,10 @@
       li.appendChild(dot);
 
       var span = document.createElement('span');
-      span.textContent = it.texto + ' ';
-      if (it.emBreve) {
-        var badge = document.createElement('span');
-        badge.className = 'inline-block ml-1 px-1.5 py-0.5 rounded bg-light-surface-container-low border border-light-outline-variant text-[11px] font-label text-light-on-surface-variant align-middle';
-        badge.textContent = 'Em breve';
-        span.appendChild(badge);
-      }
+      span.textContent = it;
       li.appendChild(span);
       ul.appendChild(li);
     });
-  }
-
-  function aplicarBlocoKarol() {
-    if (!KAROL_APROVOU) return;
-    var sec = document.getElementById('conheca-quem-conduz');
-    var p = document.getElementById('conheca-quem-conduz-texto');
-    if (sec && p) {
-      p.textContent = 'Oi, eu sou a Karoline. Criei o Eternos Leitores para a gente ler grandes livros sem pressa e conversar sobre eles com calma.';
-      sec.hidden = false;
-    }
-    var faq = document.getElementById('conheca-faq');
-    if (faq) {
-      var det = document.createElement('details');
-      det.className = 'bg-light-surface-container-lowest rounded-lg p-4 border border-light-outline-variant';
-      var sum = document.createElement('summary');
-      sum.className = 'font-title text-title-md text-light-primary cursor-pointer';
-      sum.textContent = 'Posso cancelar a assinatura?';
-      var resp = document.createElement('p');
-      resp.className = 'font-body text-body-sm text-light-on-surface mt-2';
-      resp.textContent = 'Pode, quando quiser, pelo Mercado Pago. Se cancelar até 7 dias depois do pagamento, a Karoline devolve o valor.';
-      det.appendChild(sum);
-      det.appendChild(resp);
-      faq.appendChild(det);
-    }
   }
 
   function configurarBarraFixa() {
@@ -197,6 +164,8 @@
       if (lote > 0 && v.link && btnAssinar) {
         btnAssinar.href = v.link;
         btnAssinar.hidden = false;
+        var avisoDev = document.getElementById('conheca-aviso-devolucao');
+        if (avisoDev) avisoDev.hidden = false;
       } else if (lote === 0 && btnEspera) {
         configurarBotaoEspera(btnEspera);
       }
@@ -247,7 +216,6 @@
   document.addEventListener('DOMContentLoaded', function () {
     preencherLista('conheca-lista-gratis', ITENS_GRATIS);
     preencherLista('conheca-lista-pago', ITENS_PAGO);
-    aplicarBlocoKarol();
     configurarBarraFixa();
     carregarProximasLeituras();
     carregarVagasELote();
