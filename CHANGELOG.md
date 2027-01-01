@@ -1,5 +1,27 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.21.0] - 2027-01-01
+
+### Adicionado
+- **Assinatura pela API do Mercado Pago e selo automático** (`src/api/mp.js`, `src/worker.js`, `wrangler.jsonc`, Parte 3.35, revisão 77):
+  - `GET /api/mp/disponivel`: verifica se o Worker tem o token do ambiente da conta atual (`MP_ACCESS_TOKEN_TESTE` para conta marcada como teste, `MP_ACCESS_TOKEN` para as demais). Sem o token, `/assinar` segue no caminho antigo do link fixo.
+  - `POST /api/mp/assinar`: reserva a vaga por 30 min (`rpc('reservar_assinatura')`), cria assinatura sem plano em `POST /preapproval` (`external_reference: "el-<id>"`, `X-Idempotency-Key`, `payer_email` editável) e vincula `preapproval_id` (`rpc('vincular_preapproval')`). Valida o host do `init_point`.
+  - `POST /api/mp/notificacao`: valida `x-signature` (HMAC-SHA256 com `data.id` em minúsculas e tolerância de 10 min em `ts`, via `crypto.subtle.verify`), consulta sempre a API oficial do Mercado Pago e processa `subscription_preapproval`, `subscription_authorized_payment` e `payment` (`refunded`/`charged_back` removem o selo na hora).
+  - Cron diário `"0 11 * * *"` (8h de Brasília) conferindo assinaturas via `rpc('assinaturas_para_conferir')`.
+  - Diagnóstico `/api/diagnostico` exibe presença de `mp_segredo`, `mp_token_teste`, `mp_token_producao`, `mp_webhook_teste` e `mp_webhook_producao` (nunca os valores).
+- **Migração `0035_assinaturas_mercado_pago.sql`** e teste `teste_assinaturas_mp_local.sql` (revisão 77): tabelas `assinaturas_mp` e `pagamentos_mp`, reserva de vaga em `vagas_publicas()`, funções do Worker protegidas por `MP_SEGREDO` e **Termo do clube versão 9**.
+- **`public/js/assinatura-obrigado.js`**: no caminho novo, consulta `rpc('minha_assinatura')` a cada 5 s por até 1 min e troca a mensagem para *"Seu selo Eterno Leitor já está ativo!"* assim que o selo ativar.
+
+### Alterado
+- **`/assinar`** (`public/assinar.html`, `public/js/assinar.js`, revisão 77): alterna entre o formulário da API (e-mail da conta Mercado Pago editável, aviso de reserva de 30 min e aviso de lote 2) e o caminho antigo do link fixo.
+- **`/conheca`** (`public/conheca.html`, revisão 77): dica abaixo do botão atualizada para *"Inscreva-se primeiro e depois assine: seu selo é liberado assim que o pagamento for aprovado."*
+- **Perfil e Painel de Inscritos** (`perfil.html`, `perfil.js`, `admin/inscritos.html`, `painel/inscritos.js`, revisão 77): Perfil exibe próxima cobrança / cancelada / recusada e orientação para gerenciar no Mercado Pago; painel exibe coluna **"Assinatura"** (*Ativa*, *Pendente*, *Cancelada*, *Pagamento recusado*).
+- **Termo do clube versão 9** (`public/termo.html`, revisão 77): adiciona a situação da assinatura no Mercado Pago e reforça que o site não vê nem guarda dados de cartão.
+
+### Conferido na documentação oficial do Mercado Pago
+- `POST /preapproval`: `payer_email` vincula o pagador; não existe campo `notification_url` no corpo de assinaturas — os webhooks são configurados globalmente em *Suas integrações > Webhooks*.
+- `x-signature`: manifest `id:<data.id em minúsculas>;request-id:<x-request-id>;ts:<ts>;`, HMAC-SHA256 hex; eventos de assinaturas (`subscription_preapproval`, `subscription_authorized_payment`) e `payment`.
+
 ## [1.20.0] - 2027-01-01
 
 ### Adicionado

@@ -1,0 +1,345 @@
+// Integração de assinaturas com a API do Mercado Pago (revisão 77, migração 0035).
+// Nunca registra token, e-mail, nome, cartão ou corpo completo das respostas no log; só ids e status.
+import { json } from './resposta.js';
+
+const MP_API = 'https://api.mercadopago.com';
+const TIMEOUT_MS = 10000;
+const HOSTS_CHECKOUT = new Set([
+  'www.mercadopago.com.br',
+  'mercadopago.com.br',
+  'sandbox.mercadopago.com.br',
+]);
+const BACK_URL_PADRAO = 'https://eternos-leitores.clube-eternosleitores.workers.dev/assinatura-obrigado';
+
+function tokenDoAmbiente(env, ambiente) {
+  return ambiente === 'teste' ? (env.MP_ACCESS_TOKEN_TESTE || '') : (env.MP_ACCESS_TOKEN || '');
+}
+
+function dataBrasilia(iso) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return null;
+  return d.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+}
+
+function emailValido(e) {
+  const s = String(e || '').trim();
+  return s.length >= 5 && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+}
+
+function urlCheckoutPermitida(raw) {
+  try {
+    const u = new URL(String(raw || ''));
+    return u.protocol === 'https:' && HOSTS_CHECKOUT.has(u.hostname);
+  } catch {
+    return false;
+  }
+}
+
+function hexParaBytes(hex) {
+  const s = String(hex || '').trim();
+  if (!/^[0-9a-f]+$/i.test(s) || s.length % 2 !== 0) return null;
+  const out = new Uint8Array(s.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(s.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
+
+async function verificarAssinaturaWebhook(manifest, v1Hex, segredo) {
+  if (!segredo) return false;
+  const sigBytes = hexParaBytes(v1Hex);
+  if (!sigBytes) return false;
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(String(segredo)),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['verify']
+  );
+  return crypto.subtle.verify('HMAC', key, sigBytes, new TextEncoder().encode(manifest));
+}
+
+async function rpcSupabase(env, nome, body, authHeader) {
+  const base = env.SUPABASE_URL.replace(/\/$/, '');
+  const headers = {
+    apikey: env.SUPABASE_CHAVE_PUBLICA,
+    'Content-Type': 'application/json',
+  };
+  if (authHeader) headers.Authorization = authHeader;
+  const resp = await fetch(`${base}/rest/v1/rpc/${nome}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body || {}),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  const data = await resp.json().catch(() => null);
+  return { ok: resp.ok, status: resp.status, data };
+}
+
+async function mpGet(path, token) {
+  const resp = await fetch(`${MP_API}${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!resp.ok) return null;
+  return resp.json().catch(() => null);
+}
+
+// GET /api/mp/disponivel — diz se a conta atual usa a API nova (token do ambiente presente).
+export async function mpDisponivel(request, env) {
+  if (request.method !== 'GET') return json({ erro: 'Método não permitido.' }, 405, { Allow: 'GET' });
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ') || !env.SUPABASE_URL || !env.SUPABASE_CHAVE_PUBLICA) {
+    return json({ api: false }, 200);
+  }
+  const base = env.SUPABASE_URL.replace(/\/$/, '');
+  const resp = await fetch(`${base}/rest/v1/membros?select=conta_teste&limit=1`, {
+    headers: { apikey: env.SUPABASE_CHAVE_PUBLICA, Authorization: auth },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!resp.ok) return json({ api: false }, 200);
+  const rows = await resp.json().catch(() => []);
+  if (!Array.isArray(rows) || rows.length === 0) return json({ api: false }, 200);
+  const amb = rows[0].conta_teste === true ? 'teste' : 'producao';
+  const disponivel = Boolean(tokenDoAmbiente(env, amb) && env.MP_SEGREDO);
+  return json({ api: disponivel }, 200);
+}
+
+// POST /api/mp/assinar — reserva vaga, cria preapproval no Mercado Pago e devolve init_point.
+export async function mpAssinar(request, env) {
+  if (request.method !== 'POST') return json({ erro: 'Método não permitido.' }, 405, { Allow: 'POST' });
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) return json({ erro: 'nao_autorizado' }, 401);
+  if (!env.MP_SEGREDO) return json({ erro: 'indisponivel' }, 503);
+
+  const body = await request.json().catch(() => ({}));
+  const emailMp = String((body && body.email_mp) || '').trim();
+  if (!emailValido(emailMp)) return json({ erro: 'email_invalido' }, 400);
+
+  // (a) Reserva a vaga no banco
+  const resReserva = await rpcSupabase(env, 'reservar_assinatura', {}, auth);
+  if (!resReserva.ok) {
+    const msg = String((resReserva.data && resReserva.data.message) || '');
+    if (msg.indexOf('esgotado') !== -1) return json({ erro: 'esgotado' }, 409);
+    if (msg.indexOf('ja_assina') !== -1) return json({ erro: 'ja_assina' }, 409);
+    return json({ erro: 'indisponivel' }, 400);
+  }
+  const reserva = Array.isArray(resReserva.data) ? resReserva.data[0] : null;
+  if (!reserva || !reserva.assinatura_id) return json({ erro: 'indisponivel' }, 502);
+
+  const token = tokenDoAmbiente(env, reserva.ambiente);
+  if (!token) return json({ erro: 'indisponivel' }, 503);
+
+  const ref = `el-${reserva.assinatura_id}`;
+  const valor = Number(reserva.valor);
+
+  // (b) Cria assinatura sem plano no Mercado Pago (sem notification_url no corpo; configurado no painel MP)
+  const mpResp = await fetch(`${MP_API}/preapproval`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      'X-Idempotency-Key': ref,
+    },
+    body: JSON.stringify({
+      reason: 'Eterno Leitor · Clube Eternos Leitores',
+      external_reference: ref,
+      payer_email: emailMp,
+      back_url: BACK_URL_PADRAO,
+      auto_recurring: {
+        frequency: 1,
+        frequency_type: 'months',
+        transaction_amount: valor,
+        currency_id: 'BRL',
+      },
+      status: 'pending',
+    }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!mpResp.ok) {
+    console.error(JSON.stringify({ mp_preapproval_create: mpResp.status, ref }));
+    return json({ erro: 'indisponivel' }, 502);
+  }
+  const pre = await mpResp.json().catch(() => null);
+  if (!pre || !pre.id || !urlCheckoutPermitida(pre.init_point)) {
+    console.error(JSON.stringify({ mp_preapproval_invalido: true, ref }));
+    return json({ erro: 'indisponivel' }, 502);
+  }
+
+  // (c) Vincula preapproval_id à reserva
+  const resVinc = await rpcSupabase(env, 'vincular_preapproval', {
+    p_segredo: env.MP_SEGREDO,
+    p_assinatura: reserva.assinatura_id,
+    p_preapproval: String(pre.id),
+  });
+  if (!resVinc.ok) {
+    console.error(JSON.stringify({ mp_vincular_erro: resVinc.status, ref }));
+    return json({ erro: 'indisponivel' }, 502);
+  }
+
+  console.log(JSON.stringify({ mp_criada: pre.id, amb: reserva.ambiente, lote: reserva.lote }));
+  return json({ url: pre.init_point }, 200);
+}
+
+async function processarPreapproval(env, preapprovalId, ambienteHint) {
+  let amb = ambienteHint;
+  if (!amb) {
+    const resAmb = await rpcSupabase(env, 'ambiente_da_assinatura', {
+      p_segredo: env.MP_SEGREDO,
+      p_preapproval: preapprovalId,
+    });
+    amb = resAmb.ok && resAmb.data ? String(resAmb.data) : '';
+  }
+  if (!amb) return;
+  const token = tokenDoAmbiente(env, amb);
+  if (!token) return;
+  const pre = await mpGet(`/preapproval/${encodeURIComponent(preapprovalId)}`, token);
+  if (!pre || !pre.status) return;
+  await rpcSupabase(env, 'atualizar_assinatura_mp', {
+    p_segredo: env.MP_SEGREDO,
+    p_preapproval: String(preapprovalId),
+    p_status: String(pre.status),
+    p_proxima: dataBrasilia(pre.next_payment_date),
+    p_referencia: pre.external_reference || null,
+  });
+  console.log(JSON.stringify({ mp_sync_pre: preapprovalId, status: pre.status }));
+}
+
+async function processarAuthorizedPayment(env, authPayId, ambienteHint) {
+  let amb = ambienteHint || 'producao';
+  let token = tokenDoAmbiente(env, amb);
+  if (!token) {
+    amb = amb === 'producao' ? 'teste' : 'producao';
+    token = tokenDoAmbiente(env, amb);
+  }
+  if (!token) return;
+  const ap = await mpGet(`/authorized_payments/${encodeURIComponent(authPayId)}`, token);
+  if (!ap || !ap.preapproval_id || !ap.payment || !ap.payment.id) return;
+
+  const pre = await mpGet(`/preapproval/${encodeURIComponent(ap.preapproval_id)}`, token);
+  await rpcSupabase(env, 'registrar_pagamento_mp', {
+    p_segredo: env.MP_SEGREDO,
+    p_preapproval: String(ap.preapproval_id),
+    p_payment: String(ap.payment.id),
+    p_status: String(ap.payment.status || ''),
+    p_valor: ap.transaction_amount != null ? Number(ap.transaction_amount) : null,
+    p_pago_em: ap.date_created || null,
+    p_proxima: pre ? dataBrasilia(pre.next_payment_date) : null,
+  });
+  console.log(JSON.stringify({ mp_sync_ap: ap.payment.id, status: ap.payment.status }));
+}
+
+async function processarPayment(env, paymentId, ambienteHint) {
+  const resPre = await rpcSupabase(env, 'preapproval_do_pagamento', {
+    p_segredo: env.MP_SEGREDO,
+    p_payment: String(paymentId),
+  });
+  const preapprovalId = resPre.ok && resPre.data ? String(resPre.data) : '';
+  if (!preapprovalId) return;
+
+  const resAmb = await rpcSupabase(env, 'ambiente_da_assinatura', {
+    p_segredo: env.MP_SEGREDO,
+    p_preapproval: preapprovalId,
+  });
+  const amb = (resAmb.ok && resAmb.data) ? String(resAmb.data) : (ambienteHint || 'producao');
+  const token = tokenDoAmbiente(env, amb);
+  if (!token) return;
+
+  const pay = await mpGet(`/v1/payments/${encodeURIComponent(paymentId)}`, token);
+  if (!pay || !pay.status) return;
+  const pre = await mpGet(`/preapproval/${encodeURIComponent(preapprovalId)}`, token);
+
+  await rpcSupabase(env, 'registrar_pagamento_mp', {
+    p_segredo: env.MP_SEGREDO,
+    p_preapproval: preapprovalId,
+    p_payment: String(paymentId),
+    p_status: String(pay.status),
+    p_valor: pay.transaction_amount != null ? Number(pay.transaction_amount) : null,
+    p_pago_em: pay.date_approved || pay.date_created || null,
+    p_proxima: pre ? dataBrasilia(pre.next_payment_date) : null,
+  });
+  console.log(JSON.stringify({ mp_sync_pay: paymentId, status: pay.status }));
+}
+
+// POST /api/mp/notificacao — Webhook oficial do Mercado Pago
+export async function mpNotificacao(request, env, ctx) {
+  if (request.method !== 'POST') return json({ erro: 'Método não permitido.' }, 405, { Allow: 'POST' });
+
+  const xSig = request.headers.get('x-signature') || '';
+  const xReqId = request.headers.get('x-request-id') || '';
+  const reqUrl = new URL(request.url);
+  const dataIdRaw = reqUrl.searchParams.get('data.id') || reqUrl.searchParams.get('id') || '';
+  const dataIdLower = dataIdRaw.toLowerCase();
+
+  let ts = '';
+  let v1 = '';
+  xSig.split(',').forEach((p) => {
+    const [k, v] = p.trim().split('=');
+    if (k === 'ts') ts = v || '';
+    if (k === 'v1') v1 = v || '';
+  });
+  if (!ts || !v1 || !dataIdLower || !xReqId) {
+    return json({ erro: 'assinatura_invalida' }, 401);
+  }
+
+  // Rejeita timestamps com mais de 10 minutos (aceita segundos ou milissegundos)
+  const tsNum = Number(ts);
+  const tsSeg = tsNum > 1e12 ? Math.floor(tsNum / 1000) : tsNum;
+  const agoraSeg = Math.floor(Date.now() / 1000);
+  if (!Number.isFinite(tsSeg) || Math.abs(agoraSeg - tsSeg) > 600) {
+    return json({ erro: 'ts_expirado' }, 401);
+  }
+
+  const manifest = `id:${dataIdLower};request-id:${xReqId};ts:${ts};`;
+  let ambiente = '';
+  if (await verificarAssinaturaWebhook(manifest, v1, env.MP_WEBHOOK_SEGREDO)) {
+    ambiente = 'producao';
+  } else if (await verificarAssinaturaWebhook(manifest, v1, env.MP_WEBHOOK_SEGREDO_TESTE)) {
+    ambiente = 'teste';
+  } else {
+    return json({ erro: 'assinatura_invalida' }, 401);
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const tipo = String((body && body.type) || reqUrl.searchParams.get('type') || reqUrl.searchParams.get('topic') || '');
+  const idEvento = String((body && body.data && body.data.id) || dataIdRaw || '');
+
+  const trabalho = (async () => {
+    try {
+      if (tipo === 'subscription_preapproval' && idEvento) {
+        await processarPreapproval(env, idEvento, ambiente);
+      } else if (tipo === 'subscription_authorized_payment' && idEvento) {
+        await processarAuthorizedPayment(env, idEvento, ambiente);
+      } else if (tipo === 'payment' && idEvento) {
+        await processarPayment(env, idEvento, ambiente);
+      }
+    } catch (e) {
+      console.error(JSON.stringify({ mp_webhook_erro: tipo, msg: e && e.message }));
+    }
+  })();
+
+  if (ctx && ctx.waitUntil) ctx.waitUntil(trabalho);
+  else await trabalho;
+
+  return json({ ok: true }, 200);
+}
+
+// Cron diário ("0 11 * * *"): confere assinaturas pendentes/ativas/pausadas/recusadas
+export async function conferirAssinaturasMp(env) {
+  if (!env.MP_SEGREDO) return;
+  const res = await rpcSupabase(env, 'assinaturas_para_conferir', { p_segredo: env.MP_SEGREDO });
+  if (!res.ok || !Array.isArray(res.data)) return;
+  for (const row of res.data) {
+    try {
+      const token = tokenDoAmbiente(env, row.ambiente);
+      if (!token) continue;
+      await processarPreapproval(env, row.preapproval_id, row.ambiente);
+      const busca = await mpGet(`/authorized_payments/search?preapproval_id=${encodeURIComponent(row.preapproval_id)}`, token);
+      const lista = busca && Array.isArray(busca.results) ? busca.results : [];
+      for (const ap of lista.slice(0, 5)) {
+        if (ap && ap.id) await processarAuthorizedPayment(env, String(ap.id), row.ambiente);
+      }
+    } catch (e) {
+      console.error(JSON.stringify({ mp_cron_erro: row.preapproval_id, msg: e && e.message }));
+    }
+  }
+}

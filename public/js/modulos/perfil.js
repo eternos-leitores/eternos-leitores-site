@@ -96,7 +96,33 @@
               }
             })
             .catch(function () {});
-          return Promise.all([pVagas, pSelo]);
+          var pAssinatura = EL.supabase.rpc('minha_assinatura').then(function (r) {
+            if (!r.error && Array.isArray(r.data) && r.data.length > 0) {
+              var a = r.data[0];
+              self.temAssinaturaMp = true;
+              var formatarDataBr = function (iso) {
+                if (!iso) return '';
+                var d = new Date(String(iso) + 'T12:00:00-03:00');
+                return isNaN(d.getTime()) ? String(iso) : d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo' });
+              };
+              if (a.status === 'ativa' && a.proxima_cobranca) {
+                self.assinaturaStatusTexto = 'Próxima cobrança em ' + formatarDataBr(a.proxima_cobranca) + '.';
+              } else if (a.status === 'cancelada' && a.pago_ate) {
+                self.assinaturaStatusTexto = 'Assinatura cancelada. Seu selo vale até ' + formatarDataBr(a.pago_ate) + '.';
+              } else if (a.status === 'recusada') {
+                self.assinaturaStatusTexto = 'O Mercado Pago não conseguiu cobrar sua assinatura. Confira o cartão na sua conta do Mercado Pago.';
+              } else {
+                self.assinaturaStatusTexto = '';
+              }
+            } else {
+              self.temAssinaturaMp = false;
+              self.assinaturaStatusTexto = '';
+            }
+          }).catch(function () {
+            self.temAssinaturaMp = false;
+            self.assinaturaStatusTexto = '';
+          });
+          return Promise.all([pVagas, pSelo, pAssinatura]);
         },
         semSeloValido: function () { return !this.temSeloValido; },
         seloFundadorAtivo: function () { return Boolean(this.temSeloValido && this.seloFundador); },
@@ -473,6 +499,8 @@
         },
 
         pushEstado: 'carregando',
+        temAssinaturaMp: false,
+        assinaturaStatusTexto: '',
         pushMensagem: '',
         pushErro: '',
         pushOcupado: false,

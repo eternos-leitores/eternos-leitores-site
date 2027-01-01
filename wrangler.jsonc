@@ -15,6 +15,6 @@
     "VAPID_PUBLIC_KEY": "BFoYCDAn93pnvDzLCxHQc-ta3LKvAEoIJY5V3oGNohGKvWWvtGsdrLj0NZ5AtVdGYHfzIjJfVboBxuvPtkg9Ac4",
     "VAPID_SUBJECT": "mailto:clube.eternosleitores@gmail.com"
   },
-  "triggers": { "crons": ["0 12 */3 * *", "*/10 12-13 * * *"] },
+  "triggers": { "crons": ["0 12 */3 * *", "*/10 12-13 * * *", "0 11 * * *"] },
   "observability": { "enabled": true }
 }

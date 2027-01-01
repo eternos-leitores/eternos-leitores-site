@@ -1,13 +1,14 @@
 import { capas, verificarAdmin } from './api/capas.js';
 import { isbn } from './api/isbn.js';
 import { avisosEnviar, enviarLembretesPendentes } from './api/avisos.js';
+import { mpDisponivel, mpAssinar, mpNotificacao, conferirAssinaturasMp } from './api/mp.js';
 import { videos } from './api/videos.js';
 import { feed } from './api/feed.js';
 import { acervoLink, acervoArquivo, acervoArquivos } from './api/acervo.js';
 import { miniatura } from './api/miniatura.js';
 import { json } from './api/resposta.js';
 
-const VERSAO = '1.20.0';
+const VERSAO = '1.21.0';
 
 async function verificarSegredoBuscas(request, env) {
   if (!env.BUSCAS_SEGREDO || !env.SUPABASE_URL || !env.SUPABASE_CHAVE_PUBLICA) return 'não';
@@ -46,6 +47,11 @@ async function diagnostico(request, env) {
     push_segredo: env.PUSH_SEGREDO ? 'presente' : 'ausente',
     vapid_public_key: env.VAPID_PUBLIC_KEY ? 'presente' : 'ausente',
     vapid_private_key: env.VAPID_PRIVATE_KEY ? 'presente' : 'ausente',
+    mp_segredo: env.MP_SEGREDO ? 'presente' : 'ausente',
+    mp_token_teste: env.MP_ACCESS_TOKEN_TESTE ? 'presente' : 'ausente',
+    mp_token_producao: env.MP_ACCESS_TOKEN ? 'presente' : 'ausente',
+    mp_webhook_teste: env.MP_WEBHOOK_SEGREDO_TESTE ? 'presente' : 'ausente',
+    mp_webhook_producao: env.MP_WEBHOOK_SEGREDO ? 'presente' : 'ausente',
     nomes_no_env: Object.keys(env).sort(),
   });
 }
@@ -74,6 +80,17 @@ export default {
         return json({ erro: 'drive' }, 502);
       }
     }
+    if (url.pathname.startsWith('/api/mp/')) {
+      try {
+        if (url.pathname === '/api/mp/disponivel') return await mpDisponivel(request, env);
+        if (url.pathname === '/api/mp/assinar') return await mpAssinar(request, env);
+        if (url.pathname === '/api/mp/notificacao') return await mpNotificacao(request, env, ctx);
+        return json({ erro: 'Não encontrado.' }, 404);
+      } catch (e) {
+        console.error(url.pathname, e && (e.stack || e.message));
+        return json({ erro: 'Falha no Mercado Pago.' }, 502);
+      }
+    }
     if (url.pathname === '/api/avisos/enviar') {
       try {
         return await avisosEnviar(request, env);
@@ -99,6 +116,10 @@ export default {
   async scheduled(controller, env, ctx) {
     if (controller && controller.cron === '*/10 12-13 * * *') {
       ctx.waitUntil(enviarLembretesPendentes(env));
+      return;
+    }
+    if (controller && controller.cron === '0 11 * * *') {
+      ctx.waitUntil(conferirAssinaturasMp(env));
       return;
     }
     ctx.waitUntil(manterSupabaseAcordado(env));
