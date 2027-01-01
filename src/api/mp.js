@@ -89,7 +89,7 @@ export async function mpDisponivel(request, env) {
     return json({ api: false }, 200);
   }
   const base = env.SUPABASE_URL.replace(/\/$/, '');
-  const resp = await fetch(`${base}/rest/v1/membros?select=conta_teste&limit=1`, {
+  const resp = await fetch(`${base}/rest/v1/membros?select=conta_teste,email&limit=1`, {
     headers: { apikey: env.SUPABASE_CHAVE_PUBLICA, Authorization: auth },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
@@ -98,7 +98,11 @@ export async function mpDisponivel(request, env) {
   if (!Array.isArray(rows) || rows.length === 0) return json({ api: false }, 200);
   const amb = rows[0].conta_teste === true ? 'teste' : 'producao';
   const ok = ambienteConfigurado(env, amb);
-  return json(ok ? { api: true, public_key: publicKeyDoAmbiente(env, amb) } : { api: false }, 200);
+  if (!ok) return json({ api: false }, 200);
+  const emailPagador = amb === 'teste'
+    ? String(env.MP_EMAIL_COMPRADOR_TESTE || '').trim()
+    : String(rows[0].email || '').trim();
+  return json({ api: true, public_key: publicKeyDoAmbiente(env, amb), email: emailPagador }, 200);
 }
 
 // POST /api/mp/reservar — reserva a vaga (ou devolve a reserva viva) e informa public_key do ambiente.
@@ -121,11 +125,16 @@ export async function mpReservar(request, env) {
     return json({ erro: 'indisponivel' }, 503);
   }
 
+  const emailPagador = reserva.ambiente === 'teste'
+    ? String(env.MP_EMAIL_COMPRADOR_TESTE || '').trim()
+    : String(reserva.email || '').trim();
+
   return json({
     assinatura_id: reserva.assinatura_id,
     valor: Number(reserva.valor),
     lote: Number(reserva.lote),
     public_key: publicKeyDoAmbiente(env, reserva.ambiente),
+    email: emailPagador,
   }, 200);
 }
 
@@ -471,6 +480,40 @@ export async function mpNotificacao(request, env, ctx) {
 
   if (ctx && ctx.waitUntil) ctx.waitUntil(trabalho);
   else await trabalho;
+
+  return json({ ok: true }, 200);
+}
+
+// POST /api/mp/conferir — admin confere a assinatura de um inscrito direto no Mercado Pago (revisão 80).
+export async function mpConferir(request, env) {
+  if (request.method !== 'POST') return json({ erro: 'Método não permitido.' }, 405, { Allow: 'POST' });
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) return json({ erro: 'nao_autorizado' }, 401);
+  if (!env.MP_SEGREDO) return json({ erro: 'indisponivel' }, 503);
+
+  const body = await request.json().catch(() => ({}));
+  const membroId = String((body && body.membro_id) || '').trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(membroId)) {
+    return json({ erro: 'invalido' }, 400);
+  }
+
+  // Só admin passa aqui (o banco valida e_admin()).
+  const resPre = await rpcSupabase(env, 'preapproval_do_membro', { p_membro_id: membroId }, auth);
+  if (!resPre.ok) {
+    return json({ erro: 'nao_autorizado' }, resPre.status === 401 || resPre.status === 403 ? 403 : 400);
+  }
+  const row = Array.isArray(resPre.data) && resPre.data.length > 0 ? resPre.data[0] : null;
+  if (!row || !row.preapproval_id) return json({ erro: 'nao_encontrada' }, 404);
+
+  const token = tokenDoAmbiente(env, row.ambiente);
+  if (!token) return json({ erro: 'indisponivel' }, 503);
+
+  await processarPreapproval(env, row.preapproval_id, row.ambiente);
+  const busca = await mpGet(`/authorized_payments/search?preapproval_id=${encodeURIComponent(row.preapproval_id)}`, token);
+  const lista = busca && Array.isArray(busca.results) ? busca.results : [];
+  for (const ap of lista.slice(0, 5)) {
+    if (ap && ap.id) await processarAuthorizedPayment(env, String(ap.id), row.ambiente);
+  }
 
   return json({ ok: true }, 200);
 }

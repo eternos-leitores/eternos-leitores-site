@@ -1,14 +1,14 @@
 import { capas, verificarAdmin } from './api/capas.js';
 import { isbn } from './api/isbn.js';
 import { avisosEnviar, enviarLembretesPendentes } from './api/avisos.js';
-import { mpDisponivel, mpReservar, mpAssinar, mpTrocarCartao, mpCancelar, mpNotificacao, conferirAssinaturasMp } from './api/mp.js';
+import { mpDisponivel, mpReservar, mpAssinar, mpTrocarCartao, mpCancelar, mpConferir, mpNotificacao, conferirAssinaturasMp } from './api/mp.js';
 import { videos } from './api/videos.js';
 import { feed } from './api/feed.js';
 import { acervoLink, acervoArquivo, acervoArquivos } from './api/acervo.js';
 import { miniatura } from './api/miniatura.js';
 import { json } from './api/resposta.js';
 
-const VERSAO = '1.22.1';
+const VERSAO = '1.23.0';
 
 async function verificarSegredoBuscas(request, env) {
   if (!env.BUSCAS_SEGREDO || !env.SUPABASE_URL || !env.SUPABASE_CHAVE_PUBLICA) return 'não';
@@ -90,6 +90,7 @@ export default {
         if (url.pathname === '/api/mp/assinar') return await mpAssinar(request, env);
         if (url.pathname === '/api/mp/trocar-cartao') return await mpTrocarCartao(request, env);
         if (url.pathname === '/api/mp/cancelar') return await mpCancelar(request, env);
+        if (url.pathname === '/api/mp/conferir') return await mpConferir(request, env);
         if (url.pathname === '/api/mp/notificacao') return await mpNotificacao(request, env, ctx);
         return json({ erro: 'Não encontrado.' }, 404);
       } catch (e) {

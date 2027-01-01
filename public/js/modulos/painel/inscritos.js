@@ -14,6 +14,8 @@
         buscaTexto: '',
         filtroOrigem: 'todos',
         salvandoTeste: false,
+        conferirCooldown: {},
+        conferirMensagens: {},
         opcoesFiltro: [
           { valor: 'todos', rotulo: 'Todos' },
           { valor: 'instagram', rotulo: 'Instagram' },
@@ -25,7 +27,6 @@
           { valor: 'sem_resposta', rotulo: 'Sem resposta' }
         ],
         confirmandoId: null,
-        salvandoPapel: false,
         seloValidoAte: '',
         salvandoSelo: false,
         fundadoresResumo: null,
@@ -108,7 +109,10 @@
             };
             if (res[6] && !res[6].error && Array.isArray(res[6].data)) {
               res[6].data.forEach(function (a) {
-                mapaAss[a.membro_id] = rotulosAss[a.status] || '';
+                mapaAss[a.membro_id] = {
+                  status: String(a.status || ''),
+                  rotulo: rotulosAss[a.status] || ''
+                };
               });
             }
             self.mastersSet = masters;
@@ -118,7 +122,6 @@
               var origChave = m.origem || 'sem_resposta';
               var origTexto = EL.admin.ROTULOS_ORIGEM[origChave] || origChave;
               if (m.origem_detalhe) origTexto += ' (' + m.origem_detalhe + ')';
-              var podeAlterar = m.id !== meuId && !ehMaster;
               var selo = mapaSelos[m.id] || null;
               var validoAte = selo && selo.valido_ate ? String(selo.valido_ate) : '';
               var seloValido = Boolean(validoAte && validoAte >= hojeBr);
@@ -130,6 +133,9 @@
               var emailMembro = m.email || '';
               var nomeEx = m.nome || 'Sem nome';
               var ehTeste = Boolean(m.conta_teste);
+              var assObj = mapaAss[m.id] || null;
+              var msgMp = self.conferirMensagens[m.id] || '';
+              var emCooldown = Boolean(self.conferirCooldown[m.id] && self.conferirCooldown[m.id] > Date.now());
               return {
                 id: m.id,
                 nome: nomeEx,
@@ -152,20 +158,21 @@
                 confirmandoTeste: false,
                 naoConfirmandoTeste: true,
                 confirmarSeloTexto: 'Liberar o selo para ' + nomeEx + ' (' + emailMembro + ')?',
-                podeAlterarPapel: podeAlterar,
-                rotuloBotaoPapel: ehAdmin ? 'Tirar admin' : 'Tornar admin',
-                novoPapelAlvo: ehAdmin ? 'membro' : 'admin',
                 gravacoesTexto: mapaGrav[m.id] === true ? 'Autoriza' : 'Não autoriza',
                 seloValido: seloValido,
                 seloTexto: seloTexto,
-                assinaturaTexto: mapaAss[m.id] || '',
+                assinaturaTexto: assObj ? assObj.rotulo : '',
+                assinaturaStatus: assObj ? assObj.status : '',
+                temAssinatura: Boolean(assObj && assObj.status),
+                mostrarBotaoConferirMp: !msgMp,
+                conferindoMpDesabilitado: emCooldown,
+                msgConferirMp: msgMp,
+                temMsgConferirMp: Boolean(msgMp),
                 livrosPessoais: mapaBib[m.id] || 0,
                 editandoSelo: false,
                 confirmandoTirarSelo: false,
                 mostrarBotaoLiberarSelo: true,
-                mostrarBotaoTirarSelo: seloValido,
-                confirmandoEste: false,
-                naoConfirmandoEste: true
+                mostrarBotaoTirarSelo: seloValido
               };
             });
           });
@@ -242,24 +249,6 @@
             return 'min-h-[40px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md shrink-0';
           }
           return 'min-h-[40px] px-gutter-md rounded-full bg-light-surface-container-low text-light-on-surface border border-light-outline-variant font-label text-label-md shrink-0';
-        },
-
-        pedirConfirmacao: function () {
-          var item = this.item;
-          if (!item) return;
-          this.inscritos.forEach(function (x) {
-            x.confirmandoEste = x.id === item.id;
-            x.naoConfirmandoEste = x.id !== item.id;
-          });
-          this.mensagem = '';
-          this.erro = '';
-        },
-
-        cancelarConfirmacao: function () {
-          this.inscritos.forEach(function (x) {
-            x.confirmandoEste = false;
-            x.naoConfirmandoEste = true;
-          });
         },
 
         dataPadraoSelo: function () {
@@ -362,29 +351,78 @@
           return Boolean(this.fundadoresResumo && this.fundadoresResumo.fundadores >= this.fundadoresResumo.limite);
         },
 
-        confirmarTrocaPapel: function () {
+        formatarDataExtenso: function (iso) {
+          if (!iso) return '';
+          var d = new Date(String(iso) + 'T12:00:00-03:00');
+          return isNaN(d.getTime()) ? String(iso) : d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo' });
+        },
+
+        conferirAssinaturaMp: function () {
           var item = this.item;
           if (!item || !EL.supabase) return;
-          this.salvandoPapel = true;
-          this.mensagem = '';
-          this.erro = '';
           var self = this;
+          var id = item.id;
+          if (self.conferirCooldown[id] && self.conferirCooldown[id] > Date.now()) return;
+          self.conferirCooldown[id] = Date.now() + 30000;
+          item.conferindoMpDesabilitado = true;
+          self.mensagem = '';
+          self.erro = '';
 
-          EL.supabase.rpc('definir_papel', {
-            p_membro_id: item.id,
-            p_papel: item.novoPapelAlvo
-          }).then(function (res) {
-            self.salvandoPapel = false;
-            if (res.error) {
-              self.erro = EL.admin.traduzirErroBanco(res.error);
-              return;
-            }
-            return self.carregarLista().then(function () {
-              self.mensagem = 'Papel atualizado para ' + item.nome + '.';
+          var definirMensagemTemporaria = function (texto) {
+            self.conferirMensagens[id] = texto;
+            self.inscritos.forEach(function (x) {
+              if (x.id === id) {
+                x.msgConferirMp = texto;
+                x.temMsgConferirMp = true;
+                x.mostrarBotaoConferirMp = false;
+              }
             });
-          }).catch(function (err) {
-            self.salvandoPapel = false;
-            self.erro = EL.admin.traduzirErroBanco(err);
+            setTimeout(function () {
+              delete self.conferirMensagens[id];
+              self.inscritos.forEach(function (x) {
+                if (x.id === id) {
+                  x.msgConferirMp = '';
+                  x.temMsgConferirMp = false;
+                  x.mostrarBotaoConferirMp = true;
+                }
+              });
+            }, 8000);
+            setTimeout(function () {
+              delete self.conferirCooldown[id];
+              self.inscritos.forEach(function (x) {
+                if (x.id === id) x.conferindoMpDesabilitado = false;
+              });
+            }, 30000);
+          };
+
+          EL.supabase.auth.getSession().then(function (sRes) {
+            var tok = (sRes && sRes.data && sRes.data.session && sRes.data.session.access_token) || '';
+            return fetch('/api/mp/conferir', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: tok ? ('Bearer ' + tok) : ''
+              },
+              body: JSON.stringify({ membro_id: id })
+            });
+          }).then(function (r) {
+            if (!r.ok) throw new Error('erro_conferir');
+            return self.carregarLista().then(function () {
+              var atualizado = self.inscritos.find(function (x) { return x.id === id; });
+              var st = atualizado ? atualizado.assinaturaStatus : '';
+              var seloData = (atualizado && atualizado.seloTexto) ? self.formatarDataExtenso(atualizado.seloTexto.split('/').reverse().join('-')) : '';
+              if (st === 'ativa') {
+                definirMensagemTemporaria('Conferido: assinatura ativa, selo até ' + seloData + '.');
+              } else if (st === 'cancelada') {
+                definirMensagemTemporaria('Conferido: assinatura cancelada.');
+              } else if (st === 'recusada') {
+                definirMensagemTemporaria('Conferido: o Mercado Pago recusou a última cobrança.');
+              } else {
+                definirMensagemTemporaria('Conferido: o Mercado Pago ainda não aprovou nenhum pagamento.');
+              }
+            });
+          }).catch(function () {
+            definirMensagemTemporaria('Não deu para conferir agora. Tente de novo em instantes.');
           });
         },
 

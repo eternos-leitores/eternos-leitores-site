@@ -10,7 +10,7 @@ import {
   guardarBusca
 } from './buscas.js';
 
-const VERSAO_CACHE = '1.22.1';
+const VERSAO_CACHE = '1.23.0';
 const TIMEOUT_MS = 8000;
 const CAMPOS_OL = 'key,title,author_name,cover_i,number_of_pages_median,first_publish_year,edition_count';
 

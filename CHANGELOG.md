@@ -1,5 +1,16 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.23.0] - 2027-01-01
+
+### Adicionado
+- **Botão *"Conferir no Mercado Pago"* em Inscritos** (`src/api/mp.js`, `src/worker.js`, `public/admin/inscritos.html`, `public/js/modulos/painel/inscritos.js`, Parte 3.35, item 10, revisão 80): nova rota `POST /api/mp/conferir` (só admin, validada no banco via `rpc('preapproval_do_membro')`) que consulta `GET /preapproval/<id>` e `GET /authorized_payments/search?preapproval_id=<id>` e atualiza o banco/selo na hora, com espera de 30 s por inscrito.
+- **Migração `0036_admin_so_pelo_supabase.sql`** e teste `teste_admin_so_supabase_local.sql` (revisão 80): fecha `definir_papel` para a API (admin muda só pelo SQL Editor) e cria `preapproval_do_membro` (só admin).
+
+### Alterado
+- **Admin só pelo Supabase** (`public/admin/inscritos.html`, `public/js/modulos/painel/inscritos.js`, Parte 3.10, revisão 80): removidos os botões *"Tornar admin"* e *"Tirar admin"* e qualquer chamada a `definir_papel` no site.
+- **E-mail pré-preenchido no formulário do cartão** (`src/api/mp.js`, `public/js/nucleo/mp-cartao.js`, `public/js/assinar.js`, `public/js/modulos/perfil.js`, Parte 3.35, item 2, revisão 80): `/api/mp/reservar` e `/api/mp/disponivel` devolvem `email` (da inscrição, ou `MP_EMAIL_COMPRADOR_TESTE` no teste) e o Card Payment Brick recebe `initialization.payer.email`, ocultando automaticamente o campo de e-mail. O Worker continua ignorando qualquer e-mail vindo do navegador.
+- **Perfil com assinatura em andamento** (`public/perfil.html`, `public/js/modulos/perfil.js`, Parte 3.35, item 9, revisão 80): com assinatura `pendente`, `ativa`, `pausada` ou `recusada`, o cartão do selo não mostra mais o convite nem o botão *"Quero ser Eterno Leitor"*; `pendente` exibe *"Recebemos sua assinatura. Seu selo é liberado assim que o Mercado Pago aprovar o pagamento."*
+
 ## [1.22.1] - 2027-01-01
 
 ### Corrigido

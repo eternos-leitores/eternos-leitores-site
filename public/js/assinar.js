@@ -64,6 +64,7 @@
           containerId: 'assinar-mp-brick',
           publicKey: reserva.public_key,
           valor: reserva.valor,
+          email: reserva.email || '',
           textoBotao: textoBotao,
           aoEnviar: function (cardTokenId) {
             if (enviando) return Promise.resolve();

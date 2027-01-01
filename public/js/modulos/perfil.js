@@ -79,10 +79,12 @@
               .then(function (d) {
                 self.assinaturaDisponivel = Boolean(d && d.api === true);
                 self.assinaturaPublicKey = (d && d.public_key) ? String(d.public_key) : '';
+                self.assinaturaEmail = (d && d.email) ? String(d.email) : '';
               })
               .catch(function () {
                 self.assinaturaDisponivel = false;
                 self.assinaturaPublicKey = '';
+                self.assinaturaEmail = '';
               });
           }).catch(function () { self.assinaturaDisponivel = false; }) : Promise.resolve();
           if (!EL.supabase || !meuId) return pDisp;
@@ -118,6 +120,8 @@
               };
               if (a.status === 'ativa' && a.proxima_cobranca) {
                 self.assinaturaStatusTexto = 'Próxima cobrança em ' + formatarDataBr(a.proxima_cobranca) + '.';
+              } else if (a.status === 'pendente') {
+                self.assinaturaStatusTexto = 'Recebemos sua assinatura. Seu selo é liberado assim que o Mercado Pago aprovar o pagamento.';
               } else if (a.status === 'cancelada' && a.pago_ate) {
                 self.assinaturaStatusTexto = 'Assinatura cancelada. Seu selo vale até ' + formatarDataBr(a.pago_ate) + '.';
               } else if (a.status === 'recusada') {
@@ -142,6 +146,12 @@
           return Promise.all([pDisp, pSelo, pAssinatura]);
         },
         semSeloValido: function () { return !this.temSeloValido; },
+        assinaturaEmAndamento: function () {
+          return this.assinaturaStatus === 'pendente' || this.assinaturaStatus === 'ativa' || this.assinaturaStatus === 'pausada' || this.assinaturaStatus === 'recusada';
+        },
+        mostrarConviteSelo: function () {
+          return !this.temSeloValido && !this.assinaturaEmAndamento();
+        },
         seloFundadorAtivo: function () { return Boolean(this.temSeloValido && this.seloFundador); },
         seloValidadeTexto: function () {
           if (!this.seloValidoAte) return '';
@@ -517,6 +527,7 @@
 
         assinaturaDisponivel: false,
         assinaturaPublicKey: '',
+        assinaturaEmail: '',
         assinaturaStatus: '',
         assinaturaPagoAte: '',
         assinaturaValor: 0,
@@ -616,6 +627,7 @@
                 return;
               }
               self.assinaturaPublicKey = pk;
+              self.assinaturaEmail = (d && d.email) ? String(d.email) : self.assinaturaEmail;
               self._montarBrickTroca(pk, tok);
             });
           }).catch(function () {
@@ -632,6 +644,7 @@
             containerId: 'perfil-mp-brick',
             publicKey: publicKey,
             valor: self.assinaturaValor || 9.9,
+            email: self.assinaturaEmail || '',
             textoBotao: 'Trocar cartão',
             aoEnviar: function (cardTokenId) {
               self.assinaturaErro = '';

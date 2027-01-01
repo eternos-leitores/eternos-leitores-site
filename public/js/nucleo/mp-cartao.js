@@ -45,10 +45,13 @@
     return carregarSdk().then(function (MercadoPagoCtor) {
       var mp = new MercadoPagoCtor(publicKey, { locale: 'pt-BR' });
       var bricksBuilder = mp.bricks();
+      var initialization = { amount: valor };
+      var emailPagador = String(opcoes.email || '').trim();
+      if (emailPagador) {
+        initialization.payer = { email: emailPagador };
+      }
       return bricksBuilder.create('cardPayment', containerId, {
-        initialization: {
-          amount: valor
-        },
+        initialization: initialization,
         customization: {
           visual: {
             hideFormTitle: true,
