@@ -9,7 +9,7 @@ import { acervoLink, acervoArquivo, acervoArquivos } from './api/acervo.js';
 import { miniatura } from './api/miniatura.js';
 import { json } from './api/resposta.js';
 
-const VERSAO = '1.24.0';
+const VERSAO = '1.24.1';
 
 async function verificarSegredoBuscas(request, env) {
   if (!env.BUSCAS_SEGREDO || !env.SUPABASE_URL || !env.SUPABASE_CHAVE_PUBLICA) return 'não';
@@ -90,8 +90,8 @@ export default {
         if (url.pathname === '/api/mp/disponivel') return await mpDisponivel(request, env);
         if (url.pathname === '/api/mp/reservar') return await mpReservar(request, env);
         if (url.pathname === '/api/mp/assinar') return await mpAssinar(request, env);
-        if (url.pathname === '/api/mp/trocar-cartao') return await mpTrocarCartao(request, env);
-        if (url.pathname === '/api/mp/cancelar') return await mpCancelar(request, env);
+        if (url.pathname === '/api/mp/trocar-cartao') return await mpTrocarCartao(request, env, ctx);
+        if (url.pathname === '/api/mp/cancelar') return await mpCancelar(request, env, ctx);
         if (url.pathname === '/api/mp/conferir') return await mpConferir(request, env, ctx);
         if (url.pathname === '/api/mp/minha-conferencia') return await mpMinhaConferencia(request, env, ctx);
         if (url.pathname === '/api/mp/desistir') return await mpDesistir(request, env, ctx);

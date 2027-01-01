@@ -248,7 +248,7 @@ export async function mpAssinar(request, env) {
 }
 
 // POST /api/mp/trocar-cartao — troca o cartão da assinatura ativa/pendente/recusada da própria pessoa.
-export async function mpTrocarCartao(request, env) {
+export async function mpTrocarCartao(request, env, ctx) {
   if (request.method !== 'POST') return json({ erro: 'Método não permitido.' }, 405, { Allow: 'POST' });
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) return json({ erro: 'nao_autorizado' }, 401);
@@ -296,11 +296,13 @@ export async function mpTrocarCartao(request, env) {
   }
 
   console.log(JSON.stringify({ mp_cartao_trocado: minha.preapproval_id, status: (pre && pre.status) || '' }));
+  if (ctx && ctx.waitUntil) ctx.waitUntil(processarAvisosAdmin(env));
+  else await processarAvisosAdmin(env);
   return json({ ok: true }, 200);
 }
 
 // POST /api/mp/cancelar — cancela a assinatura da própria pessoa no Mercado Pago.
-export async function mpCancelar(request, env) {
+export async function mpCancelar(request, env, ctx) {
   if (request.method !== 'POST') return json({ erro: 'Método não permitido.' }, 405, { Allow: 'POST' });
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) return json({ erro: 'nao_autorizado' }, 401);
@@ -339,6 +341,8 @@ export async function mpCancelar(request, env) {
   });
 
   console.log(JSON.stringify({ mp_cancelada: minha.preapproval_id }));
+  if (ctx && ctx.waitUntil) ctx.waitUntil(processarAvisosAdmin(env));
+  else await processarAvisosAdmin(env);
   return json({ ok: true }, 200);
 }
 
@@ -623,16 +627,18 @@ export async function mpConferir(request, env, ctx) {
   return json({ ok: true }, 200);
 }
 
-// Cron "*/5 * * * *" e fallback de webhook: confere até 6 pendentes das últimas 48h.
+// Cron "*/5 * * * *" e fallback de webhook: confere até 6 pendentes das últimas 48h e SEMPRE processa a fila de avisos admin (revisão 83).
 export async function conferirPendentesMp(env, origem = 'cron') {
-  if (!env.MP_SEGREDO) return;
-  const res = await rpcSupabase(env, 'pendentes_para_conferir', { p_segredo: env.MP_SEGREDO, p_origem: origem });
-  if (!res.ok || !Array.isArray(res.data) || res.data.length === 0) return;
-  for (const row of res.data) {
-    try {
-      await sincronizarAssinatura(env, row.preapproval_id, row.ambiente);
-    } catch (e) {
-      console.error(JSON.stringify({ mp_pendente_erro: row.preapproval_id, msg: e && e.message }));
+  if (env.MP_SEGREDO) {
+    const res = await rpcSupabase(env, 'pendentes_para_conferir', { p_segredo: env.MP_SEGREDO, p_origem: origem });
+    if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
+      for (const row of res.data) {
+        try {
+          await sincronizarAssinatura(env, row.preapproval_id, row.ambiente);
+        } catch (e) {
+          console.error(JSON.stringify({ mp_pendente_erro: row.preapproval_id, msg: e && e.message }));
+        }
+      }
     }
   }
   await processarAvisosAdmin(env);

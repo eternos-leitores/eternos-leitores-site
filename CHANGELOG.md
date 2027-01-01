@@ -1,5 +1,12 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.24.1] - 2027-01-01
+
+### Corrigido
+- **Avisos para a administração sem espera** (`src/api/mp.js`, `src/worker.js`, Parte 3.35, item 7, e Parte 3.36, item 3, revisão 83):
+  - `POST /api/mp/cancelar` e `POST /api/mp/trocar-cartao` agora disparam `processarAvisosAdmin(env)` via `ctx.waitUntil`, sem atrasar a resposta ao Perfil.
+  - `conferirPendentesMp` (Cron `"*/5 * * * *"`) agora **sempre** lê e processa a fila `avisos_admin`, mesmo quando não há assinatura pendente — garantindo que nenhum aviso espere mais de 5 minutos. Sem migração, sem texto novo e sem segredo novo.
+
 ## [1.24.0] - 2027-01-01
 
 ### Adicionado (revisões 81 e 82 juntas)
