@@ -8,7 +8,7 @@ import { acervoLink, acervoArquivo, acervoArquivos } from './api/acervo.js';
 import { miniatura } from './api/miniatura.js';
 import { json } from './api/resposta.js';
 
-const VERSAO = '1.22.0';
+const VERSAO = '1.22.1';
 
 async function verificarSegredoBuscas(request, env) {
   if (!env.BUSCAS_SEGREDO || !env.SUPABASE_URL || !env.SUPABASE_CHAVE_PUBLICA) return 'não';

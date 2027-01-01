@@ -1,5 +1,14 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.22.1] - 2027-01-01
+
+### Corrigido
+- **CSP da `/assinar` e do `/perfil` para o Card Payment Brick** (`public/_headers`, Parte 3.35, item 2, revisão 79):
+  - `connect-src` passa a incluir `https://http2.mlstatic.com` e `https://*.mlstatic.com` (o Brick baixa arquivos de texto `i18n/pt/cardPayment/index.json` desse domínio; sem isso, `Bricks.create` falhava).
+  - `script-src` passa a incluir apenas o hash `'sha256-3foGhuZNwpvraFcMI7DlnBO6kUHtN64i9p55r2UmybQ='` do script inline injetado pelo SDK do Mercado Pago (verificado que não há `<script>` inline nem `on*=` em `assinar.html` ou `perfil.html`). **Nota:** este hash precisará ser atualizado se o Mercado Pago alterar o script. Sem `'unsafe-inline'` nem `'unsafe-eval'` em `script-src`.
+  - `style-src` mantém `'unsafe-inline'` apenas nessas duas páginas porque o Card Payment Brick injeta estilos inline; `img-src` e `font-src` incluem `https://http2.mlstatic.com` e `https://*.mlstatic.com`.
+  - A CSP global (`/*`) permanece inalterada.
+
 ## [1.22.0] - 2027-01-01
 
 ### Alterado (substitui a revisão 77)
