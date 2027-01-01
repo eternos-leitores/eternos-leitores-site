@@ -455,15 +455,19 @@ export async function mpMinhaConferencia(request, env, ctx) {
   return json({ ok: true, conferida: true }, 200);
 }
 
-// POST /api/mp/desistir — desistência em até 7 dias com cancelamento + devolução integral (revisão 82).
+// POST /api/mp/desistir — desistência em até 7 dias com cancelamento + devolução integral (revisões 82 e 84).
 export async function mpDesistir(request, env, ctx) {
   if (request.method !== 'POST') return json({ erro: 'Método não permitido.' }, 405, { Allow: 'POST' });
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) return json({ erro: 'nao_autorizado' }, 401);
-  if (!env.MP_SEGREDO) return json({ erro: 'indisponivel' }, 503);
+  if (!env.MP_SEGREDO) {
+    console.log('desistir: iniciar erro');
+    return json({ erro: 'indisponivel' }, 503);
+  }
 
   const resIni = await rpcSupabase(env, 'iniciar_desistencia', {}, auth);
   if (!resIni.ok) {
+    console.log('desistir: iniciar erro');
     const msg = String((resIni.data && resIni.data.message) || '');
     if (msg.indexOf('fora_do_prazo') !== -1) return json({ erro: 'fora_do_prazo' }, 403);
     if (msg.indexOf('em_andamento') !== -1) return json({ erro: 'em_andamento' }, 409);
@@ -471,8 +475,10 @@ export async function mpDesistir(request, env, ctx) {
   }
   const d = Array.isArray(resIni.data) && resIni.data.length > 0 ? resIni.data[0] : null;
   if (!d || !d.assinatura_id || !d.preapproval_id || !d.payment_id) {
+    console.log('desistir: iniciar erro');
     return json({ erro: 'indisponivel' }, 502);
   }
+  console.log('desistir: iniciar ok');
 
   const token = tokenDoAmbiente(env, d.ambiente);
   if (!token) {
@@ -480,46 +486,87 @@ export async function mpDesistir(request, env, ctx) {
     return json({ erro: 'indisponivel' }, 503);
   }
 
-  // (b) Cancela a assinatura se ainda não estiver cancelled
-  const preAtual = await mpGet(`/preapproval/${encodeURIComponent(d.preapproval_id)}`, token);
-  if (!preAtual) {
+  // (b) Consulta a assinatura e cancela só se ainda não estiver cancelled
+  const preResp = await fetch(`${MP_API}/preapproval/${encodeURIComponent(d.preapproval_id)}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  const preAtual = preResp.ok ? await preResp.json().catch(() => null) : null;
+  const preStatus = preAtual && preAtual.status ? String(preAtual.status) : '';
+  console.log(`desistir: preapproval GET ${preResp.status} ${preStatus || 'sem_status'}`);
+  if (!preResp.ok || !preAtual) {
     await rpcSupabase(env, 'desistencia_falhou', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
     return json({ erro: 'indisponivel' }, 502);
   }
-  if (preAtual.status !== 'cancelled') {
+  if (preStatus !== 'cancelled') {
     const cancelResp = await fetch(`${MP_API}/preapproval/${encodeURIComponent(d.preapproval_id)}`, {
       method: 'PUT',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: 'cancelled' }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
+    console.log(`desistir: preapproval PUT ${cancelResp.status}`);
     if (!cancelResp.ok) {
-      console.error(JSON.stringify({ mp_desistir_cancel: cancelResp.status, ass: d.assinatura_id }));
+      await rpcSupabase(env, 'desistencia_falhou', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
+      return json({ erro: 'indisponivel' }, 502);
+    }
+  } else {
+    console.log('desistir: preapproval PUT pulado');
+  }
+
+  // (b2) Confere o pagamento antes de pedir devolução
+  const payResp = await fetch(`${MP_API}/v1/payments/${encodeURIComponent(d.payment_id)}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  const payAtual = payResp.ok ? await payResp.json().catch(() => null) : null;
+  const payStatus = payAtual && payAtual.status ? String(payAtual.status) : '';
+  console.log(`desistir: pagamento GET ${payResp.status} ${payStatus || 'sem_status'}`);
+  if (!payResp.ok || !payAtual) {
+    await rpcSupabase(env, 'desistencia_falhou', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
+    return json({ erro: 'indisponivel' }, 502);
+  }
+
+  // (c) Pede devolução integral se ainda não estiver refunded
+  if (payStatus !== 'refunded') {
+    if (payStatus !== 'approved') {
+      await rpcSupabase(env, 'desistencia_falhou', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
+      return json({ erro: 'indisponivel' }, 502);
+    }
+    const refResp = await fetch(`${MP_API}/v1/payments/${encodeURIComponent(d.payment_id)}/refunds`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'X-Idempotency-Key': `el-desiste-${d.assinatura_id}`,
+      },
+      body: '{}',
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    const refBody = await refResp.json().catch(() => null);
+    const errCode = refBody && refBody.error ? String(refBody.error) : '';
+    const causeCodes = refBody && Array.isArray(refBody.cause)
+      ? refBody.cause.map((c) => String((c && c.code) || '')).filter(Boolean).join(',')
+      : '';
+    console.log(`desistir: refund POST ${refResp.status} ${errCode || '-'} ${causeCodes || '-'}`);
+
+    const jaDevolvido = (refResp.status === 400 || refResp.status === 409) && (
+      /already_refunded/i.test(errCode) ||
+      /already_refunded/i.test(causeCodes) ||
+      /\b(2033|2034)\b/.test(causeCodes)
+    );
+    if (!(refResp.status === 200 || refResp.status === 201 || jaDevolvido)) {
       await rpcSupabase(env, 'desistencia_falhou', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
       return json({ erro: 'indisponivel' }, 502);
     }
   }
 
-  // (c) Pede devolução integral do primeiro pagamento aprovado
-  const refResp = await fetch(`${MP_API}/v1/payments/${encodeURIComponent(d.payment_id)}/refunds`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      'X-Idempotency-Key': `el-desiste-${d.assinatura_id}`,
-    },
-    body: '{}',
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!refResp.ok) {
-    console.error(JSON.stringify({ mp_desistir_refund: refResp.status, pay: d.payment_id, ass: d.assinatura_id }));
-    await rpcSupabase(env, 'desistencia_falhou', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
+  // (d) Conclui no banco (selo sai, fundador sai, status 'devolvida')
+  const resConc = await rpcSupabase(env, 'concluir_desistencia', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
+  console.log(`desistir: concluir ${resConc.ok ? 'ok' : 'erro'}`);
+  if (!resConc.ok) {
     return json({ erro: 'indisponivel' }, 502);
   }
-
-  // (d) Conclui no banco (selo sai, fundador sai, status 'devolvida')
-  await rpcSupabase(env, 'concluir_desistencia', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
-  console.log(JSON.stringify({ mp_desistencia_ok: d.assinatura_id, pay: d.payment_id }));
   if (ctx && ctx.waitUntil) ctx.waitUntil(processarAvisosAdmin(env));
   else await processarAvisosAdmin(env);
 

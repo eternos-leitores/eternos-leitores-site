@@ -1,5 +1,13 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.24.2] - 2027-01-01
+
+### Corrigido
+- **Diagnóstico e fluxo da desistência em 7 dias** (`src/api/mp.js`, Parte 3.35, item 9, revisão 84):
+  - Log curto (`console.log`) em cada passo, sem dados pessoais nem token: `desistir: iniciar <ok|erro>`, `desistir: preapproval GET <status HTTP> <status>`, `desistir: preapproval PUT <status HTTP|pulado>`, `desistir: pagamento GET <status HTTP> <status>`, `desistir: refund POST <status HTTP> <error> <cause[].code>` e `desistir: concluir <ok|erro>`.
+  - Confere `GET /v1/payments/<payment_id>` antes do `POST /refunds`: se já estiver `refunded`, pula o `POST` e conclui direto; se não estiver `approved`, libera a trava e retorna `502`.
+  - Mantém o cancelamento apenas quando o status não é `cancelled` e trata respostas `400`/`409` de pagamento já devolvido como sucesso. Sem migração, sem texto novo e sem segredo novo.
+
 ## [1.24.1] - 2027-01-01
 
 ### Corrigido
