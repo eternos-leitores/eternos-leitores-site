@@ -44,6 +44,12 @@
         body: JSON.stringify({ id: itemId })
       });
     }).then(function (resp) {
+      if (resp.status === 429) {
+        throw new Error('Você já abriu muitos materiais hoje. Volte amanhã para ver mais.');
+      }
+      if (resp.status === 403) {
+        throw new Error('Este link expirou. Volte ao Acervo e abra de novo.');
+      }
       if (!resp.ok) throw new Error('Não foi possível abrir este arquivo agora.');
       return resp.json();
     }).then(function (dados) {

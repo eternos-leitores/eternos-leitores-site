@@ -11,7 +11,9 @@
         moduloAtivo: true,
         inscritos: [],
         mastersSet: {},
+        buscaTexto: '',
         filtroOrigem: 'todos',
+        salvandoTeste: false,
         opcoesFiltro: [
           { valor: 'todos', rotulo: 'Todos' },
           { valor: 'instagram', rotulo: 'Instagram' },
@@ -56,7 +58,7 @@
           return Promise.all([
             EL.supabase
               .from('membros')
-              .select('id, email, nome, apelido, origem, origem_detalhe, papel, criado_em')
+              .select('id, email, nome, apelido, origem, origem_detalhe, papel, conta_teste, criado_em')
               .order('criado_em', { ascending: false }),
             EL.supabase.from('admins_master').select('email'),
             EL.supabase.rpc('situacao_gravacoes'),
@@ -110,9 +112,14 @@
                 var p = validoAte.split('-');
                 seloTexto = (p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : validoAte);
               }
+              var emailMembro = m.email || '';
+              var nomeEx = m.nome || 'Sem nome';
+              var ehTeste = Boolean(m.conta_teste);
               return {
                 id: m.id,
-                nome: m.nome || 'Sem nome',
+                nome: nomeEx,
+                email: emailMembro,
+                temEmail: Boolean(emailMembro),
                 apelido: m.apelido || '',
                 temApelido: Boolean(m.apelido && m.apelido.trim()),
                 origemChave: origChave,
@@ -121,6 +128,15 @@
                 papel: m.papel,
                 ehMaster: ehMaster,
                 ehAdminSomente: ehAdmin && !ehMaster,
+                contaTeste: ehTeste,
+                rotuloBotaoTeste: ehTeste ? 'Tirar marca de teste' : 'Marcar como teste',
+                novoTesteAlvo: !ehTeste,
+                confirmarTesteTexto: ehTeste
+                  ? ('Tirar a marca de teste de ' + nomeEx + ' (' + emailMembro + ')?')
+                  : ('Marcar ' + nomeEx + ' (' + emailMembro + ') como conta de teste? Ela não ocupa vaga nem entra em ranking.'),
+                confirmandoTeste: false,
+                naoConfirmandoTeste: true,
+                confirmarSeloTexto: 'Liberar o selo para ' + nomeEx + ' (' + emailMembro + ')?',
                 podeAlterarPapel: podeAlterar,
                 rotuloBotaoPapel: ehAdmin ? 'Tirar admin' : 'Tornar admin',
                 novoPapelAlvo: ehAdmin ? 'membro' : 'admin',
@@ -140,9 +156,64 @@
         },
 
         inscritosFiltrados: function () {
-          if (this.filtroOrigem === 'todos') return this.inscritos;
           var alvo = this.filtroOrigem;
-          return this.inscritos.filter(function (i) { return i.origemChave === alvo; });
+          var q = String(this.buscaTexto || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .trim();
+          return this.inscritos.filter(function (i) {
+            if (alvo !== 'todos' && i.origemChave !== alvo) return false;
+            if (!q) return true;
+            var hay = (i.nome + ' ' + i.email)
+              .normalize('NFD')
+              .replace(/[\u0300-\u036f]/g, '')
+              .toLowerCase();
+            return hay.indexOf(q) !== -1;
+          });
+        },
+
+        pedirConfirmacaoTeste: function () {
+          var item = this.item;
+          if (!item) return;
+          this.inscritos.forEach(function (x) {
+            x.confirmandoTeste = x.id === item.id;
+            x.naoConfirmandoTeste = x.id !== item.id;
+          });
+          this.mensagem = '';
+          this.erro = '';
+        },
+
+        cancelarTeste: function () {
+          this.inscritos.forEach(function (x) {
+            x.confirmandoTeste = false;
+            x.naoConfirmandoTeste = true;
+          });
+        },
+
+        confirmarContaTeste: function () {
+          var item = this.item;
+          if (!item || !EL.supabase) return;
+          this.salvandoTeste = true;
+          this.mensagem = '';
+          this.erro = '';
+          var self = this;
+          EL.supabase.rpc('definir_conta_teste', {
+            p_membro_id: item.id,
+            p_teste: item.novoTesteAlvo
+          }).then(function (res) {
+            self.salvandoTeste = false;
+            if (res.error) {
+              self.erro = EL.admin.traduzirErroBanco(res.error);
+              return;
+            }
+            return self.carregarLista().then(function () {
+              self.mensagem = 'Alterações salvas!';
+            });
+          }).catch(function (err) {
+            self.salvandoTeste = false;
+            self.erro = EL.admin.traduzirErroBanco(err);
+          });
         },
 
         selecionarFiltro: function () {

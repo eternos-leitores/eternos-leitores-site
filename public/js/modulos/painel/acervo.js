@@ -45,6 +45,7 @@
         permitido: false,
         moduloAtivo: true,
         itens: [],
+        acessos: [],
         encontros: [],
         livros: [],
         arquivosDrive: [],
@@ -67,6 +68,7 @@
             return Promise.all([
               EL.supabase.from('encontros').select('id, inicio, titulo').order('inicio', { ascending: false }),
               EL.supabase.from('livros').select('id, titulo').order('ordem', { ascending: true }),
+              EL.supabase.rpc('acessos_acervo_admin'),
               self.carregarLista()
             ]).then(function (res) {
               self.encontros = (res[0].data || []).map(function (e) {
@@ -74,6 +76,15 @@
                 return { id: e.id, rotulo: (e.titulo || 'Encontro') + (dataStr ? ' · ' + dataStr : '') };
               });
               self.livros = res[1].data || [];
+              var acRaw = (res[2] && !res[2].error && Array.isArray(res[2].data)) ? res[2].data : [];
+              self.acessos = acRaw.map(function (a, idx) {
+                return {
+                  chave: idx + '-' + (a.aberto_em || ''),
+                  nomeExibicao: a.apelido ? (a.nome + ' (' + a.apelido + ')') : (a.nome || ''),
+                  material: a.material || '',
+                  dataTexto: a.aberto_em ? EL.formato.dataHoraRegistro(a.aberto_em) : ''
+                };
+              });
               self.carregando = false;
             });
           }).catch(function (err) {
@@ -250,6 +261,8 @@
         temArquivoEscolhido: function () { return Boolean(this.form.drive_file_id); },
         arquivoEscolhidoNome: function () { return this.form.drive_nome || this.form.drive_file_id; },
         temListaDrive: function () { return this.arquivosDrive.length > 0; },
+        temAcessos: function () { return this.acessos.length > 0; },
+        semAcessos: function () { return this.acessos.length === 0; },
         negado: function () { return !this.carregando && this.moduloAtivo && !this.permitido; },
         moduloDesligado: function () { return !this.carregando && !this.moduloAtivo; },
         temErro: function () { return Boolean(this.erro); },

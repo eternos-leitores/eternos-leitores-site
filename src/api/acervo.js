@@ -7,7 +7,19 @@ const SCOPE_DRIVE = 'https://www.googleapis.com/auth/drive.readonly';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const DRIVE_API = 'https://www.googleapis.com/drive/v3/files';
 const PASTA_MIME = 'application/vnd.google-apps.folder';
-const TTL_LINK_SEG = 3 * 3600; // 3 horas
+const TTL_LINK_SEG = 15 * 60; // 15 minutos (revisão 76)
+
+function lerCookie(request, nome) {
+  const header = request.headers.get('Cookie') || '';
+  const partes = header.split(';');
+  for (const parte of partes) {
+    const idx = parte.indexOf('=');
+    if (idx === -1) continue;
+    const k = parte.slice(0, idx).trim();
+    if (k === nome) return parte.slice(idx + 1).trim();
+  }
+  return '';
+}
 
 let cacheToken = { token: '', expiraEm: 0 };
 
@@ -161,8 +173,31 @@ export async function acervoLink(request, env) {
   const id = Number(body && body.id);
   if (!Number.isInteger(id) || id <= 0) return json({ erro: 'ID inválido.' }, 400);
 
-  // Usa o token do próprio membro para o RLS do banco decidir o acesso.
-  const urlSupa = `${env.SUPABASE_URL.replace(/\/$/, '')}/rest/v1/acervo_itens?id=eq.${id}&select=id,tipo,drive_file_id,mime`;
+  // Revisão 76: registra acesso e confere limite (20/dia) e permissão no banco antes de assinar.
+  const baseSupa = env.SUPABASE_URL.replace(/\/$/, '');
+  const respReg = await fetch(`${baseSupa}/rest/v1/rpc/registrar_acesso_acervo`, {
+    method: 'POST',
+    headers: {
+      apikey: env.SUPABASE_CHAVE_PUBLICA,
+      Authorization: auth,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ p_item: id }),
+  });
+  if (!respReg.ok) {
+    const errBody = await respReg.json().catch(() => ({}));
+    const errMsg = String((errBody && errBody.message) || '');
+    if (errMsg.indexOf('limite_acervo') !== -1 || errBody.code === '54000') {
+      return json({ erro: 'limite' }, 429);
+    }
+    return json({ erro: 'Acesso negado.' }, 403);
+  }
+  const uidRaw = await respReg.json().catch(() => '');
+  const uid = String(uidRaw || '').trim();
+  if (!/^[0-9a-f-]{36}$/i.test(uid)) return json({ erro: 'Acesso negado.' }, 403);
+
+  // Usa o token do próprio membro para ler os metadados do item.
+  const urlSupa = `${baseSupa}/rest/v1/acervo_itens?id=eq.${id}&select=id,tipo,drive_file_id,mime`;
   const resp = await fetch(urlSupa, {
     headers: {
       apikey: env.SUPABASE_CHAVE_PUBLICA,
@@ -177,10 +212,16 @@ export async function acervoLink(request, env) {
     return json({ erro: 'Item sem arquivo.' }, 404);
   }
 
+  const d = item.tipo === 'material' ? '1' : '0';
   const exp = Math.floor(Date.now() / 1000) + TTL_LINK_SEG;
-  const sig = await assinarHmac(env.ACERVO_SEGREDO, `${item.id}.${item.drive_file_id}.${exp}`);
-  const urlAssinada = `/api/acervo/arquivo/${item.id}?f=${encodeURIComponent(item.drive_file_id)}&exp=${exp}&sig=${sig}`;
-  return json({ url: urlAssinada }, 200);
+  const sig = await assinarHmac(env.ACERVO_SEGREDO, `${item.id}.${item.drive_file_id}.${exp}.${uid}.${d}`);
+  const cookieSig = await assinarHmac(env.ACERVO_SEGREDO, `${uid}.${exp}`);
+  const urlAssinada = `/api/acervo/arquivo/${item.id}?f=${encodeURIComponent(item.drive_file_id)}&exp=${exp}&u=${encodeURIComponent(uid)}&d=${d}&sig=${sig}`;
+  return json(
+    { url: urlAssinada },
+    200,
+    { 'Set-Cookie': `el_acervo=${uid}.${exp}.${cookieSig}; Path=/api/acervo/; Max-Age=900; Secure; HttpOnly; SameSite=Strict` }
+  );
 }
 
 export async function acervoArquivo(request, env, idParam) {
@@ -193,18 +234,38 @@ export async function acervoArquivo(request, env, idParam) {
   const url = new URL(request.url);
   const f = url.searchParams.get('f') || '';
   const expStr = url.searchParams.get('exp') || '';
+  const uid = url.searchParams.get('u') || '';
+  const d = url.searchParams.get('d') || '0';
   const sig = url.searchParams.get('sig') || '';
-  const download = url.searchParams.get('download') === '1';
+  const download = url.searchParams.get('download') === '1' && d === '1';
 
   const id = Number(idParam);
   const exp = Number(expStr);
   const agora = Math.floor(Date.now() / 1000);
-  if (!Number.isInteger(id) || id <= 0 || !/^[A-Za-z0-9_-]{10,100}$/.test(f) || !Number.isFinite(exp) || exp < agora) {
+  if (
+    !Number.isInteger(id) || id <= 0 ||
+    !/^[A-Za-z0-9_-]{10,100}$/.test(f) ||
+    !/^[0-9a-f-]{36}$/i.test(uid) ||
+    (d !== '0' && d !== '1') ||
+    !Number.isFinite(exp) || exp < agora
+  ) {
     return json({ erro: 'Link inválido ou vencido.' }, 403);
   }
 
-  const valido = await verificarHmac(env.ACERVO_SEGREDO, `${id}.${f}.${expStr}`, sig);
+  const valido = await verificarHmac(env.ACERVO_SEGREDO, `${id}.${f}.${expStr}.${uid}.${d}`, sig);
   if (!valido) return json({ erro: 'Link inválido ou vencido.' }, 403);
+
+  // Confere o cookie el_acervo para impedir compartilhamento do link entre navegadores/aparelhos.
+  const cookieRaw = lerCookie(request, 'el_acervo');
+  const cookiePartes = cookieRaw.split('.');
+  if (cookiePartes.length !== 3) return json({ erro: 'Link inválido ou vencido.' }, 403);
+  const [cUid, cExpStr, cSig] = cookiePartes;
+  const cExp = Number(cExpStr);
+  if (cUid !== uid || !Number.isFinite(cExp) || cExp < agora) {
+    return json({ erro: 'Link inválido ou vencido.' }, 403);
+  }
+  const cookieValido = await verificarHmac(env.ACERVO_SEGREDO, `${cUid}.${cExpStr}`, cSig);
+  if (!cookieValido) return json({ erro: 'Link inválido ou vencido.' }, 403);
 
   let token;
   try {

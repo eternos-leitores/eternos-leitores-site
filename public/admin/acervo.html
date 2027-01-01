@@ -10,19 +10,19 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Eternos Leitores">
-  <link rel="stylesheet" href="/css/estilo.css?v=1.19.0">
-  <script src="/js/config.js?v=1.19.0" defer></script>
-  <script src="/vendor/supabase.js?v=1.19.0" defer></script>
-  <script src="/js/nucleo/cliente.js?v=1.19.0" defer></script>
-  <script src="/js/nucleo/formato.js?v=1.19.0" defer></script>
-  <script src="/js/nucleo/modulos.js?v=1.19.0" defer></script>
-  <script src="/js/nucleo/sessao.js?v=1.19.0" defer></script>
-  <script src="/js/nucleo/selo.js?v=1.19.0" defer></script>
-  <script src="/js/nucleo/layout.js?v=1.19.0" defer></script>
-  <script src="/js/nucleo/instalar.js?v=1.19.0" defer></script>
-  <script src="/js/nucleo/admin.js?v=1.19.0" defer></script>
-  <script src="/js/modulos/painel/acervo.js?v=1.19.0" defer></script>
-  <script src="/vendor/alpine.min.js?v=1.19.0" defer></script>
+  <link rel="stylesheet" href="/css/estilo.css?v=1.20.0">
+  <script src="/js/config.js?v=1.20.0" defer></script>
+  <script src="/vendor/supabase.js?v=1.20.0" defer></script>
+  <script src="/js/nucleo/cliente.js?v=1.20.0" defer></script>
+  <script src="/js/nucleo/formato.js?v=1.20.0" defer></script>
+  <script src="/js/nucleo/modulos.js?v=1.20.0" defer></script>
+  <script src="/js/nucleo/sessao.js?v=1.20.0" defer></script>
+  <script src="/js/nucleo/selo.js?v=1.20.0" defer></script>
+  <script src="/js/nucleo/layout.js?v=1.20.0" defer></script>
+  <script src="/js/nucleo/instalar.js?v=1.20.0" defer></script>
+  <script src="/js/nucleo/admin.js?v=1.20.0" defer></script>
+  <script src="/js/modulos/painel/acervo.js?v=1.20.0" defer></script>
+  <script src="/vendor/alpine.min.js?v=1.20.0" defer></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="admin">
 
@@ -158,6 +158,24 @@
               </button>
             </div>
           </form>
+        </section>
+
+        <!-- Acessos ao Acervo (revisão 76, 0034) -->
+        <section class="lg:col-span-12 bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-headline-md text-light-primary">Acessos ao Acervo</h2>
+          <p x-show="semAcessos" class="font-body text-body-sm text-light-on-surface-variant">Nenhum acesso registrado nos últimos 30 dias.</p>
+          <ul x-show="temAcessos" class="divide-y divide-light-outline-variant border border-light-outline-variant rounded-md bg-light-surface-container-low">
+            <template x-for="ac in acessos" :key="ac.chave">
+              <li class="p-gutter-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-body-sm">
+                <div class="flex flex-wrap items-center gap-gutter-xs">
+                  <span class="font-medium text-light-on-surface" x-text="ac.nomeExibicao"></span>
+                  <span class="text-light-on-surface-variant">·</span>
+                  <span class="text-light-on-surface" x-text="ac.material"></span>
+                </div>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" x-text="ac.dataTexto"></span>
+              </li>
+            </template>
+          </ul>
         </section>
       </div>
     </template>

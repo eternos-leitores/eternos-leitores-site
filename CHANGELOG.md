@@ -1,5 +1,15 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.20.0] - 2027-01-01
+
+### Adicionado
+- **Migração `0034_conta_teste_acervo_avisos.sql`** e teste `teste_conta_teste_acervo_local.sql` (revisão 76): coluna `membros.conta_teste` protegida por `rpc('definir_conta_teste')`, exclusão automática de contas de teste de `fundadores_resumo`, `vagas_publicas` e `inscritos_por_origem`; tabela `acessos_acervo` com `rpc('registrar_acesso_acervo')` (limite de 20/dia) e `rpc('acessos_acervo_admin')` (últimos 30 dias); e restrição de `assinaturas_push.endpoint` apenas aos serviços de aviso do Google, Mozilla, Apple e Microsoft.
+- **E-mail, busca e marca de conta de teste em Inscritos** (`admin/inscritos.html`, `painel/inscritos.js`, Parte 3.10, revisão 76): exibe o e-mail abaixo do nome (só admin lê pelo banco), campo *"Buscar por nome ou e-mail"* (sem diferenciar maiúsculas/acentos), confirmação de *"Liberar selo"* com nome e e-mail, etiqueta **"Teste"** e botão *"Marcar como teste"* / *"Tirar marca de teste"*.
+- **Registro *"Acessos ao Acervo"* no painel** (`admin/acervo.html`, `painel/acervo.js`, Parte 3.21, item 4a, revisão 76): lista nome (ou apelido), material e data/hora dos últimos 30 dias.
+
+### Alterado
+- **Acervo ligado à pessoa e ao navegador** (`src/api/acervo.js`, `public/js/modulos/acervo.js`, Parte 3.21, item 3, revisão 76): `POST /api/acervo/link` registra o acesso em `registrar_acesso_acervo` antes de assinar (HTTP 429 no limite de 20/dia), reduz a validade do link para **15 minutos**, inclui `uid` e `d` na assinatura (`download=1` permitido só para itens `material`) e grava o cookie `el_acervo` (`HttpOnly; Secure; SameSite=Strict; Path=/api/acervo/; Max-Age=900`), conferido em `GET /api/acervo/arquivo/<id>` para impedir compartilhamento do link.
+
 ## [1.19.0] - 2026-12-31
 
 ### Adicionado
