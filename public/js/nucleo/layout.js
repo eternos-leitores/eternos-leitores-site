@@ -75,6 +75,7 @@
         { href: '/admin/blog.html', rotulo: 'Blog' },
         { href: '/admin/comentarios.html', rotulo: 'Comentários para aprovar', badgeComentarios: true },
         { href: '/admin/acervo.html', rotulo: 'Acervo' },
+        { href: '/admin/avisos.html', rotulo: 'Avisos no celular' },
         { href: '/admin/redes.html', rotulo: 'Redes' }
       ];
       var subNav = (!carregando && ehAdmin)
@@ -131,7 +132,7 @@
       .map(function (i) {
         var ativo = linkAtivo(i.chave || i.href);
         var cls = ativo
-          ? 'inline-flex items-center gap-1.5 font-label text-label-md text-light-secondary-container underline underline-offset-4'
+          ? 'inline-flex items-center gap-1.5 font-label text-label-md el-nav-ativo'
           : 'inline-flex items-center gap-1.5 font-label text-label-md text-light-on-primary/90 hover:text-light-secondary-container transition-colors';
         var aria = ativo ? ' aria-current="page"' : '';
         return '<a href="' + i.href + '"' + aria + ' class="' + cls + '"><span>' + i.rotulo + '</span>' + (i.ponto || '') + '</a>';
@@ -207,9 +208,9 @@
     }
     var itens = [
       { href: '/index.html', rotulo: 'Início', icone: 'home', visivel: true },
-      { href: '/biblioteca.html', rotulo: 'Clube', icone: 'auto_stories', visivel: EL.modulos.ligado('biblioteca') },
+      { href: '/biblioteca.html', rotulo: 'Clube', icone: 'auto_stories', ativoExtras: ['/livro.html', '/acervo.html', '/blog.html', '/post.html'], visivel: EL.modulos.ligado('biblioteca') },
       { href: '/calendario.html', rotulo: 'Calendário', icone: 'calendar_month', visivel: EL.modulos.ligado('calendario') },
-      { href: destinoProtegido('/minha-leitura.html', logado), chave: '/minha-leitura.html', ativoTambem: '/minha-biblioteca.html', rotulo: 'Leituras', icone: 'bookmark', visivel: EL.modulos.ligado('leitura') },
+      { href: destinoProtegido('/minha-leitura.html', logado), chave: '/minha-leitura.html', ativoExtras: ['/minha-biblioteca.html'], rotulo: 'Leituras', icone: 'bookmark', visivel: EL.modulos.ligado('leitura') },
       { href: destinoProtegido('/perfil.html', logado), chave: '/perfil.html', rotulo: 'Perfil', icone: 'person', visivel: true }
     ].filter(function (i) { return i.visivel; });
 
@@ -217,7 +218,7 @@
 
     var atualPagina = paginaAtual();
     var links = itens.map(function (i) {
-      var ativo = linkAtivo(i.chave || i.href) || (i.ativoTambem && atualPagina === i.ativoTambem);
+      var ativo = linkAtivo(i.chave || i.href) || (Array.isArray(i.ativoExtras) && i.ativoExtras.indexOf(atualPagina) !== -1);
       var cls = ativo
         ? 'flex flex-col items-center justify-center min-h-[56px] py-gutter-xs text-light-primary'
         : 'flex flex-col items-center justify-center min-h-[56px] py-gutter-xs text-light-on-surface-variant';

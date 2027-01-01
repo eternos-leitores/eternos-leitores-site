@@ -1,12 +1,13 @@
 import { capas, verificarAdmin } from './api/capas.js';
 import { isbn } from './api/isbn.js';
+import { avisosEnviar, enviarLembretesPendentes } from './api/avisos.js';
 import { videos } from './api/videos.js';
 import { feed } from './api/feed.js';
 import { acervoLink, acervoArquivo, acervoArquivos } from './api/acervo.js';
 import { miniatura } from './api/miniatura.js';
 import { json } from './api/resposta.js';
 
-const VERSAO = '1.18.2';
+const VERSAO = '1.19.0';
 
 async function verificarSegredoBuscas(request, env) {
   if (!env.BUSCAS_SEGREDO || !env.SUPABASE_URL || !env.SUPABASE_CHAVE_PUBLICA) return 'não';
@@ -42,6 +43,9 @@ async function diagnostico(request, env) {
     tamanho_chave: (env.GOOGLE_BOOKS_KEY || '').length,
     buscas_segredo: (env.BUSCAS_SEGREDO && String(env.BUSCAS_SEGREDO).length >= 32) ? 'presente' : 'ausente',
     buscas_segredo_confere: confere,
+    push_segredo: env.PUSH_SEGREDO ? 'presente' : 'ausente',
+    vapid_public_key: env.VAPID_PUBLIC_KEY ? 'presente' : 'ausente',
+    vapid_private_key: env.VAPID_PRIVATE_KEY ? 'presente' : 'ausente',
     nomes_no_env: Object.keys(env).sort(),
   });
 }
@@ -70,6 +74,14 @@ export default {
         return json({ erro: 'drive' }, 502);
       }
     }
+    if (url.pathname === '/api/avisos/enviar') {
+      try {
+        return await avisosEnviar(request, env);
+      } catch (e) {
+        console.error(url.pathname, e && (e.stack || e.message));
+        return json({ erro: 'Falha ao enviar aviso.' }, 502);
+      }
+    }
     if (url.pathname.startsWith('/api/')) {
       const rota = ROTAS[url.pathname];
       if (!rota) return json({ erro: 'Não encontrado.' }, 404);
@@ -85,6 +97,10 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
+    if (controller && controller.cron === '*/10 12-13 * * *') {
+      ctx.waitUntil(enviarLembretesPendentes(env));
+      return;
+    }
     ctx.waitUntil(manterSupabaseAcordado(env));
   },
 };

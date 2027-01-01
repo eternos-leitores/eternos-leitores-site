@@ -59,6 +59,7 @@
 
             self.mostrarAvisoEmail = EL.modulos.ligado('aviso_email');
             self.sincronizarEstado();
+            self.verificarEstadoPush();
             return Promise.all([self.carregarWhatsapp(), self.carregarSelo()]).then(function () {
               self.carregando = false;
             });
@@ -435,15 +436,17 @@
           var self = this;
 
           var uid = EL.sessao.estado.usuario ? EL.sessao.estado.usuario.id : '';
-          var limparFotos = uid
-            ? EL.supabase.storage.from('fotos-perfil').list(uid).then(function (resList) {
-                if (resList.error || !Array.isArray(resList.data) || resList.data.length === 0) return;
-                var caminhos = resList.data.map(function (f) { return uid + '/' + f.name; });
-                return EL.supabase.storage.from('fotos-perfil').remove(caminhos);
-              }).catch(function (errFoto) {
-                console.error('limpar fotos ao excluir conta:', errFoto);
-              })
-            : Promise.resolve();
+          var limparBucket = function (bucket) {
+            if (!uid) return Promise.resolve();
+            return EL.supabase.storage.from(bucket).list(uid).then(function (resList) {
+              if (resList.error || !Array.isArray(resList.data) || resList.data.length === 0) return;
+              var caminhos = resList.data.map(function (f) { return uid + '/' + f.name; });
+              return EL.supabase.storage.from(bucket).remove(caminhos);
+            }).catch(function (errFoto) {
+              console.error('limpar ' + bucket + ' ao excluir conta:', errFoto);
+            });
+          };
+          var limparFotos = Promise.all([limparBucket('fotos-perfil'), limparBucket('capas-pessoais')]);
 
           limparFotos.then(function () {
             return EL.supabase.rpc('excluir_minha_conta', { p_confirmacao: 'EXCLUIR' });
@@ -469,6 +472,127 @@
             });
         },
 
+        pushEstado: 'carregando',
+        pushMensagem: '',
+        pushErro: '',
+        pushOcupado: false,
+
+        _base64UrlParaUint8: function (b64u) {
+          var s = String(b64u || '').replace(/-/g, '+').replace(/_/g, '/');
+          while (s.length % 4) s += '=';
+          var bin = atob(s);
+          var out = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+          return out;
+        },
+
+        verificarEstadoPush: function () {
+          var self = this;
+          var ua = navigator.userAgent || '';
+          var ehIphone = /iPhone|iPad|iPod/i.test(ua);
+          var ehStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+          if (ehIphone && !ehStandalone) {
+            self.pushEstado = 'iphone_safari';
+            self.pushMensagem = 'No iPhone, instale o app na tela inicial para ativar os avisos.';
+            return;
+          }
+          if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+            self.pushEstado = 'sem_suporte';
+            self.pushMensagem = 'Este navegador não recebe avisos.';
+            return;
+          }
+          if (Notification.permission === 'denied') {
+            self.pushEstado = 'bloqueado';
+            self.pushMensagem = 'Os avisos estão bloqueados neste navegador. Libere nas configurações para ativar.';
+            return;
+          }
+          navigator.serviceWorker.ready.then(function (reg) {
+            return reg.pushManager.getSubscription();
+          }).then(function (sub) {
+            if (sub) {
+              self.pushEstado = 'ativo';
+              self.pushMensagem = 'Avisos ativados neste aparelho.';
+            } else {
+              self.pushEstado = 'inativo';
+              self.pushMensagem = '';
+            }
+          }).catch(function () {
+            self.pushEstado = 'inativo';
+          });
+        },
+
+        ativarAvisosCelular: function () {
+          var self = this;
+          self.pushErro = '';
+          var vapidPub = (window.EL_CONFIG && window.EL_CONFIG.VAPID_PUBLIC_KEY) || '';
+          if (!vapidPub) {
+            self.pushErro = 'Os avisos ainda não estão configurados.';
+            return;
+          }
+          self.pushOcupado = true;
+          Notification.requestPermission().then(function (perm) {
+            if (perm !== 'granted') {
+              self.pushOcupado = false;
+              if (perm === 'denied') {
+                self.pushEstado = 'bloqueado';
+                self.pushMensagem = 'Os avisos estão bloqueados neste navegador. Libere nas configurações para ativar.';
+              }
+              return null;
+            }
+            return navigator.serviceWorker.ready.then(function (reg) {
+              return reg.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: self._base64UrlParaUint8(vapidPub)
+              });
+            }).then(function (sub) {
+              var j = sub.toJSON ? sub.toJSON() : {};
+              var keys = j.keys || {};
+              return EL.supabase.rpc('ativar_avisos', {
+                p_endpoint: sub.endpoint,
+                p_p256dh: keys.p256dh || '',
+                p_auth: keys.auth || ''
+              });
+            }).then(function (res) {
+              self.pushOcupado = false;
+              if (res && res.error) {
+                self.pushErro = 'Não deu para salvar agora. Tente de novo em instantes.';
+                return;
+              }
+              self.pushEstado = 'ativo';
+              self.pushMensagem = 'Avisos ativados neste aparelho.';
+            });
+          }).catch(function () {
+            self.pushOcupado = false;
+            self.pushErro = 'Não deu para salvar agora. Tente de novo em instantes.';
+          });
+        },
+
+        desativarAvisosCelular: function () {
+          var self = this;
+          self.pushErro = '';
+          self.pushOcupado = true;
+          navigator.serviceWorker.ready.then(function (reg) {
+            return reg.pushManager.getSubscription();
+          }).then(function (sub) {
+            if (!sub) return null;
+            var ep = sub.endpoint;
+            return sub.unsubscribe().catch(function () {}).then(function () {
+              return EL.supabase.rpc('desativar_avisos', { p_endpoint: ep });
+            });
+          }).then(function () {
+            self.pushOcupado = false;
+            self.pushEstado = 'inativo';
+            self.pushMensagem = '';
+          }).catch(function () {
+            self.pushOcupado = false;
+            self.pushErro = 'Não deu para salvar agora. Tente de novo em instantes.';
+          });
+        },
+
+        mostrarBotaoAtivarPush: function () { return this.pushEstado === 'inativo'; },
+        mostrarBotaoDesativarPush: function () { return this.pushEstado === 'ativo'; },
+        temPushMensagem: function () { return Boolean(this.pushMensagem); },
+        temPushErro: function () { return Boolean(this.pushErro); },
         mostrarConteudoPerfil: function () { return !this.contaExcluida && !this.carregando; },
         mostrarBotaoExcluir: function () { return this.podeExcluir() && !this.abrirExclusao; },
         mostrarDetalheOrigem: function () { return this.origem === 'indicacao' || this.origem === 'outro'; },

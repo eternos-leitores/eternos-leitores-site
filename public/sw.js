@@ -1,5 +1,5 @@
 // sw.js — Eternos Leitores. Mude VERSAO a cada publicação (a mesma de EL_CONFIG.VERSAO).
-const VERSAO = '1.18.2';
+const VERSAO = '1.19.0';
 const CACHE = 'el-offline-' + VERSAO;
 const OFFLINE = '/offline.html';
 
@@ -19,4 +19,40 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.mode !== 'navigate') return;
   e.respondWith(fetch(e.request).catch(() => caches.match(OFFLINE)));
+});
+
+// Avisos no celular (revisão 75)
+self.addEventListener('push', (e) => {
+  let dados = {};
+  try {
+    dados = e.data ? e.data.json() : {};
+  } catch (_) {
+    dados = { titulo: 'Eternos Leitores', texto: e.data ? e.data.text() : '' };
+  }
+  const titulo = dados.titulo || 'Eternos Leitores';
+  const texto = dados.texto || '';
+  const url = (typeof dados.url === 'string' && dados.url.startsWith('/')) ? dados.url : '/';
+  e.waitUntil(self.registration.showNotification(titulo, {
+    body: texto,
+    icon: '/img/app/icone-192.png',
+    badge: '/img/app/icone-192.png',
+    data: { url }
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const rawUrl = e.notification.data && e.notification.data.url;
+  const alvo = (typeof rawUrl === 'string' && rawUrl.startsWith('/')) ? rawUrl : '/';
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((lista) => {
+      for (const client of lista) {
+        if ('focus' in client) {
+          client.navigate(alvo);
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(alvo);
+    })
+  );
 });

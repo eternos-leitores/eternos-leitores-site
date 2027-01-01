@@ -11,8 +11,10 @@
   "vars": {
     "SUPABASE_URL": "https://rwcaaezhzfmfghhjxqul.supabase.co",
     "SUPABASE_CHAVE_PUBLICA": "sb_publishable_ynqCXkRZvaipADwYg4bdTg_J9JnBw0C",
-    "SITE_URL": "https://eternos-leitores.clube-eternosleitores.workers.dev"
+    "SITE_URL": "https://eternos-leitores.clube-eternosleitores.workers.dev",
+    "VAPID_PUBLIC_KEY": "BFoYCDAn93pnvDzLCxHQc-ta3LKvAEoIJY5V3oGNohGKvWWvtGsdrLj0NZ5AtVdGYHfzIjJfVboBxuvPtkg9Ac4",
+    "VAPID_SUBJECT": "mailto:clube.eternosleitores@gmail.com"
   },
-  "triggers": { "crons": ["0 12 */3 * *"] },
+  "triggers": { "crons": ["0 12 */3 * *", "*/10 12-13 * * *"] },
   "observability": { "enabled": true }
 }

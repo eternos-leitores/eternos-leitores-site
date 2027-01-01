@@ -3,23 +3,22 @@
 
   var EL = window.EL = window.EL || {};
 
-  // Listas dos cartões (revisão 67 — sem etiqueta "Em breve").
+  // Listas dos cartões (revisão 75 — sem etiqueta "Em breve").
   var ITENS_GRATIS = [
-    'Participar do encontro mensal ao vivo',
+    'Participa do encontro mensal ao vivo',
     'Leituras do Clube com sinopses e calendário de leitura',
     'Registro das suas páginas e do seu progresso',
-    'Ver as avaliações e a média de cada livro',
+    'Vê as avaliações e a média de cada livro',
     'Blog do clube e grupo no WhatsApp',
-    'Avisos do clube no celular'
+    'Avisos do clube no celular pelo app'
   ];
 
   var ITENS_PAGO = [
-    'Avaliar e comentar os livros que você terminou',
+    'Avalia e comenta os livros que você terminou',
     'Acervo com as gravações e transcrições dos encontros',
     'Conteúdos exclusivos na página de cada livro',
-    'Painel de perguntas de cada livro',
     'Brindes exclusivos para os leitores que mais pontuam no trimestre',
-    'Biblioteca pessoal, com o mesmo acompanhamento das leituras do clube',
+    'Biblioteca pessoal, para você organizar seus livros e ter o controle de seu acervo de forma fácil e ágil.',
     'Selo Eterno Leitor ao lado do seu nome'
   ];
 

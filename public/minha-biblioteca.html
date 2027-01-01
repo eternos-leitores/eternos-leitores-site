@@ -9,18 +9,18 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Eternos Leitores">
-  <link rel="stylesheet" href="/css/estilo.css?v=1.18.2">
-  <script src="/js/config.js?v=1.18.2" defer></script>
-  <script src="/vendor/supabase.js?v=1.18.2" defer></script>
-  <script src="/js/nucleo/cliente.js?v=1.18.2" defer></script>
-  <script src="/js/nucleo/formato.js?v=1.18.2" defer></script>
-  <script src="/js/nucleo/modulos.js?v=1.18.2" defer></script>
-  <script src="/js/nucleo/sessao.js?v=1.18.2" defer></script>
-  <script src="/js/nucleo/selo.js?v=1.18.2" defer></script>
-  <script src="/js/nucleo/layout.js?v=1.18.2" defer></script>
-  <script src="/js/nucleo/instalar.js?v=1.18.2" defer></script>
-  <script src="/js/modulos/biblioteca_pessoal.js?v=1.18.2" defer></script>
-  <script src="/vendor/alpine.min.js?v=1.18.2" defer></script>
+  <link rel="stylesheet" href="/css/estilo.css?v=1.19.0">
+  <script src="/js/config.js?v=1.19.0" defer></script>
+  <script src="/vendor/supabase.js?v=1.19.0" defer></script>
+  <script src="/js/nucleo/cliente.js?v=1.19.0" defer></script>
+  <script src="/js/nucleo/formato.js?v=1.19.0" defer></script>
+  <script src="/js/nucleo/modulos.js?v=1.19.0" defer></script>
+  <script src="/js/nucleo/sessao.js?v=1.19.0" defer></script>
+  <script src="/js/nucleo/selo.js?v=1.19.0" defer></script>
+  <script src="/js/nucleo/layout.js?v=1.19.0" defer></script>
+  <script src="/js/nucleo/instalar.js?v=1.19.0" defer></script>
+  <script src="/js/modulos/biblioteca_pessoal.js?v=1.19.0" defer></script>
+  <script src="/vendor/alpine.min.js?v=1.19.0" defer></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="padrao">
 
@@ -28,13 +28,9 @@
 
   <main x-data="secaoBibliotecaPessoal" x-cloak class="flex-1 w-full max-w-[1160px] mx-auto px-page-margin lg:px-gutter-lg py-gutter-lg pb-28 lg:pb-section flex flex-col gap-gutter-lg">
 
-    <nav aria-label="Leituras" class="lg:hidden grid grid-cols-2 gap-gutter-sm">
-      <a href="/minha-leitura.html" class="inline-flex items-center justify-center min-h-[44px] px-gutter-md rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant font-label text-label-md text-center">
-        Minha leitura
-      </a>
-      <a href="/minha-biblioteca.html" aria-current="page" class="inline-flex items-center justify-center min-h-[44px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md text-center">
-        Minha biblioteca
-      </a>
+    <nav aria-label="Leituras" class="lg:hidden el-abas">
+      <a href="/minha-leitura.html" class="el-aba">Minha leitura</a>
+      <a href="/minha-biblioteca.html" aria-current="page" class="el-aba el-aba-ativa">Minha biblioteca</a>
     </nav>
 
     <section class="flex flex-wrap items-start justify-between gap-gutter-md">
@@ -91,11 +87,11 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
           <label class="flex flex-col gap-gutter-xs">
             <span class="font-label text-label-md">Título</span>
-            <input type="text" x-model="form.titulo" required maxlength="200" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+            <input type="text" x-model="form.titulo" @change="consultarMediaForm" required maxlength="200" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
           </label>
           <label class="flex flex-col gap-gutter-xs">
             <span class="font-label text-label-md">Autor</span>
-            <input type="text" x-model="form.autor" required maxlength="160" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+            <input type="text" x-model="form.autor" @change="consultarMediaForm" required maxlength="160" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
           </label>
         </div>
 
@@ -108,11 +104,18 @@
             <button type="button" @click="buscarCapas" :disabled="buscandoCapas" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-low text-light-primary border border-light-primary font-label text-label-md disabled:opacity-60">
               <span x-text="rotuloBuscarCapa"></span>
             </button>
+            <label class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant font-label text-label-md cursor-pointer">
+              <span>Enviar foto da capa</span>
+              <input id="el-foto-capa-input" type="file" accept="image/jpeg,image/png,image/webp" @change="aoSelecionarFotoCapa" class="sr-only">
+            </label>
             <button type="button" @click="abrirLeitor" :disabled="buscandoIsbn" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md disabled:opacity-60">
               Ler código de barras
             </button>
           </div>
         </div>
+
+        <p x-show="temMediaForm" class="font-body text-body-sm text-light-primary font-medium" x-text="mediaFormTexto"></p>
+        <p x-show="temErroFoto" role="alert" class="font-body text-body-sm text-light-error" x-text="erroFoto"></p>
 
         <p x-show="temAvisoIsbn" class="font-body text-body-sm text-success font-medium" x-text="avisoIsbn"></p>
         <p x-show="temErroIsbn" role="alert" class="font-body text-body-sm text-light-error" x-text="erroIsbn"></p>
@@ -149,7 +152,7 @@
 
         <!-- Prévia da capa selecionada -->
         <div x-show="temCapaForm" class="flex items-center gap-gutter-md">
-          <img :src="form.capa_url" alt="Capa selecionada" class="w-16 aspect-[2/3] object-cover rounded-sm border border-light-outline-variant">
+          <img :src="capaPreviewForm" alt="Capa selecionada" class="w-16 aspect-[2/3] object-cover rounded-sm border border-light-outline-variant">
           <button type="button" @click="removerCapa" class="font-label text-label-sm text-light-error underline underline-offset-4">Remover capa</button>
         </div>
 
@@ -181,7 +184,7 @@
         <article class="h-full bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
           <div class="flex gap-gutter-md items-start">
             <template x-if="livro.temCapa">
-              <img :src="livro.capa_url" :alt="livro.titulo" loading="lazy" class="w-20 aspect-[2/3] object-cover rounded-sm border border-light-outline-variant shrink-0">
+              <img :src="livro.capaExibicao" :alt="livro.titulo" loading="lazy" class="w-20 aspect-[2/3] object-cover rounded-sm border border-light-outline-variant shrink-0">
             </template>
             <template x-if="livro.semCapa">
               <div class="w-20 aspect-[2/3] rounded-sm border border-light-outline-variant bg-light-primary text-light-on-primary p-2 flex items-end shrink-0">
@@ -200,6 +203,7 @@
 
               <progress x-show="livro.temPaginas" :class="livro.classeProgresso" :value="livro.porcentagem" max="100" aria-label="Progresso de leitura"></progress>
               <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums" x-text="livro.resumoTexto"></p>
+              <p x-show="livro.temMedia" class="font-body text-body-sm text-light-primary font-medium tabular-nums" x-text="livro.mediaTexto"></p>
             </div>
           </div>
 

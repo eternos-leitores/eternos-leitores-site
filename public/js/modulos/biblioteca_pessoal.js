@@ -16,9 +16,73 @@
       titulo: '',
       autor: '',
       paginas: '',
+      isbn: '',
       capa_url: '',
-      capa_fonte: ''
+      capa_fonte: '',
+      capa_arquivo_antigo: '',
+      foto_blob: null,
+      foto_ext: 'webp',
+      foto_preview: ''
     };
+  }
+
+  function formatarMediaTexto(media, total) {
+    var m = Number(media);
+    var t = parseInt(total, 10);
+    if (!isFinite(m) || isNaN(t) || t < 3) return '';
+    return 'Nota dos leitores: ' + m.toFixed(1).replace('.', ',') + ' · ' + t + ' avaliações';
+  }
+
+  function reduzirFotoCapa(file) {
+    var tipo = String(file.type || '').toLowerCase();
+    if (tipo !== 'image/jpeg' && tipo !== 'image/png' && tipo !== 'image/webp') {
+      return Promise.reject(new Error('Escolha uma foto em JPG, PNG ou WEBP.'));
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      return Promise.reject(new Error('Essa imagem é grande demais. Escolha uma de até 5 MB.'));
+    }
+    var lerBitmap = typeof createImageBitmap === 'function'
+      ? createImageBitmap(file, { imageOrientation: 'from-image' })
+      : new Promise(function (resolve, reject) {
+          var url = URL.createObjectURL(file);
+          var img = new Image();
+          img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+          img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('Escolha uma foto em JPG, PNG ou WEBP.')); };
+          img.src = url;
+        });
+
+    return lerBitmap.then(function (bmp) {
+      var w = bmp.width || bmp.naturalWidth || 600;
+      var h = bmp.height || bmp.naturalHeight || 900;
+      var maxLado = 600;
+      var escala = Math.max(w, h) > maxLado ? (maxLado / Math.max(w, h)) : 1;
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(w * escala));
+      canvas.height = Math.max(1, Math.round(h * escala));
+      canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      if (typeof bmp.close === 'function') bmp.close();
+
+      function paraBlob(mime, qualidade) {
+        return new Promise(function (resolve) {
+          canvas.toBlob(function (b) { resolve(b); }, mime, qualidade);
+        });
+      }
+
+      return paraBlob('image/webp', 0.8).then(function (b) {
+        if (b && b.type === 'image/webp') {
+          if (b.size > 90 * 1024) {
+            return paraBlob('image/webp', 0.65).then(function (b2) {
+              return { blob: b2 || b, ext: 'webp' };
+            });
+          }
+          return { blob: b, ext: 'webp' };
+        }
+        return paraBlob('image/jpeg', 0.8).then(function (bj) {
+          if (!bj) throw new Error('Não deu para salvar agora. Tente de novo em instantes.');
+          return { blob: bj, ext: 'jpg' };
+        });
+      });
+    });
   }
 
   function calcularPorcentagem(paginaAtual, paginas) {
@@ -58,6 +122,8 @@
         erroForm: '',
         avisoIsbn: '',
         erroIsbn: '',
+        erroFoto: '',
+        mediaFormTexto: '',
         leitorAberto: false,
         digitandoIsbn: false,
         isbnDigitado: '',
@@ -89,7 +155,7 @@
             EL.supabase.rpc('tem_acesso_extras'),
             EL.supabase
               .from('livros_pessoais')
-              .select('id, titulo, autor, paginas, capa_url, capa_fonte, situacao, pagina_atual, nota, concluido_em, criado_em, atualizado_em')
+              .select('id, titulo, autor, paginas, isbn, capa_url, capa_fonte, capa_arquivo, situacao, pagina_atual, nota, concluido_em, criado_em, atualizado_em')
               .order('atualizado_em', { ascending: false }),
             EL.supabase
               .from('registros_pessoais')
@@ -114,13 +180,72 @@
             }
             self.registrosPorLivro = mapaReg;
 
-            self.livros = (res[1].data || []).map(function (l) {
-              return self.decorarLivro(l);
+            var brutos = res[1].data || [];
+            var arquivos = brutos.filter(function (l) { return Boolean(l.capa_arquivo); }).map(function (l) { return l.capa_arquivo; });
+            var assinarPromise = arquivos.length > 0
+              ? EL.supabase.storage.from('capas-pessoais').createSignedUrls(arquivos, 3600).then(function (r) {
+                  var mapa = {};
+                  if (r && !r.error && Array.isArray(r.data)) {
+                    r.data.forEach(function (it) {
+                      if (it.path && it.signedUrl) mapa[it.path] = it.signedUrl;
+                    });
+                  }
+                  return mapa;
+                }).catch(function () { return {}; })
+              : Promise.resolve({});
+
+            return assinarPromise.then(function (mapaUrls) {
+              self.livros = brutos.map(function (l) {
+                var capaAssinada = (l.capa_arquivo && mapaUrls[l.capa_arquivo]) ? mapaUrls[l.capa_arquivo] : '';
+                return self.decorarLivro(l, capaAssinada);
+              });
+              if (self.temSelo && self.livros.length > 0) {
+                self.carregarMediasDosLivros();
+              }
             });
           });
         },
 
-        decorarLivro: function (l) {
+        carregarMediasDosLivros: function () {
+          var self = this;
+          self.livros.forEach(function (livro) {
+            EL.supabase.rpc('media_dos_leitores', {
+              p_titulo: livro.titulo,
+              p_autor: livro.autor,
+              p_isbn: livro.isbn || null
+            }).then(function (r) {
+              if (!r || r.error || !Array.isArray(r.data) || r.data.length === 0) return;
+              var row = r.data[0];
+              var texto = formatarMediaTexto(row.media, row.total);
+              if (texto) {
+                livro.mediaTexto = texto;
+                livro.temMedia = true;
+              }
+            }).catch(function () {});
+          });
+        },
+
+        consultarMediaForm: function () {
+          var self = this;
+          self.mediaFormTexto = '';
+          if (!self.temSelo || !EL.supabase) return;
+          var titulo = (self.form.titulo || '').trim();
+          var autor = (self.form.autor || '').trim();
+          var isbn = (self.form.isbn || '').trim();
+          if ((!titulo || !autor) && !isbn) return;
+          EL.supabase.rpc('media_dos_leitores', {
+            p_titulo: titulo,
+            p_autor: autor,
+            p_isbn: isbn || null
+          }).then(function (r) {
+            if (!r || r.error || !Array.isArray(r.data) || r.data.length === 0) return;
+            var row = r.data[0];
+            self.mediaFormTexto = formatarMediaTexto(row.media, row.total);
+          }).catch(function () {});
+        },
+
+        decorarLivro: function (l, capaAssinada) {
+          var capaExibicao = capaAssinada || l.capa_url || '';
           var paginas = l.paginas ? Number(l.paginas) : null;
           var atual = Number(l.pagina_atual) || 0;
           var pct = paginas ? calcularPorcentagem(atual, paginas) : 0;
@@ -133,8 +258,9 @@
           var notaAtual = l.nota ? Number(l.nota) : 0;
           return Object.assign({}, l, {
             situacao: situacao,
-            temCapa: Boolean(l.capa_url),
-            semCapa: !l.capa_url,
+            capaExibicao: capaExibicao,
+            temCapa: Boolean(capaExibicao),
+            semCapa: !capaExibicao,
             temPaginas: Boolean(paginas),
             maxPagina: paginas || 20000,
             paginaInput: String(atual),
@@ -154,16 +280,21 @@
             confirmandoTirar: false,
             naoConfirmandoTirar: true,
             tirando: false,
+            temMedia: false,
+            mediaTexto: '',
             textoConfirmarTirar: 'Tirar ' + (l.titulo || '') + ' da sua biblioteca? O registro de leitura dele também some.'
           });
         },
 
         abrirNovo: function () {
+          this.limparFotoPreview();
           this.form = formVazio();
           this.editandoId = null;
           this.capasEncontradas = [];
           this.avisoCapas = '';
           this.erroForm = '';
+          this.erroFoto = '';
+          this.mediaFormTexto = '';
           this.avisoIsbn = '';
           this.erroIsbn = '';
           this.digitandoIsbn = false;
@@ -174,37 +305,74 @@
         abrirEditar: function () {
           var l = this.livro;
           if (!l) return;
+          this.limparFotoPreview();
           this.form = {
             id: l.id,
             titulo: l.titulo || '',
             autor: l.autor || '',
             paginas: l.paginas ? String(l.paginas) : '',
+            isbn: l.isbn || '',
             capa_url: l.capa_url || '',
-            capa_fonte: l.capa_fonte || ''
+            capa_fonte: l.capa_fonte || '',
+            capa_arquivo_antigo: l.capa_arquivo || '',
+            foto_blob: null,
+            foto_ext: 'webp',
+            foto_preview: (l.capa_fonte === 'foto' && l.capaExibicao) ? l.capaExibicao : ''
           };
           this.editandoId = l.id;
           this.capasEncontradas = [];
           this.avisoCapas = '';
           this.erroForm = '';
+          this.erroFoto = '';
+          this.mediaFormTexto = l.mediaTexto || '';
           this.avisoIsbn = '';
           this.erroIsbn = '';
           this.digitandoIsbn = false;
-          this.isbnDigitado = '';
+          this.isbnDigitado = l.isbn || '';
           this.abertoForm = true;
+          this.consultarMediaForm();
           window.scrollTo({ top: 0, behavior: 'smooth' });
         },
 
         fecharForm: function () {
           this.fecharLeitor();
+          this.limparFotoPreview();
           this.abertoForm = false;
           this.editandoId = null;
           this.capasEncontradas = [];
           this.avisoCapas = '';
           this.avisoIsbn = '';
           this.erroIsbn = '';
+          this.erroFoto = '';
+          this.mediaFormTexto = '';
           this.digitandoIsbn = false;
           this.isbnDigitado = '';
           this.erroForm = '';
+        },
+
+        limparFotoPreview: function () {
+          if (this.form && this.form.foto_preview && this.form.foto_preview.indexOf('blob:') === 0) {
+            try { URL.revokeObjectURL(this.form.foto_preview); } catch (_) {}
+          }
+        },
+
+        aoSelecionarFotoCapa: function (ev) {
+          var arq = ev && ev.target && ev.target.files ? ev.target.files[0] : null;
+          if (!arq) return;
+          var self = this;
+          self.erroFoto = '';
+          reduzirFotoCapa(arq).then(function (res) {
+            self.limparFotoPreview();
+            self.form.foto_blob = res.blob;
+            self.form.foto_ext = res.ext;
+            self.form.foto_preview = URL.createObjectURL(res.blob);
+            self.form.capa_url = '';
+            self.form.capa_fonte = 'foto';
+            self.capasEncontradas = [];
+          }).catch(function (err) {
+            self.erroFoto = (err && err.message) || 'Não deu para salvar agora. Tente de novo em instantes.';
+          });
+          if (ev && ev.target) ev.target.value = '';
         },
 
         buscarCapas: function () {
@@ -267,15 +435,25 @@
         escolherCapa: function () {
           var capa = this.capa;
           if (!capa) return;
+          this.limparFotoPreview();
+          this.form.foto_blob = null;
+          this.form.foto_preview = '';
           this.form.capa_url = capa.url || capa.capa_url || '';
           this.form.capa_fonte = capa.fonte || capa.capa_fonte || 'google_books';
           if (!this.form.paginas && capa.paginas) {
             this.form.paginas = String(capa.paginas);
           }
+          if (capa.isbn && /^97[89]\d{10}$/.test(String(capa.isbn))) {
+            this.form.isbn = String(capa.isbn);
+          }
           this.capasEncontradas = [];
+          this.consultarMediaForm();
         },
 
         removerCapa: function () {
+          this.limparFotoPreview();
+          this.form.foto_blob = null;
+          this.form.foto_preview = '';
           this.form.capa_url = '';
           this.form.capa_fonte = '';
         },
@@ -473,12 +651,17 @@
             if (livro.titulo) self.form.titulo = livro.titulo;
             if (livro.autor) self.form.autor = livro.autor;
             if (livro.paginas) self.form.paginas = String(livro.paginas);
+            self.form.isbn = isbn13;
             if (livro.capa_url && /^https:\/\//i.test(livro.capa_url)) {
+              self.limparFotoPreview();
+              self.form.foto_blob = null;
+              self.form.foto_preview = '';
               self.form.capa_url = livro.capa_url;
               self.form.capa_fonte = livro.capa_fonte || 'brasilapi';
             }
             self.digitandoIsbn = false;
             self.avisoIsbn = 'Encontramos o livro! Confira os dados e toque em Salvar.';
+            self.consultarMediaForm();
             // Revisão 74: sem capa em nenhuma fonte do ISBN, abre sozinha a grade de "Buscar capa".
             if ((!livro.capa_url || !/^https:\/\//i.test(livro.capa_url)) && self.form.titulo) {
               self.buscarCapas();
@@ -506,12 +689,20 @@
           self.salvandoForm = true;
           self.erroForm = '';
 
+          var fotoBlob = self.form.foto_blob;
+          var fotoExt = self.form.foto_ext || 'webp';
+          var arquivoAntigo = self.form.capa_arquivo_antigo || '';
+          var mantendoFotoAntiga = Boolean(!fotoBlob && self.form.capa_fonte === 'foto' && arquivoAntigo);
+
           var args = {
             p_titulo: titulo,
             p_autor: autor,
             p_paginas: paginas,
-            p_capa_url: self.form.capa_url || null,
-            p_capa_fonte: self.form.capa_url ? (self.form.capa_fonte || null) : null
+            p_capa_url: (fotoBlob || mantendoFotoAntiga) ? null : (self.form.capa_url || null),
+            p_capa_fonte: fotoBlob
+              ? (mantendoFotoAntiga ? 'foto' : null)
+              : (mantendoFotoAntiga ? 'foto' : (self.form.capa_url ? (self.form.capa_fonte || null) : null)),
+            p_isbn: (self.form.isbn && /^97[89]\d{10}$/.test(self.form.isbn)) ? self.form.isbn : null
           };
 
           var promessa = self.editandoId
@@ -519,8 +710,8 @@
             : EL.supabase.rpc('adicionar_livro_pessoal', args);
 
           promessa.then(function (res) {
-            self.salvandoForm = false;
             if (res.error) {
+              self.salvandoForm = false;
               var msg = String(res.error.message || '');
               if (msg.indexOf('limite_200') !== -1) {
                 self.erroForm = 'Sua biblioteca chegou a 200 livros. Tire um para adicionar outro.';
@@ -529,8 +720,46 @@
               }
               return;
             }
-            self.fecharForm();
-            return self.carregarTudo();
+            var salvo = res.data;
+            var livroId = salvo && salvo.id ? salvo.id : self.editandoId;
+            var uid = EL.sessao.estado.usuario ? EL.sessao.estado.usuario.id : '';
+
+            // Se trocou uma foto por URL ou removeu a capa, apaga o arquivo antigo do Storage.
+            var limparAntigoDepois = function () {
+              if (arquivoAntigo && !mantendoFotoAntiga && !fotoBlob) {
+                EL.supabase.storage.from('capas-pessoais').remove([arquivoAntigo]).catch(function () {});
+              }
+            };
+
+            if (!fotoBlob || !uid || !livroId) {
+              limparAntigoDepois();
+              self.salvandoForm = false;
+              self.fecharForm();
+              return self.carregarTudo();
+            }
+
+            var novoPath = uid + '/' + livroId + '-' + Date.now() + '.' + fotoExt;
+            var contentType = fotoExt === 'jpg' ? 'image/jpeg' : 'image/webp';
+            return EL.supabase.storage.from('capas-pessoais').upload(novoPath, fotoBlob, { contentType: contentType, upsert: false })
+              .then(function (upRes) {
+                if (upRes.error) throw upRes.error;
+                return EL.supabase.rpc('definir_foto_capa', { p_id: livroId, p_arquivo: novoPath });
+              })
+              .then(function (defRes) {
+                if (defRes.error) throw defRes.error;
+                if (arquivoAntigo && arquivoAntigo !== novoPath) {
+                  EL.supabase.storage.from('capas-pessoais').remove([arquivoAntigo]).catch(function () {});
+                }
+                self.salvandoForm = false;
+                self.fecharForm();
+                return self.carregarTudo();
+              })
+              .catch(function () {
+                self.salvandoForm = false;
+                self.erro = 'Não deu para salvar agora. Tente de novo em instantes.';
+                self.fecharForm();
+                return self.carregarTudo();
+              });
           }).catch(function () {
             self.salvandoForm = false;
             self.erroForm = 'Não deu para salvar agora. Tente de novo em instantes.';
@@ -615,7 +844,12 @@
           var self = this;
           l.tirando = true;
           self.erro = '';
-          EL.supabase.rpc('tirar_livro_pessoal', { p_id: l.id }).then(function (res) {
+          var removerArquivo = l.capa_arquivo
+            ? EL.supabase.storage.from('capas-pessoais').remove([l.capa_arquivo]).catch(function () {})
+            : Promise.resolve();
+          removerArquivo.then(function () {
+            return EL.supabase.rpc('tirar_livro_pessoal', { p_id: l.id });
+          }).then(function (res) {
             l.tirando = false;
             if (res.error) {
               self.erro = 'Não deu para salvar agora. Tente de novo em instantes.';
@@ -636,7 +870,10 @@
         temAvisoCapas: function () { return Boolean(this.avisoCapas); },
         temAvisoIsbn: function () { return Boolean(this.avisoIsbn); },
         temErroIsbn: function () { return Boolean(this.erroIsbn); },
-        temCapaForm: function () { return Boolean(this.form.capa_url); },
+        temErroFoto: function () { return Boolean(this.erroFoto); },
+        temMediaForm: function () { return Boolean(this.mediaFormTexto); },
+        capaPreviewForm: function () { return this.form.foto_preview || this.form.capa_url || ''; },
+        temCapaForm: function () { return Boolean(this.form.foto_preview || this.form.capa_url); },
         temCapasEncontradas: function () { return this.capasEncontradas.length > 0; },
         mostrarConviteSemSelo: function () { return !this.carregando && this.logado && !this.temSelo && this.livros.length === 0; },
         mostrarSeloVencido: function () { return !this.carregando && this.logado && !this.temSelo && this.livros.length > 0; },

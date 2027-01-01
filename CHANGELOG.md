@@ -1,5 +1,22 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.19.0] - 2026-12-31
+
+### Adicionado
+- **Média dos leitores e ISBN guardado na biblioteca pessoal** (`public/minha-biblioteca.html`, `public/js/modulos/biblioteca_pessoal.js`, Parte 3.31, revisão 75): envia `p_isbn` ao adicionar/editar livros pessoais e exibe *"Nota dos leitores: 4,3 · 12 avaliações"* (vírgula decimal, mínimo de 3 pessoas, via `rpc('media_dos_leitores')`) no formulário e nos cartões.
+- **Foto da capa no livro pessoal** (`public/minha-biblioteca.html`, `public/js/modulos/biblioteca_pessoal.js`, `public/js/modulos/perfil.js`, Parte 3.32, revisão 75): botão *"Enviar foto da capa"* (`JPG`, `PNG` ou `WEBP`, até 5 MB), reduzida no navegador para até 600 px (`imageOrientation: 'from-image'`, WebP 0,8 / 0,65 ou JPEG 0,8), salva no bucket privado `capas-pessoais` via `rpc('definir_foto_capa')` e exibida com URLs assinadas de 1 h. Excluir a conta também limpa `capas-pessoais/<uid>/`.
+- **Livro pessoal em *"Lendo"* aparece em *Minha leitura*** (`public/minha-leitura.html`, `public/js/modulos/leitura.js`, Parte 3.31, revisão 75): com a etiqueta **"Minha biblioteca"**, registro de página inline e registros no histórico unificado.
+- **Abas de texto no celular em *Clube* e *Leituras*** (`public/css/estilo.css`, `public/js/nucleo/layout.js`, `biblioteca.html`, `acervo.html`, `blog.html`, `minha-leitura.html`, `minha-biblioteca.html`, Parte 3.33, revisão 75): *Clube* ganha **"Leituras do Clube · Acervo · Novidades"**; ambas as barras usam abas de texto com traço bordô de 2 px (sem caixa/contorno) e o ícone *Clube* fica aceso em livros, Acervo, blog e posts.
+- **Avisos no celular (Web Push) e lembrete da véspera** (`src/api/avisos.js`, `public/sw.js`, `public/perfil.html`, `public/js/modulos/perfil.js`, `public/admin/avisos.html`, `public/js/modulos/painel/avisos.js`, `wrangler.jsonc`, `src/worker.js`, Parte 3.34, revisão 75): implementação pura com `crypto.subtle` (RFC 8291 `aes128gcm` + RFC 8292 VAPID ES256, zero dependências externas), lotes de 40, ativação/desativação no Perfil (com detecção de iPhone Safari e permissão negada), página *"Avisos no celular"* no painel e cron `"*/10 12-13 * * *"` para lembrete automático na véspera dos encontros mensais.
+- **Migrações `0032_media_dos_leitores.sql` e `0033_avisos_no_celular.sql`** e respectivos testes locais (`teste_media_dos_leitores_local.sql` e `teste_avisos_no_celular_local.sql`).
+- **3 novos prints na `/conheca`** (`print-leituras-do-clube.webp`, `print-minha-leitura.webp`, `print-inicio.webp`), removendo os 3 prints antigos.
+
+### Alterado
+- **Busca de ISBN completa campo a campo** (`src/api/isbn.js`, Parte 3.28, item 4, revisão 75): mescla **BrasilAPI → Google Books → Open Library Books API (`bibkeys=ISBN:...`) → Open Library Covers (`covers.openlibrary.org`)** sem sobrescrever campos já preenchidos (`page_count = 0` conta como vazio) e registra no `console.log` apenas quais campos cada fonte preencheu.
+- **Página `/conheca` sem *"grátis"*, verbos novos e texto do app** (`public/conheca.html`, `public/js/conheca.js`, revisão 75): trocados *"Grátis"* / *"grátis"* por *"Gratuito"* / *"gratuitamente"*, itens dos cartões com os verbos aprovados (removido *"Painel de perguntas de cada livro"*, nova frase da biblioteca pessoal) e texto *"Este app foi pensado..."*.
+- **Termo do clube versão 8** (`public/termo.html`, revisão 75): inclui fotos de capa, endereço de avisos do aparelho e participação anônima das notas da biblioteca pessoal na média dos leitores.
+- **Menu de cima no computador** (`public/js/nucleo/layout.js`, `public/css/estilo.css`, revisão 73): item da página atual marcado em dourado com traço dourado embaixo (`.el-nav-ativo`).
+
 ## [1.18.2] - 2026-12-31
 
 ### Alterado

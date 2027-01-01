@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Avisos no celular | Clube Eternos Leitores</title>
+  <meta property="og:title" content="Avisos no celular | Clube Eternos Leitores">
+  <meta name="theme-color" content="#4A0007">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Eternos Leitores">
+  <link rel="stylesheet" href="/css/estilo.css?v=1.19.0">
+  <script src="/js/config.js?v=1.19.0" defer></script>
+  <script src="/vendor/supabase.js?v=1.19.0" defer></script>
+  <script src="/js/nucleo/cliente.js?v=1.19.0" defer></script>
+  <script src="/js/nucleo/formato.js?v=1.19.0" defer></script>
+  <script src="/js/nucleo/modulos.js?v=1.19.0" defer></script>
+  <script src="/js/nucleo/sessao.js?v=1.19.0" defer></script>
+  <script src="/js/nucleo/selo.js?v=1.19.0" defer></script>
+  <script src="/js/nucleo/layout.js?v=1.19.0" defer></script>
+  <script src="/js/nucleo/instalar.js?v=1.19.0" defer></script>
+  <script src="/js/nucleo/admin.js?v=1.19.0" defer></script>
+  <script src="/js/modulos/painel/avisos.js?v=1.19.0" defer></script>
+  <script src="/vendor/alpine.min.js?v=1.19.0" defer></script>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="admin">
+
+  <header id="el-topo" class="sticky top-0 z-30 bg-light-primary text-light-on-primary border-b border-gold-accent/30"></header>
+
+  <main x-data="paginaAdminAvisos" x-cloak class="flex-1 w-full max-w-[1160px] mx-auto px-page-margin lg:px-gutter-lg py-gutter-lg pb-section flex flex-col gap-gutter-lg">
+
+    <section x-show="moduloDesligado" class="bg-light-surface-container-low rounded-lg p-gutter-lg border border-light-outline-variant">
+      <h1 class="font-headline text-headline-md text-light-primary">Em breve</h1>
+    </section>
+
+    <section x-show="negado" class="bg-light-surface-container-lowest rounded-xl p-gutter-xl border border-light-outline-variant shadow-sm max-w-lg mx-auto flex flex-col items-start gap-gutter-md">
+      <h1 class="font-headline text-headline-md text-light-primary">Esta área é da administração do clube</h1>
+      <a href="/index.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">Voltar ao início</a>
+    </section>
+
+    <template x-if="permitido">
+      <section class="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm max-w-2xl flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <h1 class="font-headline text-headline-md text-light-primary">Avisos no celular</h1>
+          <span class="px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm tabular-nums" x-text="aparelhosTexto"></span>
+        </div>
+
+        <div x-show="temErro" role="alert" class="p-gutter-sm rounded-md bg-light-error-container text-light-on-error-container font-body text-body-sm" x-text="erro"></div>
+        <div x-show="temMensagem" role="status" class="p-gutter-sm rounded-md bg-light-surface-container-low border border-light-outline-variant text-success font-body text-body-sm" x-text="mensagem"></div>
+
+        <form @submit.prevent="pedirConfirmacao" class="flex flex-col gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md">Título (até 60 caracteres)</span>
+            <input type="text" x-model="titulo" required maxlength="60" placeholder="Ex.: Eternos Leitores" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md">Texto (até 160 caracteres)</span>
+            <textarea x-model="texto" required maxlength="160" rows="3" placeholder="Ex.: Saiu novidade no clube!" class="p-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest"></textarea>
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md">Página</span>
+            <select x-model="url" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
+              <template x-for="op in paginas" :key="op.valor">
+                <option :value="op.valor" x-text="op.rotulo"></option>
+              </template>
+            </select>
+          </label>
+
+          <button x-show="naoConfirmando" type="submit" :disabled="botaoDesligado" class="self-start inline-flex items-center justify-center min-h-[48px] px-gutter-xl rounded-full bg-light-primary text-light-on-primary font-label text-label-lg disabled:opacity-60">
+            Enviar aviso
+          </button>
+
+          <div x-show="confirmando" class="p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant flex flex-wrap items-center gap-gutter-sm">
+            <span class="font-body text-body-md text-light-on-surface" x-text="perguntaConfirmacao"></span>
+            <button type="button" @click="enviarConfirmado" :disabled="enviando" class="min-h-[40px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md disabled:opacity-60">
+              Enviar
+            </button>
+            <button type="button" @click="cancelarConfirmacao" class="min-h-[40px] px-gutter-lg rounded-full bg-light-surface-container text-light-on-surface font-label text-label-md">
+              Cancelar
+            </button>
+          </div>
+        </form>
+      </section>
+    </template>
+
+    <footer id="el-rodape" class="border-t border-light-outline-variant pt-gutter-lg"></footer>
+  </main>
+
+</body>
+</html>
