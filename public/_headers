@@ -4,6 +4,22 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
 
+/assinar
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://sdk.mercadopago.com https://http2.mlstatic.com; style-src 'self' 'unsafe-inline' https://http2.mlstatic.com https://fonts.googleapis.com; font-src 'self' https://http2.mlstatic.com https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co https://api.mercadopago.com https://*.mercadopago.com https://api.mercadolibre.com https://*.mercadolibre.com; img-src 'self' data: blob: https://*.supabase.co https://covers.openlibrary.org https://archive.org https://*.archive.org https://books.google.com https://*.googleusercontent.com https://*.mlstatic.com https://*.mercadopago.com; media-src 'self' https://*.supabase.co; frame-src https://www.youtube-nocookie.com https://www.instagram.com https://www.tiktok.com https://*.mercadopago.com https://*.mercadolibre.com https://*.mercadolivre.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+
+/assinar.html
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://sdk.mercadopago.com https://http2.mlstatic.com; style-src 'self' 'unsafe-inline' https://http2.mlstatic.com https://fonts.googleapis.com; font-src 'self' https://http2.mlstatic.com https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co https://api.mercadopago.com https://*.mercadopago.com https://api.mercadolibre.com https://*.mercadolibre.com; img-src 'self' data: blob: https://*.supabase.co https://covers.openlibrary.org https://archive.org https://*.archive.org https://books.google.com https://*.googleusercontent.com https://*.mlstatic.com https://*.mercadopago.com; media-src 'self' https://*.supabase.co; frame-src https://www.youtube-nocookie.com https://www.instagram.com https://www.tiktok.com https://*.mercadopago.com https://*.mercadolibre.com https://*.mercadolivre.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+
+/perfil
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://sdk.mercadopago.com https://http2.mlstatic.com; style-src 'self' 'unsafe-inline' https://http2.mlstatic.com https://fonts.googleapis.com; font-src 'self' https://http2.mlstatic.com https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co https://api.mercadopago.com https://*.mercadopago.com https://api.mercadolibre.com https://*.mercadolibre.com; img-src 'self' data: blob: https://*.supabase.co https://covers.openlibrary.org https://archive.org https://*.archive.org https://books.google.com https://*.googleusercontent.com https://*.mlstatic.com https://*.mercadopago.com; media-src 'self' https://*.supabase.co; frame-src https://www.youtube-nocookie.com https://www.instagram.com https://www.tiktok.com https://*.mercadopago.com https://*.mercadolibre.com https://*.mercadolivre.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+
+/perfil.html
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://sdk.mercadopago.com https://http2.mlstatic.com; style-src 'self' 'unsafe-inline' https://http2.mlstatic.com https://fonts.googleapis.com; font-src 'self' https://http2.mlstatic.com https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co https://api.mercadopago.com https://*.mercadopago.com https://api.mercadolibre.com https://*.mercadolibre.com; img-src 'self' data: blob: https://*.supabase.co https://covers.openlibrary.org https://archive.org https://*.archive.org https://books.google.com https://*.googleusercontent.com https://*.mlstatic.com https://*.mercadopago.com; media-src 'self' https://*.supabase.co; frame-src https://www.youtube-nocookie.com https://www.instagram.com https://www.tiktok.com https://*.mercadopago.com https://*.mercadolibre.com https://*.mercadolivre.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+
 /
   Cache-Control: no-cache
 

@@ -1,5 +1,27 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.22.0] - 2027-01-01
+
+### Alterado (substitui a revisão 77)
+- **Checkout transparente com cartão no próprio site** (`src/api/mp.js`, `public/js/nucleo/mp-cartao.js`, `public/assinar.html`, `public/js/assinar.js`, `public/_headers`, Parte 3.35, revisão 78):
+  - Os campos de cartão vêm do SDK oficial do Mercado Pago (`https://sdk.mercadopago.com/js/v2`, **Card Payment Brick**, carregado dinamicamente só em `/assinar` e `/perfil`), para que quem assina **não precise ter conta no Mercado Pago** e o número do cartão nunca passe pelo site.
+  - CSP em `public/_headers` mantida intacta em `/*` e liberada **apenas** em `/assinar`, `/assinar.html`, `/perfil` e `/perfil.html` (via `! Content-Security-Policy` seguido dos domínios do Mercado Pago).
+  - `GET /api/mp/disponivel` exige `MP_SEGREDO`, `MP_ACCESS_TOKEN_TESTE`, `MP_PUBLIC_KEY_TESTE` e `MP_EMAIL_COMPRADOR_TESTE` para contas de teste (ou `MP_SEGREDO`, `MP_ACCESS_TOKEN` e `MP_PUBLIC_KEY` para produção) e retorna também a `public_key` do ambiente.
+  - `POST /api/mp/reservar` reserva a vaga (ou devolve a reserva viva de 30 min) e entrega `assinatura_id`, `valor`, `lote` e `public_key`.
+  - `POST /api/mp/assinar` chama `rpc('iniciar_pagamento')` (trava contra envio duplo), cria a assinatura já com `status: "authorized"`, `card_token_id` e `X-Idempotency-Key: el-<assinatura_id>-<tentativa>`, usando `MP_EMAIL_COMPRADOR_TESTE` no ambiente de teste. Em recusa 4xx de cartão, chama `rpc('pagamento_recusado')` para liberar nova tentativa na mesma reserva e recria o formulário.
+  - Removido completamente o caminho antigo do link fixo em `/assinar` e o aviso de e-mail diferente em `/assinatura-obrigado`. Sem variáveis do ambiente da conta, `/assinar` exibe só a mensagem de espera.
+- **Trocar cartão e cancelar assinatura direto no Perfil** (`src/api/mp.js`, `src/worker.js`, `public/perfil.html`, `public/js/modulos/perfil.js`, revisão 78):
+  - `POST /api/mp/trocar-cartao`: consulta `rpc('minha_preapproval')` com o token da sessão e envia `PUT /preapproval/<id>` com `{ card_token_id }`.
+  - `POST /api/mp/cancelar`: consulta `rpc('minha_preapproval')` com o token da sessão e envia `PUT /preapproval/<id>` com `{ status: "cancelled" }`, mantendo o selo até o fim do período pago.
+  - Botão *"Quero ser Eterno Leitor"* no Perfil agora depende de `/api/mp/disponivel` (não mais de `vagas_publicas().link`, que agora é sempre vazio).
+- **Migração `0035_assinaturas_mercado_pago.sql`** e teste `teste_assinaturas_mp_local.sql` atualizados para a revisão 78 (colunas `tentativas` e `tentando_ate`, funções `iniciar_pagamento`, `pagamento_recusado` e `minha_preapproval`, limpeza dos links fixos antigos em `config` e `vagas_publicas().link = null`).
+- **`/conheca`** (`public/conheca.html`, revisão 78): resposta de *"Posso cancelar a assinatura?"* atualizada para *"Pode, quando quiser, no seu perfil do site."* e nova pergunta *"Apareceu uma cobrança pequena no meu cartão ao assinar?"*.
+- **Diagnóstico** (`/api/diagnostico` em `src/worker.js`): passa a informar presença de `mp_public_key_teste`, `mp_public_key_producao` e `mp_email_comprador_teste`.
+
+### Conferido na documentação oficial do Mercado Pago
+- `Card Payment Brick` (`@mercadopago/sdk-js` v2): requer `script-src` (`sdk.mercadopago.com`, `http2.mlstatic.com`), `connect-src` (`api.mercadopago.com`, `*.mercadopago.com`, `api.mercadolibre.com`, `*.mercadolibre.com`), `frame-src` (`*.mercadopago.com`, `*.mercadolibre.com`, `*.mercadolivre.com`), `img-src` (`*.mlstatic.com`, `*.mercadopago.com`) e `style-src` (`'unsafe-inline'`, `http2.mlstatic.com`).
+- `PUT /preapproval/{id}` com `{ card_token_id }`: troca o cartão de assinaturas ativas/pendentes/recusadas; assinaturas `paused` retornam erro `400 You can not modify a paused preapproval` e precisam ser reativadas antes.
+
 ## [1.21.0] - 2027-01-01
 
 ### Adicionado

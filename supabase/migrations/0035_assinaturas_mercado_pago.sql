@@ -1,6 +1,8 @@
 -- Eternos Leitores · migração 0035 · assinatura pelo site com a API do Mercado Pago e selo automático (revisão 77)
--- Aprovado pelo Cleison (01/01/2027). O site cria cada assinatura no Mercado Pago com a referência da conta do clube,
--- reserva a vaga do lote por 30 minutos e recebe os avisos do Mercado Pago; o selo é liberado, renovado e tirado
+-- Aprovado pelo Cleison (01/01/2027). A pessoa digita o cartão no próprio site (formulário do Mercado Pago, o site só
+-- recebe o código do cartão) e não precisa de conta no Mercado Pago. O site cria a assinatura já autorizada com a
+-- referência da conta do clube, reserva a vaga do lote por 30 minutos e recebe os avisos do Mercado Pago; cancelar e
+-- trocar o cartão são feitos pelo Perfil. O selo é liberado, renovado e tirado
 -- sozinho. Quem cancela sem devolução fica com o selo até o fim do período pago; devolução ou contestação tira na hora.
 -- Conta marcada como teste (0034) paga no ambiente de teste e nunca vira fundadora. O botão "Liberar selo" do painel
 -- continua para exceções. Só o Worker chama as funções de escrita, com o segredo 'mp' de segredos_worker.
@@ -22,6 +24,9 @@ create table if not exists public.assinaturas_mp (
   atualizado_em     timestamptz not null default now()
 );
 create index if not exists assinaturas_mp_membro on public.assinaturas_mp (membro_id, criado_em desc);
+-- Tentativas de pagamento com cartão: impede dois envios ao mesmo tempo para a mesma reserva.
+alter table public.assinaturas_mp add column if not exists tentativas int not null default 0;
+alter table public.assinaturas_mp add column if not exists tentando_ate timestamptz;
 alter table public.assinaturas_mp enable row level security;
 revoke all on public.assinaturas_mp from anon, authenticated;
 
@@ -70,9 +75,16 @@ begin
     raise exception 'ja_assina' using errcode = '23505';
   end if;
   perform pg_advisory_xact_lock(hashtext('selos_fundadores'));
-  -- Uma reserva viva por pessoa: a nova substitui a anterior.
+  -- Uma reserva viva por pessoa: abrir a /assinar de novo dentro dos 30 minutos devolve a mesma reserva.
+  select a.id, a.lote, a.valor, a.ambiente into v_id, v_lote, v_valor, v_amb from public.assinaturas_mp a
+   where a.membro_id = v_uid and a.status = 'reservada' and a.preapproval_id is null and a.reserva_ate > now()
+   order by a.criado_em desc limit 1;
+  if v_id is not null then
+    return query select v_id, v_lote, v_valor, v_amb, v_m.email;
+    return;
+  end if;
   update public.assinaturas_mp set status = 'expirada', atualizado_em = now()
-   where membro_id = v_uid and status in ('reservada', 'pendente');
+   where membro_id = v_uid and status in ('reservada', 'pendente') and preapproval_id is null;
   v_lim  := coalesce((select valor::int from public.config where chave = 'limite_fundadores'), 50);
   v_lim1 := coalesce((select valor::int from public.config where chave = 'limite_lote1'), 10);
   v_ocup := public.vagas_ocupadas_com_reservas();
@@ -94,13 +106,47 @@ begin
   return query select v_id, v_lote, v_valor, v_amb, v_m.email;
 end $$;
 
+-- 1b. A pessoa envia o cartão (o Worker chama com o token dela, antes de falar com o Mercado Pago). Confere que a
+--     reserva é dela e está viva, impede dois envios ao mesmo tempo e devolve o que vai no POST /preapproval.
+create or replace function public.iniciar_pagamento(p_assinatura bigint)
+returns table (valor numeric, ambiente text, email text, tentativa int)
+language plpgsql security definer set search_path = public as $$
+#variable_conflict use_column
+declare v_a public.assinaturas_mp;
+begin
+  if auth.uid() is null then raise exception 'Entre na sua conta.' using errcode = '28000'; end if;
+  select * into v_a from public.assinaturas_mp a where a.id = p_assinatura and a.membro_id = auth.uid() for update;
+  if not found or v_a.status <> 'reservada' or v_a.preapproval_id is not null or v_a.reserva_ate <= now() then
+    raise exception 'reserva_vencida' using errcode = 'P0002';
+  end if;
+  if v_a.tentando_ate is not null and v_a.tentando_ate > now() then
+    raise exception 'em_andamento' using errcode = '55P03';
+  end if;
+  update public.assinaturas_mp a set tentativas = a.tentativas + 1, tentando_ate = now() + interval '2 minutes',
+         reserva_ate = greatest(a.reserva_ate, now() + interval '5 minutes'), atualizado_em = now()
+   where a.id = v_a.id;
+  return query select v_a.valor, v_a.ambiente, (select m.email from public.membros m where m.id = v_a.membro_id),
+                      v_a.tentativas + 1;
+end $$;
+
+-- 1c. O Mercado Pago recusou o cartão: libera nova tentativa na mesma reserva.
+create or replace function public.pagamento_recusado(p_segredo text, p_assinatura bigint)
+returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.segredo_mp_ok(p_segredo) then raise exception 'Segredo inválido.' using errcode = '42501'; end if;
+  update public.assinaturas_mp set tentando_ate = null, atualizado_em = now()
+   where id = p_assinatura and status = 'reservada' and preapproval_id is null;
+end $$;
+
 -- 2. O Worker grava o id da assinatura que o Mercado Pago devolveu.
 create or replace function public.vincular_preapproval(p_segredo text, p_assinatura bigint, p_preapproval text)
 returns void
 language plpgsql security definer set search_path = public as $$
 begin
   if not public.segredo_mp_ok(p_segredo) then raise exception 'Segredo inválido.' using errcode = '42501'; end if;
-  update public.assinaturas_mp set preapproval_id = p_preapproval, status = 'pendente', atualizado_em = now()
+  update public.assinaturas_mp set preapproval_id = p_preapproval, status = 'pendente', tentando_ate = null,
+         atualizado_em = now()
    where id = p_assinatura and status = 'reservada' and preapproval_id is null;
   if not found then raise exception 'Reserva não encontrada.' using errcode = 'P0002'; end if;
 end $$;
@@ -219,6 +265,18 @@ language sql stable security definer set search_path = public as $$
    order by a.criado_em desc limit 1;
 $$;
 
+-- 7b. Perfil, "Trocar cartão" e "Cancelar assinatura": o Worker chama com o token da pessoa para saber qual assinatura
+--     dela mexer no Mercado Pago. Só devolve a assinatura da própria pessoa.
+create or replace function public.minha_preapproval()
+returns table (preapproval_id text, ambiente text, valor numeric)
+language sql stable security definer set search_path = public as $$
+  select a.preapproval_id, a.ambiente, a.valor
+    from public.assinaturas_mp a
+   where a.membro_id = auth.uid() and a.preapproval_id is not null
+     and a.status in ('pendente', 'ativa', 'pausada', 'recusada')
+   order by a.criado_em desc limit 1;
+$$;
+
 -- 8. Painel: situação da assinatura de cada inscrito.
 create or replace function public.assinaturas_admin()
 returns table (membro_id uuid, status text, ambiente text, valor numeric, pago_ate date, proxima_cobranca date)
@@ -231,8 +289,8 @@ begin
                 order by a.membro_id, a.criado_em desc;
 end $$;
 
--- /conheca: as vagas públicas passam a contar as reservas vivas. O link fixo do plano continua sendo devolvido só
--- enquanto o Worker não tiver o token de produção (fase de teste); depois, o Cleison apaga os dois links do config.
+-- /conheca: as vagas públicas passam a contar as reservas vivas. Revisão 78 (pedido do Cleison): os links fixos dos
+-- planos saem já; a coluna link fica para não quebrar o site publicado e sempre vem vazia.
 create or replace function public.vagas_publicas()
 returns table (ocupadas int, limite int, limite_lote1 int, lote int, link text)
 language plpgsql stable security definer set search_path = public as $$
@@ -242,26 +300,30 @@ declare
   v_lim1 int := coalesce((select c.valor::int from public.config c where c.chave = 'limite_lote1'), 10);
   v_lote int := case when v_ocup < v_lim1 then 1 when v_ocup < v_lim then 2 else 0 end;
 begin
-  return query select v_ocup, v_lim, v_lim1, v_lote,
-    case v_lote
-      when 1 then nullif((select c.valor from public.config c where c.chave = 'link_assinatura_lote1'), '')
-      when 2 then nullif((select c.valor from public.config c where c.chave = 'link_assinatura_lote2'), '')
-      else null end;
+  return query select v_ocup, v_lim, v_lim1, v_lote, null::text;
 end $$;
+
+-- Links antigos dos planos do Mercado Pago: apagados do banco (os planos em si só se desativam na conta da Karoline).
+update public.config set valor = ''
+ where chave in ('link_assinatura_lote1', 'link_assinatura_lote2', 'link_assinatura') and valor <> '';
 
 insert into public.config (chave, valor) values ('valor_lote1', '9.90'), ('valor_lote2', '19.90')
 on conflict (chave) do nothing;
 
-revoke execute on function public.reservar_assinatura(), public.minha_assinatura(), public.assinaturas_admin()
+revoke execute on function public.reservar_assinatura(), public.iniciar_pagamento(bigint), public.minha_assinatura(),
+                           public.minha_preapproval(), public.assinaturas_admin()
   from public, anon;
-grant execute on function public.reservar_assinatura(), public.minha_assinatura(), public.assinaturas_admin()
+grant execute on function public.reservar_assinatura(), public.iniciar_pagamento(bigint), public.minha_assinatura(),
+                          public.minha_preapproval(), public.assinaturas_admin()
   to authenticated;
-revoke execute on function public.vincular_preapproval(text, bigint, text), public.ambiente_da_assinatura(text, text),
+revoke execute on function public.vincular_preapproval(text, bigint, text), public.pagamento_recusado(text, bigint),
+                           public.ambiente_da_assinatura(text, text),
                            public.atualizar_assinatura_mp(text, text, text, date, text),
                            public.registrar_pagamento_mp(text, text, text, text, numeric, timestamptz, date),
                            public.preapproval_do_pagamento(text, text), public.assinaturas_para_conferir(text)
   from public;
-grant execute on function public.vincular_preapproval(text, bigint, text), public.ambiente_da_assinatura(text, text),
+grant execute on function public.vincular_preapproval(text, bigint, text), public.pagamento_recusado(text, bigint),
+                          public.ambiente_da_assinatura(text, text),
                           public.atualizar_assinatura_mp(text, text, text, date, text),
                           public.registrar_pagamento_mp(text, text, text, text, numeric, timestamptz, date),
                           public.preapproval_do_pagamento(text, text), public.assinaturas_para_conferir(text)

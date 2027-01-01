@@ -71,13 +71,21 @@
 
         carregarSelo: function () {
           var self = this;
-          var pVagas = (EL.selo && EL.selo.carregarVagasPublicas)
-            ? EL.selo.carregarVagasPublicas().then(function (v) {
-                self.linkAssinatura = (v && v.link) ? String(v.link).trim() : '';
-              })
-            : Promise.resolve();
           var meuId = EL.sessao.estado.usuario ? EL.sessao.estado.usuario.id : '';
-          if (!EL.supabase || !meuId) return pVagas;
+          var pDisp = EL.supabase ? EL.supabase.auth.getSession().then(function (sRes) {
+            var tok = (sRes && sRes.data && sRes.data.session && sRes.data.session.access_token) || '';
+            return fetch('/api/mp/disponivel', { headers: tok ? { Authorization: 'Bearer ' + tok } : {} })
+              .then(function (r) { return r.ok ? r.json() : { api: false }; })
+              .then(function (d) {
+                self.assinaturaDisponivel = Boolean(d && d.api === true);
+                self.assinaturaPublicKey = (d && d.public_key) ? String(d.public_key) : '';
+              })
+              .catch(function () {
+                self.assinaturaDisponivel = false;
+                self.assinaturaPublicKey = '';
+              });
+          }).catch(function () { self.assinaturaDisponivel = false; }) : Promise.resolve();
+          if (!EL.supabase || !meuId) return pDisp;
           var pSelo = EL.supabase
             .from('selos')
             .select('valido_ate, fundador')
@@ -100,6 +108,9 @@
             if (!r.error && Array.isArray(r.data) && r.data.length > 0) {
               var a = r.data[0];
               self.temAssinaturaMp = true;
+              self.assinaturaStatus = String(a.status || '');
+              self.assinaturaPagoAte = a.pago_ate ? String(a.pago_ate) : '';
+              self.assinaturaValor = Number(a.valor || 0);
               var formatarDataBr = function (iso) {
                 if (!iso) return '';
                 var d = new Date(String(iso) + 'T12:00:00-03:00');
@@ -110,19 +121,25 @@
               } else if (a.status === 'cancelada' && a.pago_ate) {
                 self.assinaturaStatusTexto = 'Assinatura cancelada. Seu selo vale até ' + formatarDataBr(a.pago_ate) + '.';
               } else if (a.status === 'recusada') {
-                self.assinaturaStatusTexto = 'O Mercado Pago não conseguiu cobrar sua assinatura. Confira o cartão na sua conta do Mercado Pago.';
+                self.assinaturaStatusTexto = 'O Mercado Pago não conseguiu cobrar sua assinatura. Toque em Trocar cartão para usar outro.';
               } else {
                 self.assinaturaStatusTexto = '';
               }
             } else {
               self.temAssinaturaMp = false;
+              self.assinaturaStatus = '';
+              self.assinaturaPagoAte = '';
+              self.assinaturaValor = 0;
               self.assinaturaStatusTexto = '';
             }
           }).catch(function () {
             self.temAssinaturaMp = false;
+            self.assinaturaStatus = '';
+            self.assinaturaPagoAte = '';
+            self.assinaturaValor = 0;
             self.assinaturaStatusTexto = '';
           });
-          return Promise.all([pVagas, pSelo, pAssinatura]);
+          return Promise.all([pDisp, pSelo, pAssinatura]);
         },
         semSeloValido: function () { return !this.temSeloValido; },
         seloFundadorAtivo: function () { return Boolean(this.temSeloValido && this.seloFundador); },
@@ -498,12 +515,167 @@
             });
         },
 
+        assinaturaDisponivel: false,
+        assinaturaPublicKey: '',
+        assinaturaStatus: '',
+        assinaturaPagoAte: '',
+        assinaturaValor: 0,
+        assinaturaMsg: '',
+        assinaturaErro: '',
+        assinaturaOcupado: false,
+        mostrandoTrocarCartao: false,
+        confirmandoCancelamento: false,
+        _brickPerfil: null,
         pushEstado: 'carregando',
         temAssinaturaMp: false,
         assinaturaStatusTexto: '',
         pushMensagem: '',
         pushErro: '',
         pushOcupado: false,
+
+        _formatarDataExtenso: function (iso) {
+          var base = iso || new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+          var d = new Date(String(base) + 'T12:00:00-03:00');
+          return isNaN(d.getTime()) ? String(base) : d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo' });
+        },
+        podeGerirAssinatura: function () {
+          return this.assinaturaStatus === 'ativa' || this.assinaturaStatus === 'pendente' || this.assinaturaStatus === 'pausada' || this.assinaturaStatus === 'recusada';
+        },
+        temAssinaturaMsg: function () { return Boolean(this.assinaturaMsg); },
+        temAssinaturaErro: function () { return Boolean(this.assinaturaErro); },
+        textoConfirmarCancelamento: function () {
+          return 'Cancelar sua assinatura? Seu selo vale até ' + this._formatarDataExtenso(this.assinaturaPagoAte) + ' e não haverá novas cobranças.';
+        },
+        abrirConfirmarCancelamento: function () {
+          this.fecharTrocarCartao();
+          this.assinaturaMsg = '';
+          this.assinaturaErro = '';
+          this.confirmandoCancelamento = true;
+        },
+        manterAssinatura: function () {
+          this.confirmandoCancelamento = false;
+        },
+        confirmarCancelarAssinatura: function () {
+          var self = this;
+          self.assinaturaErro = '';
+          self.assinaturaMsg = '';
+          self.assinaturaOcupado = true;
+          EL.supabase.auth.getSession().then(function (sRes) {
+            var tok = (sRes && sRes.data && sRes.data.session && sRes.data.session.access_token) || '';
+            return fetch('/api/mp/cancelar', {
+              method: 'POST',
+              headers: tok ? { Authorization: 'Bearer ' + tok } : {}
+            });
+          }).then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+          }).then(function (res) {
+            self.assinaturaOcupado = false;
+            self.confirmandoCancelamento = false;
+            if (!res.ok || !res.data || !res.data.ok) {
+              self.assinaturaErro = 'Não deu para cancelar agora. Tente de novo em instantes.';
+              return;
+            }
+            return self.carregarSelo();
+          }).catch(function () {
+            self.assinaturaOcupado = false;
+            self.confirmandoCancelamento = false;
+            self.assinaturaErro = 'Não deu para cancelar agora. Tente de novo em instantes.';
+          });
+        },
+        fecharTrocarCartao: function () {
+          if (this._brickPerfil && typeof this._brickPerfil.unmount === 'function') {
+            try { this._brickPerfil.unmount(); } catch (_) {}
+          }
+          this._brickPerfil = null;
+          this.mostrandoTrocarCartao = false;
+        },
+        abrirTrocarCartao: function () {
+          var self = this;
+          self.confirmandoCancelamento = false;
+          self.assinaturaMsg = '';
+          self.assinaturaErro = '';
+          self.mostrandoTrocarCartao = true;
+          if (!EL.mpCartao) {
+            self.assinaturaErro = 'Não deu para abrir o formulário do cartão agora.';
+            return;
+          }
+          EL.supabase.auth.getSession().then(function (sRes) {
+            var tok = (sRes && sRes.data && sRes.data.session && sRes.data.session.access_token) || '';
+            if (self.assinaturaPublicKey) {
+              self._montarBrickTroca(self.assinaturaPublicKey, tok);
+              return;
+            }
+            return fetch('/api/mp/disponivel', {
+              headers: tok ? { Authorization: 'Bearer ' + tok } : {}
+            }).then(function (r) {
+              return r.ok ? r.json() : { api: false };
+            }).then(function (d) {
+              var pk = (d && d.public_key) ? String(d.public_key) : '';
+              if (!pk) {
+                self.assinaturaErro = 'Não deu para abrir o formulário do cartão agora.';
+                return;
+              }
+              self.assinaturaPublicKey = pk;
+              self._montarBrickTroca(pk, tok);
+            });
+          }).catch(function () {
+            self.assinaturaErro = 'Não deu para abrir o formulário do cartão agora.';
+          });
+        },
+        _montarBrickTroca: function (publicKey, tokenSessao) {
+          var self = this;
+          if (self._brickPerfil && typeof self._brickPerfil.unmount === 'function') {
+            try { self._brickPerfil.unmount(); } catch (_) {}
+          }
+          self._brickPerfil = null;
+          EL.mpCartao.montarBrick({
+            containerId: 'perfil-mp-brick',
+            publicKey: publicKey,
+            valor: self.assinaturaValor || 9.9,
+            textoBotao: 'Trocar cartão',
+            aoEnviar: function (cardTokenId) {
+              self.assinaturaErro = '';
+              self.assinaturaMsg = '';
+              self.assinaturaOcupado = true;
+              return fetch('/api/mp/trocar-cartao', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Authorization: tokenSessao ? ('Bearer ' + tokenSessao) : ''
+                },
+                body: JSON.stringify({ card_token_id: cardTokenId })
+              }).then(function (r) {
+                return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+              }).then(function (res) {
+                self.assinaturaOcupado = false;
+                if (res.ok && res.data && res.data.ok) {
+                  self.fecharTrocarCartao();
+                  self.assinaturaMsg = 'Cartão atualizado.';
+                  return self.carregarSelo();
+                }
+                if (res.data && res.data.erro === 'cartao') {
+                  self.assinaturaErro = 'O cartão não foi aprovado. Confira os dados ou use outro cartão.';
+                } else {
+                  self.assinaturaErro = 'Não deu para trocar o cartão agora. Tente de novo em instantes.';
+                }
+                self._montarBrickTroca(publicKey, tokenSessao);
+              }).catch(function () {
+                self.assinaturaOcupado = false;
+                self.assinaturaErro = 'Não deu para trocar o cartão agora. Tente de novo em instantes.';
+                self._montarBrickTroca(publicKey, tokenSessao);
+              });
+            },
+            aoErro: function (tipo) {
+              self.assinaturaErro = tipo === 'cartao'
+                ? 'O cartão não foi aprovado. Confira os dados ou use outro cartão.'
+                : 'Não deu para abrir o formulário do cartão agora.';
+            }
+          }).then(function (ctrl) {
+            self._brickPerfil = ctrl;
+          }).catch(function () {
+            self.assinaturaErro = 'Não deu para abrir o formulário do cartão agora.';
+          });
+        },
 
         _base64UrlParaUint8: function (b64u) {
           var s = String(b64u || '').replace(/-/g, '+').replace(/_/g, '/');

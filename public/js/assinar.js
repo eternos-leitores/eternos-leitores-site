@@ -4,7 +4,7 @@
   var EL = window.EL = window.EL || {};
 
   document.addEventListener('DOMContentLoaded', function () {
-    if (!EL.supabase || !EL.sessao) return;
+    if (!EL.supabase || !EL.sessao || !EL.mpCartao) return;
 
     Promise.all([
       EL.modulos.carregar(),
@@ -17,106 +17,162 @@
       }
 
       var card = document.getElementById('assinar-card');
-      var blocoAntigo = document.getElementById('assinar-antigo');
-      var texto = document.getElementById('assinar-texto');
-      var btnPagar = document.getElementById('assinar-btn-pagar');
-      var formApi = document.getElementById('assinar-form-api');
-      var inputEmail = document.getElementById('assinar-email-mp');
-      var avisoLote2 = document.getElementById('assinar-aviso-lote2');
-      var erroApi = document.getElementById('assinar-erro-api');
-      var btnApi = document.getElementById('assinar-btn-api');
+      var elEspera = document.getElementById('assinar-espera');
       var elEsgotadas = document.getElementById('assinar-vagas-esgotadas');
-      var email = (est.membro && est.membro.email) || est.usuario.email || '';
+      var elCheckout = document.getElementById('assinar-checkout');
+      var elAvisoLote2 = document.getElementById('assinar-aviso-lote2');
+      var elErro = document.getElementById('assinar-erro');
+      var elErroGeral = document.getElementById('assinar-erro-geral');
+
+      var enviando = false;
+      var brickController = null;
+      var reservaAtual = null;
+      var tokenSessao = '';
 
       if (card) card.hidden = false;
 
-      EL.supabase.auth.getSession().then(function (sessRes) {
-        var token = (sessRes && sessRes.data && sessRes.data.session && sessRes.data.session.access_token) || '';
-        return Promise.all([
-          fetch('/api/mp/disponivel', { headers: token ? { Authorization: 'Bearer ' + token } : {} })
-            .then(function (r) { return r.ok ? r.json() : { api: false }; })
-            .catch(function () { return { api: false }; }),
-          EL.supabase.rpc('vagas_publicas')
-        ]).then(function (resPar) {
-          var disp = resPar[0] || { api: false };
-          var vagasRes = resPar[1] || {};
-          var v = (!vagasRes.error && Array.isArray(vagasRes.data) && vagasRes.data.length > 0) ? vagasRes.data[0] : null;
-          var lote = v ? Number(v.lote) : 1;
+      function mostrarErro(msg) {
+        if (elErro) {
+          elErro.textContent = msg;
+          elErro.hidden = !msg;
+        }
+      }
 
-          if (disp.api === true && formApi && inputEmail) {
-            if (lote === 0 && !(est.membro && est.membro.conta_teste)) {
-              if (elEsgotadas) elEsgotadas.hidden = false;
-              return;
-            }
-            inputEmail.value = email;
-            if (lote === 2 && avisoLote2) avisoLote2.hidden = false;
-            formApi.hidden = false;
+      function mostrarErroGeral(msg) {
+        if (elErroGeral) {
+          elErroGeral.textContent = msg;
+          elErroGeral.hidden = !msg;
+        }
+      }
 
-            formApi.addEventListener('submit', function (ev) {
-              ev.preventDefault();
-              if (erroApi) { erroApi.hidden = true; erroApi.textContent = ''; }
-              if (btnApi) btnApi.disabled = true;
-              var emailMp = (inputEmail.value || '').trim();
-              fetch('/api/mp/assinar', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: token ? ('Bearer ' + token) : ''
-                },
-                body: JSON.stringify({ email_mp: emailMp })
-              }).then(function (r) {
-                return r.json().catch(function () { return {}; }).then(function (d) {
-                  return { ok: r.ok, data: d };
-                });
-              }).then(function (r) {
-                if (r.ok && r.data && r.data.url) {
-                  window.location.assign(r.data.url);
-                  return;
-                }
-                if (btnApi) btnApi.disabled = false;
-                var codigo = (r.data && r.data.erro) || '';
-                if (codigo === 'ja_assina') {
-                  window.location.replace('/perfil.html');
-                  return;
-                }
-                if (codigo === 'esgotado') {
-                  formApi.hidden = true;
-                  if (elEsgotadas) elEsgotadas.hidden = false;
-                  return;
-                }
-                if (erroApi) {
-                  erroApi.textContent = 'Não deu para abrir o pagamento agora. Tente de novo em instantes.';
-                  erroApi.hidden = false;
-                }
-              }).catch(function () {
-                if (btnApi) btnApi.disabled = false;
-                if (erroApi) {
-                  erroApi.textContent = 'Não deu para abrir o pagamento agora. Tente de novo em instantes.';
-                  erroApi.hidden = false;
-                }
+      function desmontarBrick() {
+        if (brickController && typeof brickController.unmount === 'function') {
+          try { brickController.unmount(); } catch (_) {}
+        }
+        brickController = null;
+      }
+
+      function montarFormulario(reserva) {
+        reservaAtual = reserva;
+        if (elAvisoLote2) elAvisoLote2.hidden = Number(reserva.lote) !== 2;
+        if (elCheckout) elCheckout.hidden = false;
+
+        var textoBotao = 'Assinar por ' + EL.mpCartao.formatarReais(reserva.valor) + ' por mês';
+        desmontarBrick();
+
+        EL.mpCartao.montarBrick({
+          containerId: 'assinar-mp-brick',
+          publicKey: reserva.public_key,
+          valor: reserva.valor,
+          textoBotao: textoBotao,
+          aoEnviar: function (cardTokenId) {
+            if (enviando) return Promise.resolve();
+            enviando = true;
+            mostrarErro('');
+            return fetch('/api/mp/assinar', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: tokenSessao ? ('Bearer ' + tokenSessao) : ''
+              },
+              body: JSON.stringify({
+                assinatura_id: reserva.assinatura_id,
+                card_token_id: cardTokenId
+              })
+            }).then(function (r) {
+              return r.json().catch(function () { return {}; }).then(function (d) {
+                return { ok: r.ok, data: d };
               });
+            }).then(function (res) {
+              enviando = false;
+              if (res.ok && res.data && res.data.ok) {
+                window.location.assign('/assinatura-obrigado');
+                return;
+              }
+              var codigo = (res.data && res.data.erro) || '';
+              if (codigo === 'em_andamento') {
+                return;
+              }
+              if (codigo === 'reserva_vencida') {
+                mostrarErro('Não deu para abrir o pagamento agora. Tente de novo em instantes.');
+                reservarEAbrir();
+                return;
+              }
+              if (codigo === 'cartao') {
+                mostrarErro('O cartão não foi aprovado. Confira os dados ou use outro cartão.');
+                montarFormulario(reservaAtual);
+                return;
+              }
+              mostrarErro('Não deu para abrir o pagamento agora. Tente de novo em instantes.');
+              montarFormulario(reservaAtual);
+            }).catch(function () {
+              enviando = false;
+              mostrarErro('Não deu para abrir o pagamento agora. Tente de novo em instantes.');
+              montarFormulario(reservaAtual);
             });
+          },
+          aoErro: function (tipo) {
+            if (tipo === 'cartao') {
+              mostrarErro('O cartão não foi aprovado. Confira os dados ou use outro cartão.');
+            } else {
+              mostrarErro('Não deu para abrir o pagamento agora. Tente de novo em instantes.');
+            }
+          }
+        }).then(function (ctrl) {
+          brickController = ctrl;
+        }).catch(function () {
+          mostrarErro('Não deu para abrir o pagamento agora. Tente de novo em instantes.');
+        });
+      }
+
+      function reservarEAbrir() {
+        return fetch('/api/mp/reservar', {
+          method: 'POST',
+          headers: tokenSessao ? { Authorization: 'Bearer ' + tokenSessao } : {}
+        }).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) {
+            return { ok: r.ok, data: d };
+          });
+        }).then(function (res) {
+          if (res.ok && res.data && res.data.assinatura_id && res.data.public_key) {
+            mostrarErroGeral('');
+            montarFormulario(res.data);
             return;
           }
-
-          // Caminho antigo (enquanto não houver token do ambiente)
-          if (texto) {
-            texto.innerHTML = '';
-            texto.appendChild(document.createTextNode('Assine no Mercado Pago com o mesmo e-mail da sua inscrição: '));
-            var strong = document.createElement('strong');
-            strong.textContent = email;
-            texto.appendChild(strong);
-            texto.appendChild(document.createTextNode('.'));
+          var codigo = (res.data && res.data.erro) || '';
+          if (elCheckout) elCheckout.hidden = true;
+          if (codigo === 'ja_assina') {
+            window.location.replace('/perfil.html');
+            return;
           }
-          if (blocoAntigo) blocoAntigo.hidden = false;
-          if (v && lote > 0 && v.link && btnPagar) {
-            btnPagar.href = v.link;
-            btnPagar.hidden = false;
-          } else if (v && lote === 0 && elEsgotadas) {
-            elEsgotadas.hidden = false;
+          if (codigo === 'esgotado') {
+            if (elEsgotadas) elEsgotadas.hidden = false;
+            return;
           }
+          mostrarErroGeral('Não deu para abrir o pagamento agora. Tente de novo em instantes.');
+        }).catch(function () {
+          if (elCheckout) elCheckout.hidden = true;
+          mostrarErroGeral('Não deu para abrir o pagamento agora. Tente de novo em instantes.');
         });
-      }).catch(function () {});
+      }
+
+      EL.supabase.auth.getSession().then(function (sessRes) {
+        tokenSessao = (sessRes && sessRes.data && sessRes.data.session && sessRes.data.session.access_token) || '';
+        return fetch('/api/mp/disponivel', {
+          headers: tokenSessao ? { Authorization: 'Bearer ' + tokenSessao } : {}
+        })
+          .then(function (r) { return r.ok ? r.json() : { api: false }; })
+          .catch(function () { return { api: false }; })
+          .then(function (disp) {
+            if (!disp || disp.api !== true) {
+              if (elEspera) elEspera.hidden = false;
+              return;
+            }
+            return reservarEAbrir();
+          });
+      }).catch(function () {
+        if (elEspera) elEspera.hidden = false;
+      });
     }).catch(function () {
       window.location.replace('/entrar.html?depois=assinar');
     });

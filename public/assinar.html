@@ -10,17 +10,18 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Eternos Leitores">
-  <link rel="stylesheet" href="/css/estilo.css?v=1.21.0">
-  <script src="/js/config.js?v=1.21.0" defer></script>
-  <script src="/vendor/supabase.js?v=1.21.0" defer></script>
-  <script src="/js/nucleo/cliente.js?v=1.21.0" defer></script>
-  <script src="/js/nucleo/formato.js?v=1.21.0" defer></script>
-  <script src="/js/nucleo/modulos.js?v=1.21.0" defer></script>
-  <script src="/js/nucleo/sessao.js?v=1.21.0" defer></script>
-  <script src="/js/nucleo/selo.js?v=1.21.0" defer></script>
-  <script src="/js/nucleo/layout.js?v=1.21.0" defer></script>
-  <script src="/js/nucleo/instalar.js?v=1.21.0" defer></script>
-  <script src="/js/assinar.js?v=1.21.0" defer></script>
+  <link rel="stylesheet" href="/css/estilo.css?v=1.22.0">
+  <script src="/js/config.js?v=1.22.0" defer></script>
+  <script src="/vendor/supabase.js?v=1.22.0" defer></script>
+  <script src="/js/nucleo/cliente.js?v=1.22.0" defer></script>
+  <script src="/js/nucleo/formato.js?v=1.22.0" defer></script>
+  <script src="/js/nucleo/modulos.js?v=1.22.0" defer></script>
+  <script src="/js/nucleo/sessao.js?v=1.22.0" defer></script>
+  <script src="/js/nucleo/selo.js?v=1.22.0" defer></script>
+  <script src="/js/nucleo/layout.js?v=1.22.0" defer></script>
+  <script src="/js/nucleo/instalar.js?v=1.22.0" defer></script>
+  <script src="/js/nucleo/mp-cartao.js?v=1.22.0" defer></script>
+  <script src="/js/assinar.js?v=1.22.0" defer></script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col" data-variante-topo="padrao">
 
@@ -33,38 +34,32 @@
         Falta pouco para você ser Eterno Leitor!
       </h1>
 
-      <!-- Caminho antigo (enquanto não houver token do ambiente no Worker) -->
-      <div id="assinar-antigo" hidden class="w-full flex flex-col items-center gap-gutter-md">
-        <p id="assinar-texto" class="font-body text-body-md text-light-on-surface max-w-prose"></p>
-        <a id="assinar-btn-pagar" hidden class="w-full inline-flex items-center justify-center min-h-[52px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
-          Ir para o pagamento
-        </a>
-      </div>
+      <!-- Sem ambiente configurado para esta conta (revisão 78) -->
+      <p id="assinar-espera" hidden class="font-body text-body-md text-light-on-surface max-w-prose">
+        As assinaturas de Eterno Leitor abrem em poucos dias. Enquanto isso, participe do clube gratuitamente!
+      </p>
 
-      <!-- Caminho novo pela API do Mercado Pago (revisão 77) -->
-      <form id="assinar-form-api" hidden class="w-full flex flex-col items-center gap-gutter-md text-left">
+      <!-- Vagas esgotadas -->
+      <p id="assinar-vagas-esgotadas" hidden class="font-body text-body-md font-medium text-light-primary text-center py-2">
+        As vagas de Eterno Leitor estão esgotadas.
+      </p>
+
+      <!-- Checkout transparente Mercado Pago (revisão 78) -->
+      <div id="assinar-checkout" hidden class="w-full flex flex-col items-center gap-gutter-md text-left">
         <p class="font-body text-body-md text-light-on-surface text-center max-w-prose">
-          Sua assinatura fica ligada à sua conta do clube. No Mercado Pago, entre com a conta deste e-mail:
+          Digite os dados do seu cartão de crédito. O pagamento é feito pelo Mercado Pago, e o site não vê o número do seu cartão.
         </p>
-        <label class="w-full flex flex-col gap-gutter-xs">
-          <span class="font-label text-label-md">E-mail da sua conta no Mercado Pago</span>
-          <input id="assinar-email-mp" type="email" required maxlength="254" class="min-h-[48px] px-gutter-md rounded-md border border-light-outline bg-light-surface-container-lowest">
-        </label>
         <p class="font-body text-body-sm text-light-on-surface-variant text-center">
           Sua vaga fica reservada por 30 minutos.
         </p>
         <p id="assinar-aviso-lote2" hidden class="font-body text-body-sm text-light-primary font-medium text-center">
           As vagas com brinde estão preenchidas ou reservadas. Seu preço de fundador é R$ 19,90 por mês.
         </p>
-        <p id="assinar-erro-api" hidden role="alert" class="font-body text-body-sm text-light-error text-center"></p>
-        <button id="assinar-btn-api" type="submit" class="w-full inline-flex items-center justify-center min-h-[52px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors disabled:opacity-60">
-          Ir para o pagamento
-        </button>
-      </form>
+        <p id="assinar-erro" hidden role="alert" class="font-body text-body-sm text-light-error text-center"></p>
+        <div id="assinar-mp-brick" class="w-full"></div>
+      </div>
 
-      <p id="assinar-vagas-esgotadas" hidden class="font-body text-body-md font-medium text-light-primary text-center py-2">
-        As vagas de Eterno Leitor estão esgotadas.
-      </p>
+      <p id="assinar-erro-geral" hidden role="alert" class="font-body text-body-sm text-light-error text-center"></p>
     </section>
 
     <footer id="el-rodape" class="border-t border-light-outline-variant pt-gutter-lg"></footer>

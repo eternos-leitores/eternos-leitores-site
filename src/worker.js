@@ -1,14 +1,14 @@
 import { capas, verificarAdmin } from './api/capas.js';
 import { isbn } from './api/isbn.js';
 import { avisosEnviar, enviarLembretesPendentes } from './api/avisos.js';
-import { mpDisponivel, mpAssinar, mpNotificacao, conferirAssinaturasMp } from './api/mp.js';
+import { mpDisponivel, mpReservar, mpAssinar, mpTrocarCartao, mpCancelar, mpNotificacao, conferirAssinaturasMp } from './api/mp.js';
 import { videos } from './api/videos.js';
 import { feed } from './api/feed.js';
 import { acervoLink, acervoArquivo, acervoArquivos } from './api/acervo.js';
 import { miniatura } from './api/miniatura.js';
 import { json } from './api/resposta.js';
 
-const VERSAO = '1.21.0';
+const VERSAO = '1.22.0';
 
 async function verificarSegredoBuscas(request, env) {
   if (!env.BUSCAS_SEGREDO || !env.SUPABASE_URL || !env.SUPABASE_CHAVE_PUBLICA) return 'não';
@@ -52,6 +52,9 @@ async function diagnostico(request, env) {
     mp_token_producao: env.MP_ACCESS_TOKEN ? 'presente' : 'ausente',
     mp_webhook_teste: env.MP_WEBHOOK_SEGREDO_TESTE ? 'presente' : 'ausente',
     mp_webhook_producao: env.MP_WEBHOOK_SEGREDO ? 'presente' : 'ausente',
+    mp_public_key_teste: env.MP_PUBLIC_KEY_TESTE ? 'presente' : 'ausente',
+    mp_public_key_producao: env.MP_PUBLIC_KEY ? 'presente' : 'ausente',
+    mp_email_comprador_teste: env.MP_EMAIL_COMPRADOR_TESTE ? 'presente' : 'ausente',
     nomes_no_env: Object.keys(env).sort(),
   });
 }
@@ -83,7 +86,10 @@ export default {
     if (url.pathname.startsWith('/api/mp/')) {
       try {
         if (url.pathname === '/api/mp/disponivel') return await mpDisponivel(request, env);
+        if (url.pathname === '/api/mp/reservar') return await mpReservar(request, env);
         if (url.pathname === '/api/mp/assinar') return await mpAssinar(request, env);
+        if (url.pathname === '/api/mp/trocar-cartao') return await mpTrocarCartao(request, env);
+        if (url.pathname === '/api/mp/cancelar') return await mpCancelar(request, env);
         if (url.pathname === '/api/mp/notificacao') return await mpNotificacao(request, env, ctx);
         return json({ erro: 'Não encontrado.' }, 404);
       } catch (e) {

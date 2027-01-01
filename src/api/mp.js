@@ -1,18 +1,24 @@
-// Integração de assinaturas com a API do Mercado Pago (revisão 77, migração 0035).
+// Integração de assinaturas com a API do Mercado Pago — Checkout Transparente (revisão 78, migração 0035).
 // Nunca registra token, e-mail, nome, cartão ou corpo completo das respostas no log; só ids e status.
 import { json } from './resposta.js';
 
 const MP_API = 'https://api.mercadopago.com';
 const TIMEOUT_MS = 10000;
-const HOSTS_CHECKOUT = new Set([
-  'www.mercadopago.com.br',
-  'mercadopago.com.br',
-  'sandbox.mercadopago.com.br',
-]);
 const BACK_URL_PADRAO = 'https://eternos-leitores.clube-eternosleitores.workers.dev/assinatura-obrigado';
 
 function tokenDoAmbiente(env, ambiente) {
   return ambiente === 'teste' ? (env.MP_ACCESS_TOKEN_TESTE || '') : (env.MP_ACCESS_TOKEN || '');
+}
+
+function publicKeyDoAmbiente(env, ambiente) {
+  return ambiente === 'teste' ? (env.MP_PUBLIC_KEY_TESTE || '') : (env.MP_PUBLIC_KEY || '');
+}
+
+function ambienteConfigurado(env, ambiente) {
+  if (!env.MP_SEGREDO) return false;
+  if (!tokenDoAmbiente(env, ambiente) || !publicKeyDoAmbiente(env, ambiente)) return false;
+  if (ambiente === 'teste' && !String(env.MP_EMAIL_COMPRADOR_TESTE || '').trim()) return false;
+  return true;
 }
 
 function dataBrasilia(iso) {
@@ -22,18 +28,9 @@ function dataBrasilia(iso) {
   return d.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 }
 
-function emailValido(e) {
-  const s = String(e || '').trim();
-  return s.length >= 5 && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
-}
-
-function urlCheckoutPermitida(raw) {
-  try {
-    const u = new URL(String(raw || ''));
-    return u.protocol === 'https:' && HOSTS_CHECKOUT.has(u.hostname);
-  } catch {
-    return false;
-  }
+function cardTokenValido(t) {
+  const s = String(t || '').trim();
+  return s.length >= 10 && s.length <= 256 && /^[A-Za-z0-9_-]+$/.test(s);
 }
 
 function hexParaBytes(hex) {
@@ -84,7 +81,7 @@ async function mpGet(path, token) {
   return resp.json().catch(() => null);
 }
 
-// GET /api/mp/disponivel — diz se a conta atual usa a API nova (token do ambiente presente).
+// GET /api/mp/disponivel — diz se a conta atual tem o ambiente completo configurado no Worker.
 export async function mpDisponivel(request, env) {
   if (request.method !== 'GET') return json({ erro: 'Método não permitido.' }, 405, { Allow: 'GET' });
   const auth = request.headers.get('Authorization') || '';
@@ -100,22 +97,16 @@ export async function mpDisponivel(request, env) {
   const rows = await resp.json().catch(() => []);
   if (!Array.isArray(rows) || rows.length === 0) return json({ api: false }, 200);
   const amb = rows[0].conta_teste === true ? 'teste' : 'producao';
-  const disponivel = Boolean(tokenDoAmbiente(env, amb) && env.MP_SEGREDO);
-  return json({ api: disponivel }, 200);
+  const ok = ambienteConfigurado(env, amb);
+  return json(ok ? { api: true, public_key: publicKeyDoAmbiente(env, amb) } : { api: false }, 200);
 }
 
-// POST /api/mp/assinar — reserva vaga, cria preapproval no Mercado Pago e devolve init_point.
-export async function mpAssinar(request, env) {
+// POST /api/mp/reservar — reserva a vaga (ou devolve a reserva viva) e informa public_key do ambiente.
+export async function mpReservar(request, env) {
   if (request.method !== 'POST') return json({ erro: 'Método não permitido.' }, 405, { Allow: 'POST' });
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) return json({ erro: 'nao_autorizado' }, 401);
-  if (!env.MP_SEGREDO) return json({ erro: 'indisponivel' }, 503);
 
-  const body = await request.json().catch(() => ({}));
-  const emailMp = String((body && body.email_mp) || '').trim();
-  if (!emailValido(emailMp)) return json({ erro: 'email_invalido' }, 400);
-
-  // (a) Reserva a vaga no banco
   const resReserva = await rpcSupabase(env, 'reservar_assinatura', {}, auth);
   if (!resReserva.ok) {
     const msg = String((resReserva.data && resReserva.data.message) || '');
@@ -126,24 +117,73 @@ export async function mpAssinar(request, env) {
   const reserva = Array.isArray(resReserva.data) ? resReserva.data[0] : null;
   if (!reserva || !reserva.assinatura_id) return json({ erro: 'indisponivel' }, 502);
 
-  const token = tokenDoAmbiente(env, reserva.ambiente);
-  if (!token) return json({ erro: 'indisponivel' }, 503);
+  if (!ambienteConfigurado(env, reserva.ambiente)) {
+    return json({ erro: 'indisponivel' }, 503);
+  }
 
-  const ref = `el-${reserva.assinatura_id}`;
-  const valor = Number(reserva.valor);
+  return json({
+    assinatura_id: reserva.assinatura_id,
+    valor: Number(reserva.valor),
+    lote: Number(reserva.lote),
+    public_key: publicKeyDoAmbiente(env, reserva.ambiente),
+  }, 200);
+}
 
-  // (b) Cria assinatura sem plano no Mercado Pago (sem notification_url no corpo; configurado no painel MP)
+// POST /api/mp/assinar — recebe { assinatura_id, card_token_id } e cria assinatura já autorizada no MP.
+export async function mpAssinar(request, env) {
+  if (request.method !== 'POST') return json({ erro: 'Método não permitido.' }, 405, { Allow: 'POST' });
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) return json({ erro: 'nao_autorizado' }, 401);
+  if (!env.MP_SEGREDO) return json({ erro: 'indisponivel' }, 503);
+
+  const body = await request.json().catch(() => ({}));
+  const assinaturaId = Number(body && body.assinatura_id);
+  const cardTokenId = String((body && body.card_token_id) || '').trim();
+  if (!Number.isInteger(assinaturaId) || assinaturaId <= 0) {
+    return json({ erro: 'indisponivel' }, 400);
+  }
+  if (!cardTokenValido(cardTokenId)) {
+    return json({ erro: 'cartao' }, 400);
+  }
+
+  // (a) Trava a tentativa no banco e busca valor/ambiente/e-mail/tentativa da própria pessoa.
+  const resIni = await rpcSupabase(env, 'iniciar_pagamento', { p_assinatura: assinaturaId }, auth);
+  if (!resIni.ok) {
+    const msg = String((resIni.data && resIni.data.message) || '');
+    if (msg.indexOf('reserva_vencida') !== -1) return json({ erro: 'reserva_vencida' }, 409);
+    if (msg.indexOf('em_andamento') !== -1) return json({ erro: 'em_andamento' }, 409);
+    return json({ erro: 'indisponivel' }, 400);
+  }
+  const ini = Array.isArray(resIni.data) ? resIni.data[0] : null;
+  if (!ini) return json({ erro: 'indisponivel' }, 502);
+
+  const ambiente = String(ini.ambiente || '');
+  const token = tokenDoAmbiente(env, ambiente);
+  const emailPagador = ambiente === 'teste'
+    ? String(env.MP_EMAIL_COMPRADOR_TESTE || '').trim()
+    : String(ini.email || '').trim();
+  const valor = Number(ini.valor);
+  const tentativa = Number(ini.tentativa || 1);
+  if (!token || !emailPagador || !Number.isFinite(valor) || valor <= 0) {
+    await rpcSupabase(env, 'pagamento_recusado', { p_segredo: env.MP_SEGREDO, p_assinatura: assinaturaId });
+    return json({ erro: 'indisponivel' }, 503);
+  }
+
+  const ref = `el-${assinaturaId}`;
+
+  // (b) Cria assinatura já autorizada com o card_token_id do formulário transparente.
   const mpResp = await fetch(`${MP_API}/preapproval`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
-      'X-Idempotency-Key': ref,
+      'X-Idempotency-Key': `${ref}-${tentativa}`,
     },
     body: JSON.stringify({
       reason: 'Eterno Leitor · Clube Eternos Leitores',
       external_reference: ref,
-      payer_email: emailMp,
+      payer_email: emailPagador,
+      card_token_id: cardTokenId,
       back_url: BACK_URL_PADRAO,
       auto_recurring: {
         frequency: 1,
@@ -151,24 +191,31 @@ export async function mpAssinar(request, env) {
         transaction_amount: valor,
         currency_id: 'BRL',
       },
-      status: 'pending',
+      status: 'authorized',
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
+
   if (!mpResp.ok) {
-    console.error(JSON.stringify({ mp_preapproval_create: mpResp.status, ref }));
-    return json({ erro: 'indisponivel' }, 502);
-  }
-  const pre = await mpResp.json().catch(() => null);
-  if (!pre || !pre.id || !urlCheckoutPermitida(pre.init_point)) {
-    console.error(JSON.stringify({ mp_preapproval_invalido: true, ref }));
+    console.error(JSON.stringify({ mp_preapproval_create: mpResp.status, ref, tentativa }));
+    await rpcSupabase(env, 'pagamento_recusado', { p_segredo: env.MP_SEGREDO, p_assinatura: assinaturaId });
+    if (mpResp.status >= 400 && mpResp.status < 500 && mpResp.status !== 401 && mpResp.status !== 403 && mpResp.status !== 429) {
+      return json({ erro: 'cartao' }, 400);
+    }
     return json({ erro: 'indisponivel' }, 502);
   }
 
-  // (c) Vincula preapproval_id à reserva
+  const pre = await mpResp.json().catch(() => null);
+  if (!pre || !pre.id) {
+    console.error(JSON.stringify({ mp_preapproval_invalido: true, ref, tentativa }));
+    await rpcSupabase(env, 'pagamento_recusado', { p_segredo: env.MP_SEGREDO, p_assinatura: assinaturaId });
+    return json({ erro: 'indisponivel' }, 502);
+  }
+
+  // (c) Vincula preapproval_id e grava o status inicial retornado pelo Mercado Pago.
   const resVinc = await rpcSupabase(env, 'vincular_preapproval', {
     p_segredo: env.MP_SEGREDO,
-    p_assinatura: reserva.assinatura_id,
+    p_assinatura: assinaturaId,
     p_preapproval: String(pre.id),
   });
   if (!resVinc.ok) {
@@ -176,8 +223,113 @@ export async function mpAssinar(request, env) {
     return json({ erro: 'indisponivel' }, 502);
   }
 
-  console.log(JSON.stringify({ mp_criada: pre.id, amb: reserva.ambiente, lote: reserva.lote }));
-  return json({ url: pre.init_point }, 200);
+  if (pre.status) {
+    await rpcSupabase(env, 'atualizar_assinatura_mp', {
+      p_segredo: env.MP_SEGREDO,
+      p_preapproval: String(pre.id),
+      p_status: String(pre.status),
+      p_proxima: dataBrasilia(pre.next_payment_date),
+      p_referencia: pre.external_reference || ref,
+    });
+  }
+
+  console.log(JSON.stringify({ mp_criada: pre.id, status: pre.status || '', amb: ambiente }));
+  return json({ ok: true }, 200);
+}
+
+// POST /api/mp/trocar-cartao — troca o cartão da assinatura ativa/pendente/recusada da própria pessoa.
+export async function mpTrocarCartao(request, env) {
+  if (request.method !== 'POST') return json({ erro: 'Método não permitido.' }, 405, { Allow: 'POST' });
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) return json({ erro: 'nao_autorizado' }, 401);
+  if (!env.MP_SEGREDO) return json({ erro: 'indisponivel' }, 503);
+
+  const body = await request.json().catch(() => ({}));
+  const cardTokenId = String((body && body.card_token_id) || '').trim();
+  if (!cardTokenValido(cardTokenId)) return json({ erro: 'cartao' }, 400);
+
+  const resPre = await rpcSupabase(env, 'minha_preapproval', {}, auth);
+  if (!resPre.ok || !Array.isArray(resPre.data) || resPre.data.length === 0) {
+    return json({ erro: 'nao_encontrada' }, 404);
+  }
+  const minha = resPre.data[0];
+  const token = tokenDoAmbiente(env, minha.ambiente);
+  if (!token || !minha.preapproval_id) return json({ erro: 'indisponivel' }, 503);
+
+  const mpResp = await fetch(`${MP_API}/preapproval/${encodeURIComponent(minha.preapproval_id)}`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ card_token_id: cardTokenId }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+
+  if (!mpResp.ok) {
+    console.error(JSON.stringify({ mp_trocar_cartao: mpResp.status, pre: minha.preapproval_id }));
+    if (mpResp.status >= 400 && mpResp.status < 500 && mpResp.status !== 401 && mpResp.status !== 403 && mpResp.status !== 429) {
+      return json({ erro: 'cartao' }, 400);
+    }
+    return json({ erro: 'indisponivel' }, 502);
+  }
+
+  const pre = await mpGet(`/preapproval/${encodeURIComponent(minha.preapproval_id)}`, token);
+  if (pre && pre.status) {
+    await rpcSupabase(env, 'atualizar_assinatura_mp', {
+      p_segredo: env.MP_SEGREDO,
+      p_preapproval: String(minha.preapproval_id),
+      p_status: String(pre.status),
+      p_proxima: dataBrasilia(pre.next_payment_date),
+      p_referencia: pre.external_reference || null,
+    });
+  }
+
+  console.log(JSON.stringify({ mp_cartao_trocado: minha.preapproval_id, status: (pre && pre.status) || '' }));
+  return json({ ok: true }, 200);
+}
+
+// POST /api/mp/cancelar — cancela a assinatura da própria pessoa no Mercado Pago.
+export async function mpCancelar(request, env) {
+  if (request.method !== 'POST') return json({ erro: 'Método não permitido.' }, 405, { Allow: 'POST' });
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) return json({ erro: 'nao_autorizado' }, 401);
+  if (!env.MP_SEGREDO) return json({ erro: 'indisponivel' }, 503);
+
+  const resPre = await rpcSupabase(env, 'minha_preapproval', {}, auth);
+  if (!resPre.ok || !Array.isArray(resPre.data) || resPre.data.length === 0) {
+    return json({ erro: 'nao_encontrada' }, 404);
+  }
+  const minha = resPre.data[0];
+  const token = tokenDoAmbiente(env, minha.ambiente);
+  if (!token || !minha.preapproval_id) return json({ erro: 'indisponivel' }, 503);
+
+  const mpResp = await fetch(`${MP_API}/preapproval/${encodeURIComponent(minha.preapproval_id)}`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ status: 'cancelled' }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+
+  if (!mpResp.ok) {
+    console.error(JSON.stringify({ mp_cancelar: mpResp.status, pre: minha.preapproval_id }));
+    return json({ erro: 'indisponivel' }, 502);
+  }
+
+  const pre = await mpGet(`/preapproval/${encodeURIComponent(minha.preapproval_id)}`, token);
+  await rpcSupabase(env, 'atualizar_assinatura_mp', {
+    p_segredo: env.MP_SEGREDO,
+    p_preapproval: String(minha.preapproval_id),
+    p_status: (pre && pre.status) ? String(pre.status) : 'cancelled',
+    p_proxima: pre ? dataBrasilia(pre.next_payment_date) : null,
+    p_referencia: (pre && pre.external_reference) || null,
+  });
+
+  console.log(JSON.stringify({ mp_cancelada: minha.preapproval_id }));
+  return json({ ok: true }, 200);
 }
 
 async function processarPreapproval(env, preapprovalId, ambienteHint) {
