@@ -1,14 +1,15 @@
 import { capas, verificarAdmin } from './api/capas.js';
 import { isbn } from './api/isbn.js';
 import { avisosEnviar, enviarLembretesPendentes } from './api/avisos.js';
-import { mpDisponivel, mpReservar, mpAssinar, mpTrocarCartao, mpCancelar, mpConferir, mpNotificacao, conferirAssinaturasMp } from './api/mp.js';
+import { avisosAdminAgora, processarAvisosAdmin } from './api/avisos-admin.js';
+import { mpDisponivel, mpReservar, mpAssinar, mpTrocarCartao, mpCancelar, mpConferir, mpMinhaConferencia, mpDesistir, mpNotificacao, conferirPendentesMp, conferirAssinaturasMp } from './api/mp.js';
 import { videos } from './api/videos.js';
 import { feed } from './api/feed.js';
 import { acervoLink, acervoArquivo, acervoArquivos } from './api/acervo.js';
 import { miniatura } from './api/miniatura.js';
 import { json } from './api/resposta.js';
 
-const VERSAO = '1.23.0';
+const VERSAO = '1.24.0';
 
 async function verificarSegredoBuscas(request, env) {
   if (!env.BUSCAS_SEGREDO || !env.SUPABASE_URL || !env.SUPABASE_CHAVE_PUBLICA) return 'não';
@@ -55,6 +56,7 @@ async function diagnostico(request, env) {
     mp_public_key_teste: env.MP_PUBLIC_KEY_TESTE ? 'presente' : 'ausente',
     mp_public_key_producao: env.MP_PUBLIC_KEY ? 'presente' : 'ausente',
     mp_email_comprador_teste: env.MP_EMAIL_COMPRADOR_TESTE ? 'presente' : 'ausente',
+    resend_api_key: env.RESEND_API_KEY ? 'presente' : 'ausente',
     nomes_no_env: Object.keys(env).sort(),
   });
 }
@@ -90,12 +92,22 @@ export default {
         if (url.pathname === '/api/mp/assinar') return await mpAssinar(request, env);
         if (url.pathname === '/api/mp/trocar-cartao') return await mpTrocarCartao(request, env);
         if (url.pathname === '/api/mp/cancelar') return await mpCancelar(request, env);
-        if (url.pathname === '/api/mp/conferir') return await mpConferir(request, env);
+        if (url.pathname === '/api/mp/conferir') return await mpConferir(request, env, ctx);
+        if (url.pathname === '/api/mp/minha-conferencia') return await mpMinhaConferencia(request, env, ctx);
+        if (url.pathname === '/api/mp/desistir') return await mpDesistir(request, env, ctx);
         if (url.pathname === '/api/mp/notificacao') return await mpNotificacao(request, env, ctx);
         return json({ erro: 'Não encontrado.' }, 404);
       } catch (e) {
         console.error(url.pathname, e && (e.stack || e.message));
         return json({ erro: 'Falha no Mercado Pago.' }, 502);
+      }
+    }
+    if (url.pathname === '/api/avisos-admin/agora') {
+      try {
+        return await avisosAdminAgora(request, env, ctx);
+      } catch (e) {
+        console.error(url.pathname, e && (e.stack || e.message));
+        return json({ ok: false }, 502);
       }
     }
     if (url.pathname === '/api/avisos/enviar') {
@@ -121,8 +133,12 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
+    if (controller && controller.cron === '*/5 * * * *') {
+      ctx.waitUntil(conferirPendentesMp(env, 'cron'));
+      return;
+    }
     if (controller && controller.cron === '*/10 12-13 * * *') {
-      ctx.waitUntil(enviarLembretesPendentes(env));
+      ctx.waitUntil(enviarLembretesPendentes(env).then(() => processarAvisosAdmin(env)));
       return;
     }
     if (controller && controller.cron === '0 11 * * *') {

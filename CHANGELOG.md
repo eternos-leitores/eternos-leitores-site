@@ -1,5 +1,29 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.24.0] - 2027-01-01
+
+### Adicionado (revisões 81 e 82 juntas)
+- **Avisos para a administração** (`src/api/avisos-admin.js`, `src/api/avisos.js`, `src/worker.js`, `public/js/nucleo/sessao.js`, Parte 3.36, revisão 81):
+  - Envio de e-mail ao clube (`clube.eternosleitores@gmail.com`) via **Resend** (sem nome, apelido, origem nem e-mail de ninguém) e **Web Push** aos aparelhos das contas admin (com nome e apelido) para: nova inscrição, primeiro pagamento aprovado, assinatura cancelada, cobrança recusada e desistência com devolução (prefixo `[Teste] ` para contas de teste).
+  - Nova rota `POST /api/avisos-admin/agora` (disparada ao concluir as boas-vindas, máx. 1x/min por pessoa) e processamento automático após webhooks, conferências, desistência e crons.
+- **Desistência em 7 dias com devolução integral** (`src/api/mp.js`, `src/worker.js`, `public/perfil.html`, `public/js/modulos/perfil.js`, Parte 3.35, item 9, revisão 82):
+  - Nova rota `POST /api/mp/desistir`: cancela a assinatura se ainda não estiver `cancelled`, pede devolução integral (`POST /v1/payments/<payment_id>/refunds` com `X-Idempotency-Key: el-desiste-<assinatura_id>`) e conclui no banco (`rpc('concluir_desistencia')`: selo e marca de fundador saem na hora, status `devolvida`).
+  - No Perfil, botão *"Desistir e receber o valor de volta"* (uma vez por pessoa, também se já cancelou dentro dos 7 dias) e exibição de *"Assinatura cancelada com devolução."*
+- **Remover inscrito no painel** (`public/admin/inscritos.html`, `public/js/modulos/painel/inscritos.js`, Parte 3.10, revisão 82):
+  - Botão *"Remover inscrito"* apenas para membros comuns sem assinatura em andamento (nunca própria conta, admin ou master), com escolha obrigatória do motivo (`Conta sem uso`, `Comportamento inadequado`, `Outro`) e bloqueio opcional do e-mail (apenas hash).
+  - Tela de entrada trata erro `email_bloqueado` exibindo *"Não foi possível concluir a inscrição com este e-mail."*
+- **Conferência automática das assinaturas pendentes** (`src/api/mp.js`, `src/worker.js`, `wrangler.jsonc`, `public/js/assinatura-obrigado.js`, `public/js/modulos/perfil.js`, Parte 3.35, itens 5, 6 e 7, revisão 82):
+  - Nova rota `POST /api/mp/minha-conferencia`: chamada ao abrir `/assinatura-obrigado` e a cada 60 s (até 10x) enquanto pendente, e uma vez ao abrir `/perfil` se pendente.
+  - Novo cron `"*/5 * * * *"` (4 crons no total) chamando `rpc('pendentes_para_conferir', { p_origem: 'cron' })` para pendentes das últimas 48h.
+  - Fallback seguro no webhook `POST /api/mp/notificacao`: chaves verificadas só quando preenchidas; se `x-signature` falhar, estiver ausente ou `ts` expirar, responde `401`, registra apenas `aviso_mp_recusado` + tipo, e dispara `conferirPendentesMp(env, 'aviso')` sem usar nenhum dado do aviso (máx. 1x/min).
+- **Migrações `0037_avisos_para_admin.sql` e `0038_desistencia_remover_conferir.sql`** e testes `teste_avisos_para_admin_local.sql` (5 ERROR) e `teste_desistencia_remover_local.sql` (7 ERROR).
+
+### Alterado
+- **Botões de selo em Inscritos conforme assinatura** (`public/admin/inscritos.html`, `public/js/modulos/painel/inscritos.js`, Parte 3.10, revisão 81): com assinatura em andamento, só *"Conferir no Mercado Pago"*; sem assinatura e com selo válido, *"Renovar selo"* e *"Tirar selo"*; sem assinatura e sem selo, *"Liberar selo"*. Coluna *Assinatura* exibe também *"Devolvida"*.
+- **Termo do clube versão 10** (`public/termo.html`, Parte 3.18, revisão 82): acrescentada a frase sobre remoção de contas pela administração.
+- **`/conheca`** (`public/conheca.html`, revisão 82): resposta de *"Posso cancelar a assinatura?"* atualizada para incluir a desistência com devolução em até 7 dias.
+- **Diagnóstico** (`/api/diagnostico`): inclui presença de `resend_api_key`.
+
 ## [1.23.0] - 2027-01-01
 
 ### Adicionado

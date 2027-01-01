@@ -1,6 +1,7 @@
 // Integração de assinaturas com a API do Mercado Pago — Checkout Transparente (revisão 78, migração 0035).
 // Nunca registra token, e-mail, nome, cartão ou corpo completo das respostas no log; só ids e status.
 import { json } from './resposta.js';
+import { processarAvisosAdmin } from './avisos-admin.js';
 
 const MP_API = 'https://api.mercadopago.com';
 const TIMEOUT_MS = 10000;
@@ -421,7 +422,107 @@ async function processarPayment(env, paymentId, ambienteHint) {
   console.log(JSON.stringify({ mp_sync_pay: paymentId, status: pay.status }));
 }
 
-// POST /api/mp/notificacao — Webhook oficial do Mercado Pago
+async function sincronizarAssinatura(env, preapprovalId, ambiente) {
+  const token = tokenDoAmbiente(env, ambiente);
+  if (!token || !preapprovalId) return;
+  await processarPreapproval(env, preapprovalId, ambiente);
+  const busca = await mpGet(`/authorized_payments/search?preapproval_id=${encodeURIComponent(preapprovalId)}`, token);
+  const lista = busca && Array.isArray(busca.results) ? busca.results : [];
+  for (const ap of lista.slice(0, 5)) {
+    if (ap && ap.id) await processarAuthorizedPayment(env, String(ap.id), ambiente);
+  }
+}
+
+// POST /api/mp/minha-conferencia — pessoa com assinatura pendente confere a própria assinatura (máx 1x/min).
+export async function mpMinhaConferencia(request, env, ctx) {
+  if (request.method !== 'POST') return json({ erro: 'Método não permitido.' }, 405, { Allow: 'POST' });
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) return json({ erro: 'nao_autorizado' }, 401);
+  if (!env.MP_SEGREDO) return json({ erro: 'indisponivel' }, 503);
+
+  const res = await rpcSupabase(env, 'conferir_minha_assinatura', {}, auth);
+  if (!res.ok) return json({ erro: 'indisponivel' }, 400);
+  const row = Array.isArray(res.data) && res.data.length > 0 ? res.data[0] : null;
+  if (!row || !row.preapproval_id) return json({ ok: true, conferida: false }, 200);
+
+  await sincronizarAssinatura(env, row.preapproval_id, row.ambiente);
+  if (ctx && ctx.waitUntil) ctx.waitUntil(processarAvisosAdmin(env));
+  else await processarAvisosAdmin(env);
+  return json({ ok: true, conferida: true }, 200);
+}
+
+// POST /api/mp/desistir — desistência em até 7 dias com cancelamento + devolução integral (revisão 82).
+export async function mpDesistir(request, env, ctx) {
+  if (request.method !== 'POST') return json({ erro: 'Método não permitido.' }, 405, { Allow: 'POST' });
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) return json({ erro: 'nao_autorizado' }, 401);
+  if (!env.MP_SEGREDO) return json({ erro: 'indisponivel' }, 503);
+
+  const resIni = await rpcSupabase(env, 'iniciar_desistencia', {}, auth);
+  if (!resIni.ok) {
+    const msg = String((resIni.data && resIni.data.message) || '');
+    if (msg.indexOf('fora_do_prazo') !== -1) return json({ erro: 'fora_do_prazo' }, 403);
+    if (msg.indexOf('em_andamento') !== -1) return json({ erro: 'em_andamento' }, 409);
+    return json({ erro: 'indisponivel' }, 400);
+  }
+  const d = Array.isArray(resIni.data) && resIni.data.length > 0 ? resIni.data[0] : null;
+  if (!d || !d.assinatura_id || !d.preapproval_id || !d.payment_id) {
+    return json({ erro: 'indisponivel' }, 502);
+  }
+
+  const token = tokenDoAmbiente(env, d.ambiente);
+  if (!token) {
+    await rpcSupabase(env, 'desistencia_falhou', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
+    return json({ erro: 'indisponivel' }, 503);
+  }
+
+  // (b) Cancela a assinatura se ainda não estiver cancelled
+  const preAtual = await mpGet(`/preapproval/${encodeURIComponent(d.preapproval_id)}`, token);
+  if (!preAtual) {
+    await rpcSupabase(env, 'desistencia_falhou', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
+    return json({ erro: 'indisponivel' }, 502);
+  }
+  if (preAtual.status !== 'cancelled') {
+    const cancelResp = await fetch(`${MP_API}/preapproval/${encodeURIComponent(d.preapproval_id)}`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'cancelled' }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!cancelResp.ok) {
+      console.error(JSON.stringify({ mp_desistir_cancel: cancelResp.status, ass: d.assinatura_id }));
+      await rpcSupabase(env, 'desistencia_falhou', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
+      return json({ erro: 'indisponivel' }, 502);
+    }
+  }
+
+  // (c) Pede devolução integral do primeiro pagamento aprovado
+  const refResp = await fetch(`${MP_API}/v1/payments/${encodeURIComponent(d.payment_id)}/refunds`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      'X-Idempotency-Key': `el-desiste-${d.assinatura_id}`,
+    },
+    body: '{}',
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!refResp.ok) {
+    console.error(JSON.stringify({ mp_desistir_refund: refResp.status, pay: d.payment_id, ass: d.assinatura_id }));
+    await rpcSupabase(env, 'desistencia_falhou', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
+    return json({ erro: 'indisponivel' }, 502);
+  }
+
+  // (d) Conclui no banco (selo sai, fundador sai, status 'devolvida')
+  await rpcSupabase(env, 'concluir_desistencia', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
+  console.log(JSON.stringify({ mp_desistencia_ok: d.assinatura_id, pay: d.payment_id }));
+  if (ctx && ctx.waitUntil) ctx.waitUntil(processarAvisosAdmin(env));
+  else await processarAvisosAdmin(env);
+
+  return json({ ok: true }, 200);
+}
+
+// POST /api/mp/notificacao — Webhook oficial do Mercado Pago (revisão 82: fallback seguro se x-signature falhar).
 export async function mpNotificacao(request, env, ctx) {
   if (request.method !== 'POST') return json({ erro: 'Método não permitido.' }, 405, { Allow: 'POST' });
 
@@ -430,6 +531,17 @@ export async function mpNotificacao(request, env, ctx) {
   const reqUrl = new URL(request.url);
   const dataIdRaw = reqUrl.searchParams.get('data.id') || reqUrl.searchParams.get('id') || '';
   const dataIdLower = dataIdRaw.toLowerCase();
+  const body = await request.json().catch(() => ({}));
+  const tipo = String((body && body.type) || reqUrl.searchParams.get('type') || reqUrl.searchParams.get('topic') || '');
+
+  const dispararFallback = (motivo) => {
+    console.log(JSON.stringify({ aviso_mp_recusado: motivo, type: tipo }));
+    if (env.MP_SEGREDO) {
+      const trabFallback = conferirPendentesMp(env, 'aviso');
+      if (ctx && ctx.waitUntil) ctx.waitUntil(trabFallback);
+    }
+    return json({ erro: 'assinatura_invalida' }, 401);
+  };
 
   let ts = '';
   let v1 = '';
@@ -439,29 +551,27 @@ export async function mpNotificacao(request, env, ctx) {
     if (k === 'v1') v1 = v || '';
   });
   if (!ts || !v1 || !dataIdLower || !xReqId) {
-    return json({ erro: 'assinatura_invalida' }, 401);
+    return dispararFallback('sem cabeçalho');
   }
 
-  // Rejeita timestamps com mais de 10 minutos (aceita segundos ou milissegundos)
+  // Rejeita timestamps com mais de 10 minutos (em segundos)
   const tsNum = Number(ts);
   const tsSeg = tsNum > 1e12 ? Math.floor(tsNum / 1000) : tsNum;
   const agoraSeg = Math.floor(Date.now() / 1000);
   if (!Number.isFinite(tsSeg) || Math.abs(agoraSeg - tsSeg) > 600) {
-    return json({ erro: 'ts_expirado' }, 401);
+    return dispararFallback('ts');
   }
 
   const manifest = `id:${dataIdLower};request-id:${xReqId};ts:${ts};`;
   let ambiente = '';
-  if (await verificarAssinaturaWebhook(manifest, v1, env.MP_WEBHOOK_SEGREDO)) {
+  if (env.MP_WEBHOOK_SEGREDO && await verificarAssinaturaWebhook(manifest, v1, env.MP_WEBHOOK_SEGREDO)) {
     ambiente = 'producao';
-  } else if (await verificarAssinaturaWebhook(manifest, v1, env.MP_WEBHOOK_SEGREDO_TESTE)) {
+  } else if (env.MP_WEBHOOK_SEGREDO_TESTE && await verificarAssinaturaWebhook(manifest, v1, env.MP_WEBHOOK_SEGREDO_TESTE)) {
     ambiente = 'teste';
   } else {
-    return json({ erro: 'assinatura_invalida' }, 401);
+    return dispararFallback('assinatura');
   }
 
-  const body = await request.json().catch(() => ({}));
-  const tipo = String((body && body.type) || reqUrl.searchParams.get('type') || reqUrl.searchParams.get('topic') || '');
   const idEvento = String((body && body.data && body.data.id) || dataIdRaw || '');
 
   const trabalho = (async () => {
@@ -473,6 +583,7 @@ export async function mpNotificacao(request, env, ctx) {
       } else if (tipo === 'payment' && idEvento) {
         await processarPayment(env, idEvento, ambiente);
       }
+      await processarAvisosAdmin(env);
     } catch (e) {
       console.error(JSON.stringify({ mp_webhook_erro: tipo, msg: e && e.message }));
     }
@@ -485,7 +596,7 @@ export async function mpNotificacao(request, env, ctx) {
 }
 
 // POST /api/mp/conferir — admin confere a assinatura de um inscrito direto no Mercado Pago (revisão 80).
-export async function mpConferir(request, env) {
+export async function mpConferir(request, env, ctx) {
   if (request.method !== 'POST') return json({ erro: 'Método não permitido.' }, 405, { Allow: 'POST' });
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) return json({ erro: 'nao_autorizado' }, 401);
@@ -505,36 +616,40 @@ export async function mpConferir(request, env) {
   const row = Array.isArray(resPre.data) && resPre.data.length > 0 ? resPre.data[0] : null;
   if (!row || !row.preapproval_id) return json({ erro: 'nao_encontrada' }, 404);
 
-  const token = tokenDoAmbiente(env, row.ambiente);
-  if (!token) return json({ erro: 'indisponivel' }, 503);
-
-  await processarPreapproval(env, row.preapproval_id, row.ambiente);
-  const busca = await mpGet(`/authorized_payments/search?preapproval_id=${encodeURIComponent(row.preapproval_id)}`, token);
-  const lista = busca && Array.isArray(busca.results) ? busca.results : [];
-  for (const ap of lista.slice(0, 5)) {
-    if (ap && ap.id) await processarAuthorizedPayment(env, String(ap.id), row.ambiente);
-  }
+  await sincronizarAssinatura(env, row.preapproval_id, row.ambiente);
+  if (ctx && ctx.waitUntil) ctx.waitUntil(processarAvisosAdmin(env));
+  else await processarAvisosAdmin(env);
 
   return json({ ok: true }, 200);
+}
+
+// Cron "*/5 * * * *" e fallback de webhook: confere até 6 pendentes das últimas 48h.
+export async function conferirPendentesMp(env, origem = 'cron') {
+  if (!env.MP_SEGREDO) return;
+  const res = await rpcSupabase(env, 'pendentes_para_conferir', { p_segredo: env.MP_SEGREDO, p_origem: origem });
+  if (!res.ok || !Array.isArray(res.data) || res.data.length === 0) return;
+  for (const row of res.data) {
+    try {
+      await sincronizarAssinatura(env, row.preapproval_id, row.ambiente);
+    } catch (e) {
+      console.error(JSON.stringify({ mp_pendente_erro: row.preapproval_id, msg: e && e.message }));
+    }
+  }
+  await processarAvisosAdmin(env);
 }
 
 // Cron diário ("0 11 * * *"): confere assinaturas pendentes/ativas/pausadas/recusadas
 export async function conferirAssinaturasMp(env) {
   if (!env.MP_SEGREDO) return;
   const res = await rpcSupabase(env, 'assinaturas_para_conferir', { p_segredo: env.MP_SEGREDO });
-  if (!res.ok || !Array.isArray(res.data)) return;
-  for (const row of res.data) {
-    try {
-      const token = tokenDoAmbiente(env, row.ambiente);
-      if (!token) continue;
-      await processarPreapproval(env, row.preapproval_id, row.ambiente);
-      const busca = await mpGet(`/authorized_payments/search?preapproval_id=${encodeURIComponent(row.preapproval_id)}`, token);
-      const lista = busca && Array.isArray(busca.results) ? busca.results : [];
-      for (const ap of lista.slice(0, 5)) {
-        if (ap && ap.id) await processarAuthorizedPayment(env, String(ap.id), row.ambiente);
+  if (res.ok && Array.isArray(res.data)) {
+    for (const row of res.data) {
+      try {
+        await sincronizarAssinatura(env, row.preapproval_id, row.ambiente);
+      } catch (e) {
+        console.error(JSON.stringify({ mp_cron_erro: row.preapproval_id, msg: e && e.message }));
       }
-    } catch (e) {
-      console.error(JSON.stringify({ mp_cron_erro: row.preapproval_id, msg: e && e.message }));
     }
   }
+  await processarAvisosAdmin(env);
 }

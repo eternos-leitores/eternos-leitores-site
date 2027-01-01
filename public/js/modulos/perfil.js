@@ -122,8 +122,26 @@
                 self.assinaturaStatusTexto = 'Próxima cobrança em ' + formatarDataBr(a.proxima_cobranca) + '.';
               } else if (a.status === 'pendente') {
                 self.assinaturaStatusTexto = 'Recebemos sua assinatura. Seu selo é liberado assim que o Mercado Pago aprovar o pagamento.';
+                if (!self._jaConferiuPendente) {
+                  self._jaConferiuPendente = true;
+                  EL.supabase.auth.getSession().then(function (sRes) {
+                    var tok = (sRes && sRes.data && sRes.data.session && sRes.data.session.access_token) || '';
+                    if (tok) {
+                      fetch('/api/mp/minha-conferencia', {
+                        method: 'POST',
+                        headers: { Authorization: 'Bearer ' + tok }
+                      }).then(function (mr) {
+                        if (mr.ok) {
+                          setTimeout(function () { self.carregarSelo(); }, 2000);
+                        }
+                      }).catch(function () {});
+                    }
+                  }).catch(function () {});
+                }
               } else if (a.status === 'cancelada' && a.pago_ate) {
                 self.assinaturaStatusTexto = 'Assinatura cancelada. Seu selo vale até ' + formatarDataBr(a.pago_ate) + '.';
+              } else if (a.status === 'devolvida') {
+                self.assinaturaStatusTexto = 'Assinatura cancelada com devolução.';
               } else if (a.status === 'recusada') {
                 self.assinaturaStatusTexto = 'O Mercado Pago não conseguiu cobrar sua assinatura. Toque em Trocar cartão para usar outro.';
               } else {
@@ -143,7 +161,19 @@
             self.assinaturaValor = 0;
             self.assinaturaStatusTexto = '';
           });
-          return Promise.all([pDisp, pSelo, pAssinatura]);
+          var pDesistencia = EL.supabase.rpc('minha_desistencia').then(function (rd) {
+            if (!rd.error && Array.isArray(rd.data) && rd.data.length > 0 && rd.data[0].disponivel === true) {
+              self.desistenciaDisponivel = true;
+              self.desistenciaValor = Number(rd.data[0].valor || 0);
+            } else {
+              self.desistenciaDisponivel = false;
+              self.desistenciaValor = 0;
+            }
+          }).catch(function () {
+            self.desistenciaDisponivel = false;
+            self.desistenciaValor = 0;
+          });
+          return Promise.all([pDisp, pSelo, pAssinatura, pDesistencia]);
         },
         semSeloValido: function () { return !this.temSeloValido; },
         assinaturaEmAndamento: function () {
@@ -536,6 +566,10 @@
         assinaturaOcupado: false,
         mostrandoTrocarCartao: false,
         confirmandoCancelamento: false,
+        desistenciaDisponivel: false,
+        desistenciaValor: 0,
+        confirmandoDesistencia: false,
+        _jaConferiuPendente: false,
         _brickPerfil: null,
         pushEstado: 'carregando',
         temAssinaturaMp: false,
@@ -557,14 +591,59 @@
         textoConfirmarCancelamento: function () {
           return 'Cancelar sua assinatura? Seu selo vale até ' + this._formatarDataExtenso(this.assinaturaPagoAte) + ' e não haverá novas cobranças.';
         },
+        mostrarBotaoDesistir: function () {
+          return Boolean(this.desistenciaDisponivel && !this.confirmandoDesistencia);
+        },
+        textoConfirmarDesistencia: function () {
+          var v = Number(this.desistenciaValor || 0);
+          var txt = 'R$ ' + v.toFixed(2).replace('.', ',');
+          return 'Desistir da assinatura? Você recebe de volta ' + txt + ' no cartão, e o selo sai agora.';
+        },
+        abrirConfirmarDesistencia: function () {
+          this.fecharTrocarCartao();
+          this.confirmandoCancelamento = false;
+          this.assinaturaMsg = '';
+          this.assinaturaErro = '';
+          this.confirmandoDesistencia = true;
+        },
+        confirmarDesistencia: function () {
+          var self = this;
+          self.assinaturaErro = '';
+          self.assinaturaMsg = '';
+          self.assinaturaOcupado = true;
+          EL.supabase.auth.getSession().then(function (sRes) {
+            var tok = (sRes && sRes.data && sRes.data.session && sRes.data.session.access_token) || '';
+            return fetch('/api/mp/desistir', {
+              method: 'POST',
+              headers: tok ? { Authorization: 'Bearer ' + tok } : {}
+            });
+          }).then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
+          }).then(function (res) {
+            self.assinaturaOcupado = false;
+            self.confirmandoDesistencia = false;
+            if (!res.ok || !res.data || !res.data.ok) {
+              self.assinaturaErro = 'Não deu para pedir a devolução agora. Tente de novo em instantes.';
+              return;
+            }
+            self.assinaturaMsg = 'Pronto. A devolução foi pedida ao Mercado Pago. O prazo para aparecer na fatura depende do banco do cartão.';
+            return self.carregarSelo();
+          }).catch(function () {
+            self.assinaturaOcupado = false;
+            self.confirmandoDesistencia = false;
+            self.assinaturaErro = 'Não deu para pedir a devolução agora. Tente de novo em instantes.';
+          });
+        },
         abrirConfirmarCancelamento: function () {
           this.fecharTrocarCartao();
+          this.confirmandoDesistencia = false;
           this.assinaturaMsg = '';
           this.assinaturaErro = '';
           this.confirmandoCancelamento = true;
         },
         manterAssinatura: function () {
           this.confirmandoCancelamento = false;
+          this.confirmandoDesistencia = false;
         },
         confirmarCancelarAssinatura: function () {
           var self = this;

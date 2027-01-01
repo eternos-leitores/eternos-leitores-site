@@ -348,6 +348,11 @@
 
         init: function () {
           var params = new URLSearchParams(window.location.search);
+          var hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+          var erroUrl = String(params.get('error_description') || hashParams.get('error_description') || params.get('error') || hashParams.get('error') || '');
+          if (erroUrl && erroUrl.toLowerCase().indexOf('email_bloqueado') !== -1) {
+            this.erro = 'Não foi possível concluir a inscrição com este e-mail.';
+          }
           this.volta = sanitizarVolta(params.get('volta'));
           if (params.get('depois') === 'assinar') {
             gravarDepoisAssinar();
@@ -414,7 +419,10 @@
           }).then(function (res) {
             self.carregando = false;
             if (res.error) {
-              self.erro = EL.traduzirErro(res.error);
+              var msgErr = String(res.error.message || '');
+              self.erro = msgErr.toLowerCase().indexOf('email_bloqueado') !== -1
+                ? 'Não foi possível concluir a inscrição com este e-mail.'
+                : EL.traduzirErro(res.error);
               return;
             }
             self.email = emailLimpo;
@@ -453,7 +461,10 @@
           }).then(function (res) {
             if (res.error) {
               self.carregando = false;
-              self.erro = EL.traduzirErro(res.error);
+              var msgOtp = String(res.error.message || '');
+              self.erro = msgOtp.toLowerCase().indexOf('email_bloqueado') !== -1
+                ? 'Não foi possível concluir a inscrição com este e-mail.'
+                : EL.traduzirErro(res.error);
               return;
             }
             return inicializar(true).then(function () {
@@ -513,6 +524,11 @@
 
         init: function () {
           var params = new URLSearchParams(window.location.search);
+          var hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+          var erroUrl = String(params.get('error_description') || hashParams.get('error_description') || params.get('error') || hashParams.get('error') || '');
+          if (erroUrl && erroUrl.toLowerCase().indexOf('email_bloqueado') !== -1) {
+            this.erro = 'Não foi possível concluir a inscrição com este e-mail.';
+          }
           this.volta = sanitizarVolta(params.get('volta'));
           var self = this;
           Promise.all([
@@ -643,6 +659,16 @@
             })
             .then(function (resM) {
               if (resM.error) throw resM.error;
+              // Dispara aviso de nova inscrição para a administração (revisão 81)
+              EL.supabase.auth.getSession().then(function (sRes) {
+                var tok = (sRes && sRes.data && sRes.data.session && sRes.data.session.access_token) || '';
+                if (tok) {
+                  fetch('/api/avisos-admin/agora', {
+                    method: 'POST',
+                    headers: { Authorization: 'Bearer ' + tok }
+                  }).catch(function () {});
+                }
+              }).catch(function () {});
               return inicializar(true);
             })
             .then(function () {

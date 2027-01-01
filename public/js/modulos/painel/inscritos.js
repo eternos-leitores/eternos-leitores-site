@@ -14,6 +14,9 @@
         buscaTexto: '',
         filtroOrigem: 'todos',
         salvandoTeste: false,
+        remocaoMotivo: '',
+        remocaoBloquear: false,
+        removendoInscrito: false,
         conferirCooldown: {},
         conferirMensagens: {},
         opcoesFiltro: [
@@ -105,7 +108,8 @@
               pendente: 'Pendente',
               pausada: 'Pendente',
               cancelada: 'Cancelada',
-              recusada: 'Pagamento recusado'
+              recusada: 'Pagamento recusado',
+              devolvida: 'Devolvida'
             };
             if (res[6] && !res[6].error && Array.isArray(res[6].data)) {
               res[6].data.forEach(function (a) {
@@ -134,6 +138,9 @@
               var nomeEx = m.nome || 'Sem nome';
               var ehTeste = Boolean(m.conta_teste);
               var assObj = mapaAss[m.id] || null;
+              var assStatus = assObj ? assObj.status : '';
+              var assEmAndamento = assStatus === 'pendente' || assStatus === 'ativa' || assStatus === 'pausada' || assStatus === 'recusada';
+              var podeRemover = m.id !== meuId && !ehAdmin && !ehMaster && !assEmAndamento;
               var msgMp = self.conferirMensagens[m.id] || '';
               var emCooldown = Boolean(self.conferirCooldown[m.id] && self.conferirCooldown[m.id] > Date.now());
               return {
@@ -161,9 +168,15 @@
                 gravacoesTexto: mapaGrav[m.id] === true ? 'Autoriza' : 'Não autoriza',
                 seloValido: seloValido,
                 seloTexto: seloTexto,
+                rotuloBotaoSelo: seloValido ? 'Renovar selo' : 'Liberar selo',
+                semAssinaturaEmAndamento: !assEmAndamento,
                 assinaturaTexto: assObj ? assObj.rotulo : '',
-                assinaturaStatus: assObj ? assObj.status : '',
-                temAssinatura: Boolean(assObj && assObj.status),
+                assinaturaStatus: assStatus,
+                temAssinatura: Boolean(assStatus),
+                podeRemover: podeRemover,
+                confirmandoRemocao: false,
+                naoConfirmandoRemocao: true,
+                confirmarRemocaoTexto: 'Remover ' + nomeEx + ' (' + emailMembro + ')? A conta e tudo o que a pessoa fez no site são apagados para sempre.',
                 mostrarBotaoConferirMp: !msgMp,
                 conferindoMpDesabilitado: emCooldown,
                 msgConferirMp: msgMp,
@@ -308,7 +321,10 @@
           }).then(function (res) {
             self.salvandoSelo = false;
             if (res.error) {
-              self.erro = EL.admin.traduzirErroBanco(res.error);
+              var msgS = String(res.error.message || '');
+              self.erro = msgS.indexOf('segue a assinatura') !== -1
+                ? 'O selo desta pessoa segue a assinatura do Mercado Pago.'
+                : EL.admin.traduzirErroBanco(res.error);
               return;
             }
             return self.carregarLista().then(function () {
@@ -330,7 +346,10 @@
           EL.supabase.rpc('tirar_selo', { p_membro_id: item.id }).then(function (res) {
             self.salvandoSelo = false;
             if (res.error) {
-              self.erro = EL.admin.traduzirErroBanco(res.error);
+              var msgT = String(res.error.message || '');
+              self.erro = msgT.indexOf('segue a assinatura') !== -1
+                ? 'O selo desta pessoa segue a assinatura do Mercado Pago.'
+                : EL.admin.traduzirErroBanco(res.error);
               return;
             }
             return self.carregarLista().then(function () {
@@ -423,6 +442,61 @@
             });
           }).catch(function () {
             definirMensagemTemporaria('Não deu para conferir agora. Tente de novo em instantes.');
+          });
+        },
+
+        remocaoDesabilitada: function () {
+          return this.removendoInscrito || !this.remocaoMotivo;
+        },
+
+        pedirConfirmacaoRemocao: function () {
+          var item = this.item;
+          if (!item) return;
+          this.remocaoMotivo = '';
+          this.remocaoBloquear = false;
+          this.inscritos.forEach(function (x) {
+            x.confirmandoRemocao = x.id === item.id;
+            x.naoConfirmandoRemocao = x.id !== item.id;
+          });
+          this.mensagem = '';
+          this.erro = '';
+        },
+
+        cancelarRemocao: function () {
+          this.remocaoMotivo = '';
+          this.remocaoBloquear = false;
+          this.inscritos.forEach(function (x) {
+            x.confirmandoRemocao = false;
+            x.naoConfirmandoRemocao = true;
+          });
+        },
+
+        confirmarRemocao: function () {
+          var item = this.item;
+          if (!item || !EL.supabase || !this.remocaoMotivo) return;
+          this.removendoInscrito = true;
+          this.mensagem = '';
+          this.erro = '';
+          var self = this;
+          var nomeRemovido = item.nome;
+          EL.supabase.rpc('remover_inscrito', {
+            p_membro_id: item.id,
+            p_motivo: self.remocaoMotivo,
+            p_bloquear: Boolean(self.remocaoBloquear)
+          }).then(function (res) {
+            self.removendoInscrito = false;
+            if (res.error) {
+              self.erro = 'Não deu para remover agora. Tente de novo em instantes.';
+              return;
+            }
+            self.remocaoMotivo = '';
+            self.remocaoBloquear = false;
+            return self.carregarLista().then(function () {
+              self.mensagem = nomeRemovido + ' foi removido.';
+            });
+          }).catch(function () {
+            self.removendoInscrito = false;
+            self.erro = 'Não deu para remover agora. Tente de novo em instantes.';
           });
         },
 

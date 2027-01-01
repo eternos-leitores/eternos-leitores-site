@@ -47,7 +47,7 @@ async function hkdfExtract(saltBytes, ikmBytes) {
 }
 
 // RFC 8291: cifra o JSON do aviso com aes128gcm
-async function cifrarPayloadPush(payloadJson, p256dhB64u, authB64u) {
+export async function cifrarPayloadPush(payloadJson, p256dhB64u, authB64u) {
   const uaPubBytes = base64UrlParaBytes(p256dhB64u);
   const authSecret = base64UrlParaBytes(authB64u);
   const uaPubKey = await crypto.subtle.importKey(
@@ -84,7 +84,7 @@ async function cifrarPayloadPush(payloadJson, p256dhB64u, authB64u) {
 }
 
 // RFC 8292: JWT ES256 assinado com a chave privada VAPID (raw 32 bytes em base64url)
-async function criarCabecalhoVapid(endpoint, env) {
+export async function criarCabecalhoVapid(endpoint, env) {
   const pubBytes = base64UrlParaBytes(env.VAPID_PUBLIC_KEY);
   const x = bytesParaBase64Url(pubBytes.slice(1, 33));
   const y = bytesParaBase64Url(pubBytes.slice(33, 65));
