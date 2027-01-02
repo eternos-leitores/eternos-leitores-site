@@ -1,5 +1,13 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.25.1] - 2027-01-02
+
+### Corrigido / Alterado
+- **Botões dos dois cartões da `/conheca`** (`public/conheca.html`, `public/js/conheca.js`, Parte 3.22, itens 5 e 6, revisão 87):
+  - O botão do cartão pago não depende mais do campo `link` (removido pela `0035`) e passa a aparecer sempre que o lote é `1` ou `2`.
+  - No cartão pago, a dica *"Inscreva-se primeiro e depois assine…"* saiu; quem não entrou vê **"Inscreva-se gratuitamente"** (leva a `/entrar.html?depois=assinar`) e quem entrou vê **"Quero ser Eterno Leitor"** (leva a `/assinar`).
+  - No cartão gratuito, o botão passou de *"Inscrever-me gratuitamente"* para **"Inscreva-se gratuitamente"**. Sem migração nova.
+
 ## [1.25.0] - 2027-01-02
 
 ### Adicionado (revisão 86 — substitui a 85, sem diagnóstico temporário)

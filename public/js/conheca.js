@@ -132,7 +132,13 @@
     var btnAssinar = document.getElementById('conheca-btn-assinar');
     var elEsgotadas = document.getElementById('conheca-vagas-esgotadas');
 
-    EL.supabase.rpc('vagas_publicas').then(function (res) {
+    Promise.all([
+      EL.supabase.rpc('vagas_publicas'),
+      EL.supabase.auth.getSession().catch(function () { return null; })
+    ]).then(function (par) {
+      var res = par[0];
+      var sessRes = par[1];
+      var logado = Boolean(sessRes && sessRes.data && sessRes.data.session && sessRes.data.session.user);
       if (res.error || !Array.isArray(res.data) || res.data.length === 0) return;
       var v = res.data[0];
       var lote = Number(v.lote);
@@ -152,8 +158,14 @@
         elCont.hidden = false;
       }
 
-      if (lote > 0 && v.link && btnAssinar) {
-        btnAssinar.href = '/assinar';
+      if (lote > 0 && btnAssinar) {
+        if (logado) {
+          btnAssinar.href = '/assinar';
+          btnAssinar.textContent = 'Quero ser Eterno Leitor';
+        } else {
+          btnAssinar.href = '/entrar.html?depois=assinar';
+          btnAssinar.textContent = 'Inscreva-se gratuitamente';
+        }
         btnAssinar.hidden = false;
         var avisoDev = document.getElementById('conheca-aviso-devolucao');
         if (avisoDev) avisoDev.hidden = false;
