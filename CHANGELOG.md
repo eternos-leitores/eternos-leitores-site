@@ -1,5 +1,10 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.25.3] - 2027-01-02
+
+### Corrigido
+- **Hashes adicionais do Mercado Pago no CSP** (`public/_headers`, apenas em `/assinar` e `/perfil`): adicionados `'sha256-Zu9+qgbVdGfXYdWT3vfbvdCZY5qYD11KImEPBruppcI='` (`security.js`) e `'sha256-np56geAXUw0EKlrAgUV+qkgjJgLohd/goSIrwbJlfe4='` (`sdk.mercadopago.com/js/v2`) em `script-src`, mantendo os anteriores. CSP global (`/*`) inalterada.
+
 ## [1.25.2] - 2027-01-02
 
 ### Adicionado / Corrigido
