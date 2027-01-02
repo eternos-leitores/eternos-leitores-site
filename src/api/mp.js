@@ -480,11 +480,25 @@ export async function mpDesistir(request, env, ctx) {
   }
   console.log('desistir: iniciar ok');
 
+  const tokenEnvVar = d.ambiente === 'teste' ? 'MP_ACCESS_TOKEN_TESTE' : 'MP_ACCESS_TOKEN';
   const token = tokenDoAmbiente(env, d.ambiente);
   if (!token) {
     await rpcSupabase(env, 'desistencia_falhou', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
     return json({ erro: 'indisponivel' }, 503);
   }
+  const metaToken = (tok) => {
+    const s = String(tok || '');
+    const prefixo = s.startsWith('APP_USR-') ? 'APP_USR-' : (s.startsWith('TEST-') ? 'TEST-' : 'outro');
+    return { envVar: tokenEnvVar, prefixo, len: s.length };
+  };
+  const mascararId = (id) => {
+    const s = String(id || '');
+    return s.length <= 4 ? '***' : `***${s.slice(-4)}`;
+  };
+  const payIdStr = String(d.payment_id);
+  const payIdPareceNumerico = /^\d+$/.test(payIdStr);
+  const preIdStr = String(d.preapproval_id);
+  const idemKey = `el-desiste-${d.assinatura_id}`;
 
   // (b) Consulta a assinatura e cancela só se ainda não estiver cancelled
   const preResp = await fetch(`${MP_API}/preapproval/${encodeURIComponent(d.preapproval_id)}`, {
@@ -514,41 +528,86 @@ export async function mpDesistir(request, env, ctx) {
     console.log('desistir: preapproval PUT pulado');
   }
 
-  // (b2) Confere o pagamento antes de pedir devolução
-  const payResp = await fetch(`${MP_API}/v1/payments/${encodeURIComponent(d.payment_id)}`, {
+  // (b2) Confere o pagamento antes de pedir devolução (DIAGNÓSTICO TEMPORÁRIO)
+  const payResp = await fetch(`${MP_API}/v1/payments/${encodeURIComponent(payIdStr)}`, {
     headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   const payAtual = payResp.ok ? await payResp.json().catch(() => null) : null;
   const payStatus = payAtual && payAtual.status ? String(payAtual.status) : '';
+  console.log(JSON.stringify({
+    diag: 'desistir_pagamento_GET',
+    status: payResp.status,
+    payStatus: payStatus || 'sem_status',
+    paymentId: mascararId(payIdStr),
+    paymentIdLen: payIdStr.length,
+    paymentIdSomenteDigitos: payIdPareceNumerico,
+    igualPreapprovalId: payIdStr === preIdStr,
+    tokenMeta: metaToken(token),
+  }));
   console.log(`desistir: pagamento GET ${payResp.status} ${payStatus || 'sem_status'}`);
   if (!payResp.ok || !payAtual) {
     await rpcSupabase(env, 'desistencia_falhou', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
     return json({ erro: 'indisponivel' }, 502);
   }
 
-  // (c) Pede devolução integral se ainda não estiver refunded
+  // (c) Pede devolução integral se ainda não estiver refunded (DIAGNÓSTICO TEMPORÁRIO)
   if (payStatus !== 'refunded') {
     if (payStatus !== 'approved') {
       await rpcSupabase(env, 'desistencia_falhou', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
       return json({ erro: 'indisponivel' }, 502);
     }
-    const refResp = await fetch(`${MP_API}/v1/payments/${encodeURIComponent(d.payment_id)}/refunds`, {
+    const refundPath = `/v1/payments/${encodeURIComponent(payIdStr)}/refunds`;
+    console.log(JSON.stringify({
+      diag: 'desistir_refund_POST_alvo',
+      urlAlvo: `/v1/payments/${mascararId(payIdStr)}/refunds`,
+      paymentId: mascararId(payIdStr),
+      paymentIdLen: payIdStr.length,
+      paymentIdSomenteDigitos: payIdPareceNumerico,
+      preapprovalId: mascararId(preIdStr),
+      igualPreapprovalId: payIdStr === preIdStr,
+      temIdempotencyKey: Boolean(idemKey),
+      tokenMeta: metaToken(token),
+    }));
+    const refResp = await fetch(`${MP_API}${refundPath}`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
-        'X-Idempotency-Key': `el-desiste-${d.assinatura_id}`,
+        'X-Idempotency-Key': idemKey,
       },
       body: '{}',
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    const refBody = await refResp.json().catch(() => null);
+    const refRawText = await refResp.text().catch(() => '');
+    let refBody = null;
+    try { refBody = refRawText ? JSON.parse(refRawText) : null; } catch (_) { refBody = null; }
     const errCode = refBody && refBody.error ? String(refBody.error) : '';
     const causeCodes = refBody && Array.isArray(refBody.cause)
       ? refBody.cause.map((c) => String((c && c.code) || '')).filter(Boolean).join(',')
       : '';
     console.log(`desistir: refund POST ${refResp.status} ${errCode || '-'} ${causeCodes || '-'}`);
+
+    if (!refResp.ok) {
+      const payloadErro = refBody && typeof refBody === 'object'
+        ? {
+            message: refBody.message ?? null,
+            error: refBody.error ?? null,
+            code: refBody.code ?? null,
+            cause: refBody.cause ?? null,
+          }
+        : { raw: refRawText.slice(0, 500) };
+      console.log(JSON.stringify({
+        diag: 'desistir_refund_POST_erro',
+        status: refResp.status,
+        statusText: refResp.statusText || '',
+        paymentId: mascararId(payIdStr),
+        tokenEnvVar,
+        tokenMeta: metaToken(token),
+        temIdempotencyKey: Boolean(idemKey),
+        erroMp: payloadErro,
+      }));
+    }
 
     const jaDevolvido = (refResp.status === 400 || refResp.status === 409) && (
       /already_refunded/i.test(errCode) ||
@@ -557,6 +616,20 @@ export async function mpDesistir(request, env, ctx) {
     );
     if (!(refResp.status === 200 || refResp.status === 201 || jaDevolvido)) {
       await rpcSupabase(env, 'desistencia_falhou', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
+      if (d.ambiente === 'teste') {
+        return json({
+          erro: 'indisponivel',
+          diag_status_mp: refResp.status,
+          diag_erro_mp: refBody && typeof refBody === 'object'
+            ? {
+                message: refBody.message ?? null,
+                error: refBody.error ?? null,
+                code: refBody.code ?? null,
+                cause: refBody.cause ?? null,
+              }
+            : null,
+        }, refResp.status >= 400 && refResp.status < 600 ? refResp.status : 502);
+      }
       return json({ erro: 'indisponivel' }, 502);
     }
   }
