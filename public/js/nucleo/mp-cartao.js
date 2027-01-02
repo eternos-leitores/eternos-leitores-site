@@ -84,9 +84,18 @@
     });
   }
 
+  function lerDeviceId() {
+    var d = typeof window.deviceId === 'string' ? window.deviceId.trim() : '';
+    if (d.length >= 8 && d.length <= 200 && /^[A-Za-z0-9\-_:.]+$/.test(d)) {
+      return d;
+    }
+    return '';
+  }
+
   EL.mpCartao = {
     carregarSdk: carregarSdk,
     formatarReais: formatarReais,
+    lerDeviceId: lerDeviceId,
     montarBrick: montarBrick
   };
 })();

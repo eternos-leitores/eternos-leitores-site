@@ -34,6 +34,11 @@ function cardTokenValido(t) {
   return s.length >= 10 && s.length <= 256 && /^[A-Za-z0-9_-]+$/.test(s);
 }
 
+function deviceIdValido(d) {
+  const s = String(d || '').trim();
+  return s.length >= 8 && s.length <= 200 && /^[A-Za-z0-9\-_:.]+$/.test(s) ? s : '';
+}
+
 function hexParaBytes(hex) {
   const s = String(hex || '').trim();
   if (!/^[0-9a-f]+$/i.test(s) || s.length % 2 !== 0) return null;
@@ -154,6 +159,7 @@ export async function mpAssinar(request, env) {
   const body = await request.json().catch(() => ({}));
   const assinaturaId = Number(body && body.assinatura_id);
   const cardTokenId = String((body && body.card_token_id) || '').trim();
+  const deviceId = deviceIdValido(body && body.device_id);
   if (!Number.isInteger(assinaturaId) || assinaturaId <= 0) {
     return json({ erro: 'indisponivel' }, 400);
   }
@@ -187,13 +193,16 @@ export async function mpAssinar(request, env) {
   const ref = `el-${assinaturaId}`;
 
   // (b) Cria assinatura já autorizada com o card_token_id do formulário transparente.
+  const headersAssinar = {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+    'X-Idempotency-Key': `${ref}-${tentativa}`,
+  };
+  if (deviceId) headersAssinar['X-Meli-Session-Id'] = deviceId;
+  console.log(JSON.stringify({ mp_assinar_req: ref, device_id: deviceId ? 'sim' : 'não' }));
   const mpResp = await fetch(`${MP_API}/preapproval`, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      'X-Idempotency-Key': `${ref}-${tentativa}`,
-    },
+    headers: headersAssinar,
     body: JSON.stringify({
       reason: 'Eterno Leitor · Clube Eternos Leitores',
       external_reference: ref,
@@ -261,6 +270,7 @@ export async function mpTrocarCartao(request, env, ctx) {
 
   const body = await request.json().catch(() => ({}));
   const cardTokenId = String((body && body.card_token_id) || '').trim();
+  const deviceId = deviceIdValido(body && body.device_id);
   if (!cardTokenValido(cardTokenId)) return json({ erro: 'cartao' }, 400);
 
   const resPre = await rpcSupabase(env, 'minha_preapproval', {}, auth);
@@ -271,12 +281,15 @@ export async function mpTrocarCartao(request, env, ctx) {
   const token = tokenDoAmbiente(env, minha.ambiente);
   if (!token || !minha.preapproval_id) return json({ erro: 'indisponivel' }, 503);
 
+  const headersTroca = {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+  };
+  if (deviceId) headersTroca['X-Meli-Session-Id'] = deviceId;
+  console.log(JSON.stringify({ mp_troca_req: minha.preapproval_id, device_id: deviceId ? 'sim' : 'não' }));
   const mpResp = await fetch(`${MP_API}/preapproval/${encodeURIComponent(minha.preapproval_id)}`, {
     method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
+    headers: headersTroca,
     body: JSON.stringify({ card_token_id: cardTokenId }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });

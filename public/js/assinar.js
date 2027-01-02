@@ -70,16 +70,19 @@
             if (enviando) return Promise.resolve();
             enviando = true;
             mostrarErro('');
+            var corpoAssinar = {
+              assinatura_id: reserva.assinatura_id,
+              card_token_id: cardTokenId
+            };
+            var devId = EL.mpCartao.lerDeviceId ? EL.mpCartao.lerDeviceId() : '';
+            if (devId) corpoAssinar.device_id = devId;
             return fetch('/api/mp/assinar', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
                 Authorization: tokenSessao ? ('Bearer ' + tokenSessao) : ''
               },
-              body: JSON.stringify({
-                assinatura_id: reserva.assinatura_id,
-                card_token_id: cardTokenId
-              })
+              body: JSON.stringify(corpoAssinar)
             }).then(function (r) {
               return r.json().catch(function () { return {}; }).then(function (d) {
                 return { ok: r.ok, data: d };

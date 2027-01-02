@@ -737,13 +737,16 @@
               self.assinaturaErro = '';
               self.assinaturaMsg = '';
               self.assinaturaOcupado = true;
+              var corpoTroca = { card_token_id: cardTokenId };
+              var devId = (EL.mpCartao && EL.mpCartao.lerDeviceId) ? EL.mpCartao.lerDeviceId() : '';
+              if (devId) corpoTroca.device_id = devId;
               return fetch('/api/mp/trocar-cartao', {
                 method: 'POST',
                 headers: {
                   'Content-Type': 'application/json',
                   Authorization: tokenSessao ? ('Bearer ' + tokenSessao) : ''
                 },
-                body: JSON.stringify({ card_token_id: cardTokenId })
+                body: JSON.stringify(corpoTroca)
               }).then(function (r) {
                 return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; });
               }).then(function (res) {

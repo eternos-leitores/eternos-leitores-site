@@ -1,5 +1,14 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.25.2] - 2027-01-02
+
+### Adicionado / Corrigido
+- **Device ID do Mercado Pago (`X-Meli-Session-Id`) para antifraude** (`public/assinar.html`, `public/perfil.html`, `public/js/nucleo/mp-cartao.js`, `public/js/assinar.js`, `public/js/modulos/perfil.js`, `src/api/mp.js`, `public/_headers`, Parte 3.35, itens 2, 4 e 6, revisão 88):
+  - Carrega `https://www.mercadopago.com/v2/security.js` (`view="checkout"` em `/assinar`, `view="home"` em `/perfil`, `output="deviceId"`).
+  - Envia `device_id` (validado: 8–200 chars `[A-Za-z0-9\-_:.]`) em `/api/mp/assinar` e `/api/mp/trocar-cartao`; o Worker encaminha no cabeçalho `X-Meli-Session-Id` ao Mercado Pago e registra no log apenas `device_id: sim` ou `não`.
+  - CSP apenas de `/assinar` e `/perfil`: adicionados `https://www.mercadopago.com` e o hash `'sha256-9RY84ewIt7O8KpxyOpe64Mvofiive/XfTHGhA+0Vsts='` (ao lado do anterior) em `script-src`.
+- **Detecção de conta apagada ou removida** (`public/js/nucleo/sessao.js`, Parte 3.35, item 13, revisão 88): ao abrir com sessão salva, chama `supabase.auth.getUser()`; se retornar `401`/`403` ou usuário inexistente, faz `signOut({ scope: 'local' })`, limpa `el_depois` e redireciona para `/conheca`. Erros de rede/`5xx` não desconectam a sessão. Sem migração nova.
+
 ## [1.25.1] - 2027-01-02
 
 ### Corrigido / Alterado

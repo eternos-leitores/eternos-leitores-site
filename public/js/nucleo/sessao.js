@@ -199,17 +199,45 @@
       estado.usuario = session.user;
       estado.session = session;
 
-      return Promise.all([
-        EL.supabase
-          .from('membros')
-          .select('id, email, nome, apelido, origem, origem_detalhe, aparece_ranking, papel, boas_vindas_em, criado_em, posts_vistos_em, foto_path')
-          .eq('id', session.user.id)
-          .maybeSingle(),
-        EL.supabase
-          .from('consentimento_atual')
-          .select('tipo, aceito, versao_texto, registrado_em')
-          .eq('membro_id', session.user.id)
-      ]).then(function (resultados) {
+      // Revisão 88: confere se a conta ainda existe no Supabase (evita sessão antiga após remoção/exclusão).
+      return EL.supabase.auth.getUser().then(function (uRes) {
+        if (uRes && uRes.error) {
+          var uSt = Number(uRes.error.status || 0);
+          var uMsg = String(uRes.error.message || '').toLowerCase();
+          var contaInvalida = uSt === 401 || uSt === 403 ||
+            uMsg.indexOf('user_not_found') !== -1 ||
+            uMsg.indexOf('not found') !== -1 ||
+            uMsg.indexOf('does not exist') !== -1 ||
+            uMsg.indexOf('sub claim') !== -1;
+          if (contaInvalida) {
+            try { localStorage.removeItem('el_depois'); } catch (_) {}
+            estado.logado = false;
+            estado.usuario = null;
+            estado.session = null;
+            estado.membro = null;
+            estado.consentimentos = {};
+            estado.carregando = false;
+            return EL.supabase.auth.signOut({ scope: 'local' }).catch(function () {}).then(function () {
+              if (!ehPaginaAberta() || window.location.pathname.indexOf('/boas-vindas') === 0) {
+                window.location.replace('/conheca');
+              }
+              return null;
+            });
+          }
+        }
+        return Promise.all([
+          EL.supabase
+            .from('membros')
+            .select('id, email, nome, apelido, origem, origem_detalhe, aparece_ranking, papel, boas_vindas_em, criado_em, posts_vistos_em, foto_path')
+            .eq('id', session.user.id)
+            .maybeSingle(),
+          EL.supabase
+            .from('consentimento_atual')
+            .select('tipo, aceito, versao_texto, registrado_em')
+            .eq('membro_id', session.user.id)
+        ]);
+      }).then(function (resultados) {
+        if (!resultados) return estado;
         var resMembro = resultados[0];
         var resConsent = resultados[1];
 
