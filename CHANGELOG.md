@@ -1,5 +1,24 @@
 # Histórico de alterações — Eternos Leitores
 
+## [1.25.0] - 2027-01-02
+
+### Adicionado (revisão 86 — substitui a 85, sem diagnóstico temporário)
+- **Teste fechado em produção** (`src/api/mp.js`, `public/js/assinar.js`, Parte 3.35, item 1, revisão 86):
+  - `GET /api/mp/disponivel` só retorna `{ api: true }` em produção se `rpc('minha_assinatura_aberta')` também retornar `true` (contas liberadas em `assinatura_liberada` ou `config.assinaturas_abertas = 'sim'`). Contas não liberadas veem apenas a mensagem de espera na `/assinar` e no Perfil.
+  - `POST /api/mp/reservar` trata o erro `assinaturas_fechadas` (`403`) exibindo a mesma mensagem de espera.
+- **Devolução pendente na desistência** (`src/api/mp.js`, `src/api/avisos-admin.js`, `public/js/modulos/perfil.js`, `public/js/modulos/painel/inscritos.js`, Parte 3.35, item 9, revisão 86):
+  - Quando o Mercado Pago recusa o `POST /refunds` com `4xx` (exceto `429`) e a assinatura já está cancelada, o Worker chama `rpc('desistencia_pendente')`, registra `desistir: pendente <status> <error> <cause[].code>`, dispara avisos à administração e responde `200 { pendente: true }`.
+  - Falha no `PUT /preapproval` ou falha passageira (`429`, `5xx`, rede) continua liberando nova tentativa (`desistencia_falhou`) e retornando `502`.
+  - Cron `"*/5 * * * *"` consulta `rpc('devolucoes_pendentes')` e conclui automaticamente (`concluir_desistencia`) quando `GET /v1/payments/<id>` retorna `refunded`.
+  - Novos avisos `devolucao_pendente`: e-mail ao clube (sem dados pessoais) e Web Push aos admins (com nome e valor).
+  - Painel de Inscritos exibe **"Devolução pendente"** sem botões de selo nem *"Remover inscrito"* (só *"Conferir no Mercado Pago"*).
+- **`public/favicon.ico`** (16×16 e 32×32) gerado a partir de `public/img/app/icone-192.png`.
+- **Migração `0039_teste_fechado_devolucao_pendente.sql`** e teste `teste_teste_fechado_local.sql` (4 `ERROR` esperados).
+
+### Removido / Corrigido
+- **Diagnóstico temporário da devolução removido** (`src/api/mp.js`): sem logs de corpo de erro, prefixo/tamanho de token ou retorno de erro do MP ao navegador; permanecem apenas os logs curtos `desistir:` das revisões 84 e 85/86.
+- **Perfil com `devolvida` e `devolucao_pendente`** (`public/js/modulos/perfil.js`): exibe *"Assinatura cancelada com devolução."* / *"Assinatura cancelada. A devolução está a caminho."*, mantém o convite e o botão *"Quero ser Eterno Leitor"* (quando disponível) e oculta o botão de desistência.
+
 ## [1.24.2] - 2027-01-01
 
 ### Corrigido

@@ -100,6 +100,10 @@ export async function mpDisponivel(request, env) {
   const amb = rows[0].conta_teste === true ? 'teste' : 'producao';
   const ok = ambienteConfigurado(env, amb);
   if (!ok) return json({ api: false }, 200);
+  if (amb === 'producao') {
+    const resAberta = await rpcSupabase(env, 'minha_assinatura_aberta', {}, auth);
+    if (!resAberta.ok || resAberta.data !== true) return json({ api: false }, 200);
+  }
   const emailPagador = amb === 'teste'
     ? String(env.MP_EMAIL_COMPRADOR_TESTE || '').trim()
     : String(rows[0].email || '').trim();
@@ -115,6 +119,7 @@ export async function mpReservar(request, env) {
   const resReserva = await rpcSupabase(env, 'reservar_assinatura', {}, auth);
   if (!resReserva.ok) {
     const msg = String((resReserva.data && resReserva.data.message) || '');
+    if (msg.indexOf('assinaturas_fechadas') !== -1) return json({ erro: 'assinaturas_fechadas' }, 403);
     if (msg.indexOf('esgotado') !== -1) return json({ erro: 'esgotado' }, 409);
     if (msg.indexOf('ja_assina') !== -1) return json({ erro: 'ja_assina' }, 409);
     return json({ erro: 'indisponivel' }, 400);
@@ -480,25 +485,11 @@ export async function mpDesistir(request, env, ctx) {
   }
   console.log('desistir: iniciar ok');
 
-  const tokenEnvVar = d.ambiente === 'teste' ? 'MP_ACCESS_TOKEN_TESTE' : 'MP_ACCESS_TOKEN';
   const token = tokenDoAmbiente(env, d.ambiente);
   if (!token) {
     await rpcSupabase(env, 'desistencia_falhou', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
     return json({ erro: 'indisponivel' }, 503);
   }
-  const metaToken = (tok) => {
-    const s = String(tok || '');
-    const prefixo = s.startsWith('APP_USR-') ? 'APP_USR-' : (s.startsWith('TEST-') ? 'TEST-' : 'outro');
-    return { envVar: tokenEnvVar, prefixo, len: s.length };
-  };
-  const mascararId = (id) => {
-    const s = String(id || '');
-    return s.length <= 4 ? '***' : `***${s.slice(-4)}`;
-  };
-  const payIdStr = String(d.payment_id);
-  const payIdPareceNumerico = /^\d+$/.test(payIdStr);
-  const preIdStr = String(d.preapproval_id);
-  const idemKey = `el-desiste-${d.assinatura_id}`;
 
   // (b) Consulta a assinatura e cancela só se ainda não estiver cancelled
   const preResp = await fetch(`${MP_API}/preapproval/${encodeURIComponent(d.preapproval_id)}`, {
@@ -528,86 +519,48 @@ export async function mpDesistir(request, env, ctx) {
     console.log('desistir: preapproval PUT pulado');
   }
 
-  // (b2) Confere o pagamento antes de pedir devolução (DIAGNÓSTICO TEMPORÁRIO)
-  const payResp = await fetch(`${MP_API}/v1/payments/${encodeURIComponent(payIdStr)}`, {
+  // (b2) Confere o pagamento antes de pedir devolução
+  const payResp = await fetch(`${MP_API}/v1/payments/${encodeURIComponent(d.payment_id)}`, {
     headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   const payAtual = payResp.ok ? await payResp.json().catch(() => null) : null;
   const payStatus = payAtual && payAtual.status ? String(payAtual.status) : '';
-  console.log(JSON.stringify({
-    diag: 'desistir_pagamento_GET',
-    status: payResp.status,
-    payStatus: payStatus || 'sem_status',
-    paymentId: mascararId(payIdStr),
-    paymentIdLen: payIdStr.length,
-    paymentIdSomenteDigitos: payIdPareceNumerico,
-    igualPreapprovalId: payIdStr === preIdStr,
-    tokenMeta: metaToken(token),
-  }));
   console.log(`desistir: pagamento GET ${payResp.status} ${payStatus || 'sem_status'}`);
   if (!payResp.ok || !payAtual) {
     await rpcSupabase(env, 'desistencia_falhou', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
     return json({ erro: 'indisponivel' }, 502);
   }
 
-  // (c) Pede devolução integral se ainda não estiver refunded (DIAGNÓSTICO TEMPORÁRIO)
+  // (c) Pede devolução integral se ainda não estiver refunded
   if (payStatus !== 'refunded') {
     if (payStatus !== 'approved') {
       await rpcSupabase(env, 'desistencia_falhou', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
       return json({ erro: 'indisponivel' }, 502);
     }
-    const refundPath = `/v1/payments/${encodeURIComponent(payIdStr)}/refunds`;
-    console.log(JSON.stringify({
-      diag: 'desistir_refund_POST_alvo',
-      urlAlvo: `/v1/payments/${mascararId(payIdStr)}/refunds`,
-      paymentId: mascararId(payIdStr),
-      paymentIdLen: payIdStr.length,
-      paymentIdSomenteDigitos: payIdPareceNumerico,
-      preapprovalId: mascararId(preIdStr),
-      igualPreapprovalId: payIdStr === preIdStr,
-      temIdempotencyKey: Boolean(idemKey),
-      tokenMeta: metaToken(token),
-    }));
-    const refResp = await fetch(`${MP_API}${refundPath}`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        'X-Idempotency-Key': idemKey,
-      },
-      body: '{}',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    const refRawText = await refResp.text().catch(() => '');
-    let refBody = null;
-    try { refBody = refRawText ? JSON.parse(refRawText) : null; } catch (_) { refBody = null; }
+    let refResp;
+    try {
+      refResp = await fetch(`${MP_API}/v1/payments/${encodeURIComponent(d.payment_id)}/refunds`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'X-Idempotency-Key': `el-desiste-${d.assinatura_id}`,
+        },
+        body: '{}',
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch (_) {
+      console.log('desistir: refund POST erro_rede');
+      await rpcSupabase(env, 'desistencia_falhou', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
+      return json({ erro: 'indisponivel' }, 502);
+    }
+    const refBody = await refResp.json().catch(() => null);
     const errCode = refBody && refBody.error ? String(refBody.error) : '';
     const causeCodes = refBody && Array.isArray(refBody.cause)
       ? refBody.cause.map((c) => String((c && c.code) || '')).filter(Boolean).join(',')
       : '';
     console.log(`desistir: refund POST ${refResp.status} ${errCode || '-'} ${causeCodes || '-'}`);
-
-    if (!refResp.ok) {
-      const payloadErro = refBody && typeof refBody === 'object'
-        ? {
-            message: refBody.message ?? null,
-            error: refBody.error ?? null,
-            code: refBody.code ?? null,
-            cause: refBody.cause ?? null,
-          }
-        : { raw: refRawText.slice(0, 500) };
-      console.log(JSON.stringify({
-        diag: 'desistir_refund_POST_erro',
-        status: refResp.status,
-        statusText: refResp.statusText || '',
-        paymentId: mascararId(payIdStr),
-        tokenEnvVar,
-        tokenMeta: metaToken(token),
-        temIdempotencyKey: Boolean(idemKey),
-        erroMp: payloadErro,
-      }));
-    }
 
     const jaDevolvido = (refResp.status === 400 || refResp.status === 409) && (
       /already_refunded/i.test(errCode) ||
@@ -615,22 +568,17 @@ export async function mpDesistir(request, env, ctx) {
       /\b(2033|2034)\b/.test(causeCodes)
     );
     if (!(refResp.status === 200 || refResp.status === 201 || jaDevolvido)) {
-      await rpcSupabase(env, 'desistencia_falhou', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
-      if (d.ambiente === 'teste') {
-        return json({
-          erro: 'indisponivel',
-          diag_status_mp: refResp.status,
-          diag_erro_mp: refBody && typeof refBody === 'object'
-            ? {
-                message: refBody.message ?? null,
-                error: refBody.error ?? null,
-                code: refBody.code ?? null,
-                cause: refBody.cause ?? null,
-              }
-            : null,
-        }, refResp.status >= 400 && refResp.status < 600 ? refResp.status : 502);
+      // Falha passageira (429 ou 5xx): libera nova tentativa
+      if (refResp.status === 429 || refResp.status >= 500) {
+        await rpcSupabase(env, 'desistencia_falhou', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
+        return json({ erro: 'indisponivel' }, 502);
       }
-      return json({ erro: 'indisponivel' }, 502);
+      // Recusa definitiva (4xx exceto 429): registra devolução pendente e avisa a administração
+      await rpcSupabase(env, 'desistencia_pendente', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
+      console.log(`desistir: pendente ${refResp.status} ${errCode || '-'} ${causeCodes || '-'}`);
+      if (ctx && ctx.waitUntil) ctx.waitUntil(processarAvisosAdmin(env));
+      else await processarAvisosAdmin(env);
+      return json({ pendente: true }, 200);
     }
   }
 
@@ -747,7 +695,7 @@ export async function mpConferir(request, env, ctx) {
   return json({ ok: true }, 200);
 }
 
-// Cron "*/5 * * * *" e fallback de webhook: confere até 6 pendentes das últimas 48h e SEMPRE processa a fila de avisos admin (revisão 83).
+// Cron "*/5 * * * *" e fallback de webhook: confere pendentes das últimas 48h, devoluções pendentes e fila de avisos admin.
 export async function conferirPendentesMp(env, origem = 'cron') {
   if (env.MP_SEGREDO) {
     const res = await rpcSupabase(env, 'pendentes_para_conferir', { p_segredo: env.MP_SEGREDO, p_origem: origem });
@@ -757,6 +705,24 @@ export async function conferirPendentesMp(env, origem = 'cron') {
           await sincronizarAssinatura(env, row.preapproval_id, row.ambiente);
         } catch (e) {
           console.error(JSON.stringify({ mp_pendente_erro: row.preapproval_id, msg: e && e.message }));
+        }
+      }
+    }
+    if (origem === 'cron') {
+      const resDev = await rpcSupabase(env, 'devolucoes_pendentes', { p_segredo: env.MP_SEGREDO });
+      if (resDev.ok && Array.isArray(resDev.data) && resDev.data.length > 0) {
+        for (const d of resDev.data) {
+          try {
+            const token = tokenDoAmbiente(env, d.ambiente);
+            if (!token || !d.payment_id) continue;
+            const pay = await mpGet(`/v1/payments/${encodeURIComponent(d.payment_id)}`, token);
+            if (pay && pay.status === 'refunded') {
+              await rpcSupabase(env, 'concluir_desistencia', { p_segredo: env.MP_SEGREDO, p_assinatura: d.assinatura_id });
+              console.log(`desistir: concluir_cron ${d.assinatura_id}`);
+            }
+          } catch (e) {
+            console.error(JSON.stringify({ mp_dev_pendente_erro: d.assinatura_id, msg: e && e.message }));
+          }
         }
       }
     }

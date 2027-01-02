@@ -142,6 +142,8 @@
                 self.assinaturaStatusTexto = 'Assinatura cancelada. Seu selo vale até ' + formatarDataBr(a.pago_ate) + '.';
               } else if (a.status === 'devolvida') {
                 self.assinaturaStatusTexto = 'Assinatura cancelada com devolução.';
+              } else if (a.status === 'devolucao_pendente') {
+                self.assinaturaStatusTexto = 'Assinatura cancelada. A devolução está a caminho.';
               } else if (a.status === 'recusada') {
                 self.assinaturaStatusTexto = 'O Mercado Pago não conseguiu cobrar sua assinatura. Toque em Trocar cartão para usar outro.';
               } else {
@@ -622,11 +624,17 @@
           }).then(function (res) {
             self.assinaturaOcupado = false;
             self.confirmandoDesistencia = false;
-            if (!res.ok || !res.data || !res.data.ok) {
+            if (!res.ok || !res.data || (!res.data.ok && !res.data.pendente)) {
               self.assinaturaErro = 'Não deu para pedir a devolução agora. Tente de novo em instantes.';
               return;
             }
-            self.assinaturaMsg = 'Pronto. A devolução foi pedida ao Mercado Pago. O prazo para aparecer na fatura depende do banco do cartão.';
+            if (res.data.pendente) {
+              var v = Number(self.desistenciaValor || self.assinaturaValor || 0);
+              var txt = 'R$ ' + v.toFixed(2).replace('.', ',');
+              self.assinaturaMsg = 'Pronto. Sua assinatura foi cancelada, e a devolução de ' + txt + ' vai ser feita pela administração do clube. O prazo para aparecer na fatura depende do banco do cartão.';
+            } else {
+              self.assinaturaMsg = 'Pronto. A devolução foi pedida ao Mercado Pago. O prazo para aparecer na fatura depende do banco do cartão.';
+            }
             return self.carregarSelo();
           }).catch(function () {
             self.assinaturaOcupado = false;

@@ -75,6 +75,14 @@ function montarMensagens(av) {
       texto: `${nome} desistiu e recebeu o valor de volta.`,
     };
   }
+  if (av.evento === 'devolucao_pendente') {
+    return {
+      assunto: `${prefixo}Devolução pendente`,
+      corpo: 'Uma desistência precisa de devolução manual no Mercado Pago. Veja no painel.',
+      titulo: `${prefixo}Devolução pendente`,
+      texto: `${nome} desistiu. Devolva ${valor} pelo Mercado Pago.`,
+    };
+  }
   return null;
 }
 

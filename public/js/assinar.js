@@ -142,6 +142,10 @@
           }
           var codigo = (res.data && res.data.erro) || '';
           if (elCheckout) elCheckout.hidden = true;
+          if (codigo === 'assinaturas_fechadas') {
+            if (elEspera) elEspera.hidden = false;
+            return;
+          }
           if (codigo === 'ja_assina') {
             window.location.replace('/perfil.html');
             return;

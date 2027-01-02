@@ -109,7 +109,8 @@
               pausada: 'Pendente',
               cancelada: 'Cancelada',
               recusada: 'Pagamento recusado',
-              devolvida: 'Devolvida'
+              devolvida: 'Devolvida',
+              devolucao_pendente: 'Devolução pendente'
             };
             if (res[6] && !res[6].error && Array.isArray(res[6].data)) {
               res[6].data.forEach(function (a) {
@@ -139,7 +140,7 @@
               var ehTeste = Boolean(m.conta_teste);
               var assObj = mapaAss[m.id] || null;
               var assStatus = assObj ? assObj.status : '';
-              var assEmAndamento = assStatus === 'pendente' || assStatus === 'ativa' || assStatus === 'pausada' || assStatus === 'recusada';
+              var assEmAndamento = assStatus === 'pendente' || assStatus === 'ativa' || assStatus === 'pausada' || assStatus === 'recusada' || assStatus === 'devolucao_pendente';
               var podeRemover = m.id !== meuId && !ehAdmin && !ehMaster && !assEmAndamento;
               var msgMp = self.conferirMensagens[m.id] || '';
               var emCooldown = Boolean(self.conferirCooldown[m.id] && self.conferirCooldown[m.id] > Date.now());
